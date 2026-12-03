@@ -13,12 +13,13 @@ description: Create Presswerk feature issues as user stories when asked to creat
 
 1. Extract scope and user benefit. Clarify material gaps; distinguish ambiguous bugs from features.
 2. For bugs, request reproduction steps, expected and actual behavior. Stop this workflow.
-3. Draft title without commit prefixes, body using the template, and suitable labels.
+3. Draft title without commit prefixes, body using the template, suitable labels, and an issue type.
 4. Keep ACs observable, testable, request-specific; include relevant regression coverage.
-5. Show the draft and labels for approval. After corrections, show the revised draft. Publish only after explicit approval of the current draft; never in plan mode.
+5. Show the draft, labels, and issue type for approval. After corrections, show the revised draft. Publish only after explicit approval of the current draft; never in plan mode.
 6. Verify labels: `gh label list --repo pklink/presswerk --limit 100`. Never create labels. Obtain approval for replacements if labels are missing.
 7. Publish: `gh issue create --repo pklink/presswerk --title ... --body ... --label ...`. Safely quote literal approved text; include all approved labels.
-8. Return the issue URL only on confirmed success. On failure, report the error and check for an existing issue before retrying.
+8. Set the approved issue type via `gh api graphql`: query the repository's `issueTypes` and the created issue's node ID, then call `updateIssue` with `id` and `issueTypeId`. Verify the returned type. Types are separate from labels; do not create a label instead.
+9. Return the issue URL only after creation and type assignment succeed. On failure, report the error and check for an existing issue before retrying; if only type assignment failed, retry it on the existing issue.
 
 No code changes, assignees, milestones, or additional skills.
 
@@ -33,6 +34,16 @@ No code changes, assignees, milestones, or additional skills.
 - [ ] <observable outcome>
 - [ ] <observable outcome>
 ```
+
+## Issue types
+
+| Type | Use |
+| --- | --- |
+| `Feature` | New capabilities; default for user stories. |
+| `Bug` | Defects; request reproduction details and stop as described above. |
+| `Task` | Work that is neither a feature nor a bug. |
+
+Verify the approved type exists before publishing. Never create types; ask for approval of a replacement if unavailable.
 
 ## Relevant labels
 
