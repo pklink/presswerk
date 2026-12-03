@@ -11,7 +11,9 @@ Reviews a pull request and posts findings as GitHub PR comments via `gh`.
 
 1. Read the review guidelines in the repository root `AGENTS.md` and apply them.
 2. Read `gh pr view <N> --json title,body,files,headRefOid` and `gh pr diff <N>`.
-3. Fetch the required PR-head files with `gh api repos/pklink/presswerk/contents/<path>?ref=<headOid> -H 'Accept: application/vnd.github.raw+json'`, using `headRefOid` from step 2; never check out the branch.
+3. Check out the PR branch, preferably in a separate worktree to preserve existing local work. Verify that `git rev-parse HEAD` matches `headRefOid` from step 2, and read the required files from that checkout. For Renovate branches, add the `stop-updating` label to the PR.
+4. In the PR checkout, use `mise run setup` for local setup, then run `mise exec -- mix precommit`. For asset dependency changes, also run `mise exec -- mix assets.build`. Tests on another branch and GitHub CI status do not replace these local checks.
+5. In the final response, report the tested PR commit, commands and results, and any checks that could not be completed.
 
 ## Comment format
 
