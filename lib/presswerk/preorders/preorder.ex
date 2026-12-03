@@ -51,7 +51,7 @@ defmodule Presswerk.Preorders.Preorder do
     |> update_change(:artist, &trim_artist/1)
     |> update_change(:album, &trim/1)
     |> validate_required([:album, :status])
-    |> validate_number(:price, greater_than_or_equal_to: 0)
+    |> validate_number(:price, greater_than_or_equal_to: 0, less_than: 1_000_000_000)
     |> validate_change(:price, fn _field, value -> validate_price_scale(value) end)
     |> unique_constraint([:artist, :album],
       name: :preorders_artist_album_index,

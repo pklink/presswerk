@@ -9,6 +9,9 @@ msgstr "darf nicht leer sein"
 msgid "is invalid"
 msgstr "ist ungültig"
 
+msgid "must be less than %{number}"
+msgstr "muss kleiner als %{number} sein"
+
 msgid "has already been taken"
 msgstr "ist bereits vergeben"
 

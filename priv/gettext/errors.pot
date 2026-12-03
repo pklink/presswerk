@@ -7,6 +7,9 @@ msgstr ""
 msgid "is invalid"
 msgstr ""
 
+msgid "must be less than %{number}"
+msgstr ""
+
 msgid "has already been taken"
 msgstr ""
 

@@ -79,6 +79,21 @@ defmodule Presswerk.PreordersTest do
       assert %{price: ["Price must have at most 2 decimal places"]} = errors_on(cs)
     end
 
+    test "rejects prices at or above the upper limit" do
+      for price <- ["1000000000", "1e33"] do
+        assert {:error, cs} = Preorders.create_preorder(Map.put(@valid, :price, price))
+        assert %{price: ["must be less than 1000000000"]} = errors_on(cs)
+      end
+    end
+
+    test "the largest allowed price survives storage and display" do
+      assert {:ok, p} = Preorders.create_preorder(Map.put(@valid, :price, "999999999.99"))
+      p = Preorders.get_preorder!(p.id)
+
+      assert Decimal.equal?(p.price, Decimal.new("999999999.99"))
+      assert PresswerkWeb.PreorderComponents.format_price(p.price) == "999999999.99 EUR"
+    end
+
     test "Dublette wird mit freundlicher Meldung abgelehnt" do
       assert {:ok, _} = Preorders.create_preorder(@valid)
       assert {:error, cs} = Preorders.create_preorder(@valid)
@@ -92,6 +107,14 @@ defmodule Presswerk.PreordersTest do
   end
 
   describe "update_preorder/2" do
+    test "rejects an oversized price without changing the stored price" do
+      p = preorder_fixture(%{price: "24.99"})
+
+      assert {:error, cs} = Preorders.update_preorder(p, %{price: "1e33"})
+      assert %{price: ["must be less than 1000000000"]} = errors_on(cs)
+      assert Decimal.equal?(Preorders.get_preorder!(p.id).price, Decimal.new("24.99"))
+    end
+
     test "aktualisiert" do
       p = preorder_fixture()
       assert {:ok, p} = Preorders.update_preorder(p, %{status: :received, shop: "Shop"})
