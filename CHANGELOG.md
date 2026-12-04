@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/pklink/presswerk/releases/tag/v0.5.1) - 2026-12-04
+
+- Reject preorder prices of 1,000,000,000 or more with a validation error.
+- Treat invalid preorder status filters as unfiltered instead of raising an error.
+- Validate the configured default locale and log warnings for invalid locale and currency values.
+- Clarify that the dashboard groups open preorders by release month, including past dates.
+- Update Erlang/OTP to 29.1.3 and refresh dependencies, including Phoenix, LiveView, Ecto, Gettext, and daisyUI.
+- Update contributor workflows for local PR checks and GitHub issue types.
+
 ## [0.5.0](https://github.com/pklink/presswerk/releases/tag/v0.5.0) - 2026-11-19
 
 - Added quick status actions to preorder details, with validated transitions and protection against stale updates.
