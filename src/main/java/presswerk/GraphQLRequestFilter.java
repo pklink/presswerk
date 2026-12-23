@@ -1,6 +1,7 @@
 package presswerk;
 
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.order.Ordered;
 import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -8,9 +9,21 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.RequestFilter;
 import io.micronaut.http.annotation.ServerFilter;
+import io.micronaut.session.http.HttpSessionFilter;
 
 @ServerFilter("${graphql.path:/graphql}")
-class GraphQLRequestFilter {
+class GraphQLRequestFilter implements Ordered {
+    private final UiPages pages;
+
+    GraphQLRequestFilter(UiPages pages) {
+        this.pages = pages;
+    }
+
+    @Override
+    public int getOrder() {
+        return HttpSessionFilter.ORDER + 1;
+    }
+
     @RequestFilter
     @Nullable HttpResponse<?> requireJsonPost(HttpRequest<?> request) {
         if (request.getMethod() != HttpMethod.POST) {
@@ -23,6 +36,7 @@ class GraphQLRequestFilter {
         if (fetchSite != null && !fetchSite.equals("same-origin") && !fetchSite.equals("none")) {
             return HttpResponse.status(HttpStatus.FORBIDDEN);
         }
+        pages.checkCsrf(request, request.getHeaders().get("X-CSRF-Token"));
         return null;
     }
 }

@@ -1,5 +1,6 @@
 package presswerk;
 
+import io.micronaut.context.annotation.Value;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -21,10 +22,12 @@ import java.util.UUID;
 class UiPages {
     private final UiSettings settings;
     private final SessionStore<?> sessions;
+    private final String graphqlPath;
 
-    UiPages(UiSettings settings, SessionStore<?> sessions) {
+    UiPages(UiSettings settings, SessionStore<?> sessions, @Value("${graphql.path:/graphql}") String graphqlPath) {
         this.settings = settings;
         this.sessions = sessions;
+        this.graphqlPath = graphqlPath;
     }
 
     HttpResponse<ModelAndView<Map<String, Object>>> render(
@@ -39,6 +42,7 @@ class UiPages {
         var model = new HashMap<String, Object>(content);
         model.put("text", new UiText(language, settings.currency));
         model.put("csrf", token);
+        model.put("graphqlPath", graphqlPath);
         model.put("returnTo", returnTo);
         session.get("notice", String.class).ifPresent(notice -> {
             model.put("notice", notice);

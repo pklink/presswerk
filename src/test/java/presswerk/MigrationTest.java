@@ -3,11 +3,14 @@ package presswerk;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import io.micronaut.runtime.server.EmbeddedServer;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.CookieManager;
+import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -39,7 +42,7 @@ class MigrationTest {
 
         String oldId = "41";
         String newId;
-        try (var server = start(db); var client = HttpClient.newHttpClient()) {
+        try (var server = start(db); var client = browser()) {
             JsonNode old = query(client, server, """
                     { preorder(id: "41") {
                         id artist album shop orderedAt releaseDate status coverUrl articleUrl orderUrl
@@ -61,7 +64,7 @@ class MigrationTest {
                     """);
             assertEquals("DUPLICATE", duplicate.at("/createPreorder/errors/0/code").asString());
         }
-        try (var server = start(db); var client = HttpClient.newHttpClient()) {
+        try (var server = start(db); var client = browser()) {
             assertPersisted(client, server, oldId, newId);
             var repository = server.getApplicationContext().getBean(PreorderRepository.class);
             Preorder existing = repository.find(41);
@@ -74,7 +77,7 @@ class MigrationTest {
 
     @Test
     void initializesFreshDatabaseAndServesPackagedAssets() throws Exception {
-        try (var server = start(temp.resolve("new.db")); var client = HttpClient.newHttpClient()) {
+        try (var server = start(temp.resolve("new.db")); var client = browser()) {
             URI base = server.getURI();
             var page = send(client, HttpRequest.newBuilder(base.resolve("/")).GET().build());
             assertEquals(200, page.statusCode());
@@ -85,9 +88,17 @@ class MigrationTest {
             assertTrue(css.body().contains(".btn{"));
             assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
             assertEquals(405, send(client, HttpRequest.newBuilder(base.resolve("/graphql")).GET().build()).statusCode());
-            assertEquals(403, send(client, HttpRequest.newBuilder(base.resolve("/graphql"))
-                    .header("Content-Type", "application/json").header("Sec-Fetch-Site", "cross-site")
-                    .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"{dashboard{open}}\"}")).build()).statusCode());
+            String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
+            assertEquals(403, send(client, graphqlRequest(server, mutation).build()).statusCode());
+            assertEquals(403, send(client, graphqlRequest(server, mutation)
+                    .header("X-CSRF-Token", "wrong").build()).statusCode());
+            String token = csrfToken(page);
+            assertEquals(403, send(client, graphqlRequest(server, mutation)
+                    .header("X-CSRF-Token", token).header("Sec-Fetch-Site", "cross-site").build()).statusCode());
+            try (var other = browser()) {
+                assertEquals(403, send(other, graphqlRequest(server, mutation)
+                        .header("X-CSRF-Token", token).build()).statusCode());
+            }
             assertEquals("1", insert(client, server, "New installation").path("id").asString());
         }
     }
@@ -124,13 +135,13 @@ class MigrationTest {
             }
         }
         String newId;
-        try (var server = start(copy); var client = HttpClient.newHttpClient()) {
+        try (var server = start(copy); var client = browser()) {
             var existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
             assertEquals(existingId, existing.path("preorder").path("id").asString());
             update(client, server, existingId);
             newId = insert(client, server, "Phase 1 compatibility check " + temp.getFileName()).path("id").asString();
         }
-        try (var server = start(copy); var client = HttpClient.newHttpClient()) {
+        try (var server = start(copy); var client = browser()) {
             assertPersisted(client, server, existingId, newId);
         }
     }
@@ -177,19 +188,27 @@ class MigrationTest {
     }
 
     private JsonNode query(HttpClient client, EmbeddedServer server, String query) throws Exception {
-        var response = graphQL(client, server, query);
-        assertFalse(response.has("errors"), response::toString);
-        return response.path("data");
+        var page = send(client, HttpRequest.newBuilder(server.getURI().resolve("/")).GET().build());
+        var response = send(client, graphqlRequest(server, query).header("X-CSRF-Token", csrfToken(page)).build());
+        assertEquals(200, response.statusCode(), response::body);
+        var payload = json.readTree(response.body());
+        assertFalse(payload.has("errors"), payload::toString);
+        return payload.path("data");
     }
 
-    private JsonNode graphQL(HttpClient client, EmbeddedServer server, String query) throws Exception {
-        var request = HttpRequest.newBuilder(server.getURI().resolve("/graphql"))
+    private HttpRequest.Builder graphqlRequest(EmbeddedServer server, String query) {
+        return HttpRequest.newBuilder(server.getURI().resolve("/graphql"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query))))
-                .build();
-        var response = send(client, request);
-        assertEquals(200, response.statusCode(), response::body);
-        return json.readTree(response.body());
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query))));
+    }
+
+    private String csrfToken(HttpResponse<String> page) {
+        assertEquals(200, page.statusCode(), page::body);
+        return Jsoup.parse(page.body()).selectFirst("meta[name=csrf-token]").attr("content");
+    }
+
+    private HttpClient browser() {
+        return HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
 
     private HttpResponse<String> send(HttpClient client, HttpRequest request) throws Exception {

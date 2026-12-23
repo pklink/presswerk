@@ -22,7 +22,8 @@ Run the Java app with `mise install` and `mise exec -- ./gradlew run`.
 Open `http://127.0.0.1:4000/` for the Java app. The Java server defaults to
 `presswerk-java.db`; use `DATABASE_PATH` to select a copy of an existing database.
 Use `PORT` if Phoenix is already running on port 4000. The Java app listens on
-loopback and accepts GraphQL requests as JSON POSTs at `/graphql`.
+loopback. GraphQL accepts JSON POSTs at `/graphql`. Send the session cookie and
+the `X-CSRF-Token` from the HTML page's `csrf-token` meta tag.
 
 Run `mise exec -- ./gradlew check -PphoenixDb=/absolute/path/to/presswerk.db`
 to verify an existing database with at least one preorder. The test takes a
