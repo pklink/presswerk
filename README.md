@@ -1,21 +1,24 @@
 # Presswerk
 
-**Keep track of your vinyl preorders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. No login, no external services - just your records in a local SQLite database.
+**Keep track of your vinyl preorders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
 
 <p>
-  <img src="docs/screenshots/dashboard.png" alt="Presswerk dashboard with preorder counts and open preorders grouped by release month" width="960">
+  <img src="docs/screenshots/dashboard.png" alt="Phoenix version of the Presswerk dashboard with preorder counts and open preorders grouped by release month" width="960">
+  <br><em>Dashboard from the Phoenix release.</em>
 </p>
 
 ## Features
 
-- Create, edit, and delete preorders with artist, album, shop, order and release dates, links, and notes
+- Create, edit, and delete preorders with artist, album, shop, order and release dates, price, links, and notes
 - Track statuses: preordered, shipped, received, or cancelled
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Elixir, Phoenix LiveView, and SQLite.
+The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Java 25, Micronaut, Thymeleaf, GraphQL, and SQLite. The main workflows also work with JavaScript disabled.
 
 ## Screenshots
+
+These screenshots show the Phoenix release. The Java version has a different layout.
 
 | Preorders on desktop                                                                                                                    | Preorders on mobile                                                                                                                    |
 |:----------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
@@ -31,78 +34,53 @@ mise run setup
 mise run dev
 ```
 
-Open <http://localhost:4000>. `mise run setup` installs dependencies, sets up the database, and builds assets.
+Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
 ## Configuration
 
-Presswerk reads an optional JSON config file at startup. Copy the example and adjust it:
+Set these environment variables to override the Micronaut defaults:
 
-```sh
-cp config/presswerk.example.json config/presswerk.json
-```
+| Environment variable | Default | Description |
+|:---------------------|:--------|:------------|
+| `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
+| `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
 
-```json
-{
-  "default_locale": "en"
-}
-```
-
-| Key | Values | Description |
-|:----|:-------|:------------|
-| `default_locale` | `"en"`, `"de"` | Default UI language for new visitors. Users can still switch languages in the footer; their choice is stored in the browser session. |
-
-The file path defaults to `config/presswerk.json` locally and `/config/presswerk.json` in Docker. It can be changed with the `PRESSWERK_CONFIG` environment variable. A missing file logs a warning; defaults are used.
+For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev`.
 
 ## Run with Docker
 
 ### Docker Compose
 
-Generate a secret once with `openssl rand -base64 48` and store it in a `.env` file next to `docker-compose.yml`:
+Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Flyway initializes empty volumes and applies pending migrations at startup.
 
-```dotenv
-SECRET_KEY_BASE=<generated secret>
-```
+When upgrading an existing installation, back up the volume and reuse it. Flyway can upgrade all four Phoenix schema versions directly.
 
-Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database is stored in the `presswerk-data` Docker volume; migrations run when the container starts. Keep the same secret across restarts and do not commit the `.env` file. When deploying behind an HTTPS reverse proxy, set `PHX_HOST` in `.env` to the public hostname.
-
-To change the default language, add a config directory mount to your `docker-compose.yml`:
+To customize the language or currency, add environment variables to the `presswerk` service in `docker-compose.yml`:
 
 ```yaml
 services:
   presswerk:
-    volumes:
-      - presswerk-data:/data
-      - ./config:/config:ro
+    environment:
+      PRESSWERK_DEFAULT_LOCALE: de
+      PRESSWERK_CURRENCY: USD
 ```
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
 ### Published image
 
-The image is built on every push to `main` (`dev`) and on version tags (`latest` and `vX.Y.Z`) and published to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk`. Multi-arch images are available for `linux/amd64` and `linux/arm64`.
+The workflow publishes images to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk` for `linux/amd64` and `linux/arm64`. Builds from `main` use `dev`; version tags publish both `vX.Y.Z` and `latest`.
+
+To run Java from this checkout, [build the image with Docker Compose](#docker-compose). Until the first Java release, `latest` still runs Phoenix. For [v0.5.1](https://github.com/pklink/presswerk/blob/v0.5.1/README.md) and earlier, use the startup instructions for that release. Once a Java release is published, replace `vX.Y.Z` below with its tag:
 
 ```sh
 docker run -d --name presswerk \
   -p 4000:4000 \
-  -e SECRET_KEY_BASE=<generated secret> \
-  -e PHX_HOST=localhost \
   -v presswerk-data:/data \
-  ghcr.io/pklink/presswerk:latest
+  ghcr.io/pklink/presswerk:vX.Y.Z
 ```
 
-To change the default language, mount the config directory:
-
-```sh
-docker run -d --name presswerk \
-  -p 4000:4000 \
-  -e SECRET_KEY_BASE=<generated secret> \
-  -e PHX_HOST=localhost \
-  -v presswerk-data:/data \
-  -v ./config:/config:ro \
-  ghcr.io/pklink/presswerk:latest
-```
-
-Pull a specific release by tag, e.g. `ghcr.io/pklink/presswerk:v0.1.1`. Generate the secret with `openssl rand -base64 48`.
+To customize the language or currency, add `-e PRESSWERK_DEFAULT_LOCALE=de -e PRESSWERK_CURRENCY=USD`.
 
 ## Development and contributing
 
@@ -114,7 +92,11 @@ mise run check
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
-UI strings use Gettext with English source text and German translations in `priv/gettext/de/LC_MESSAGES/`. After adding strings, run `mix gettext.extract --merge` and fill in the German translations. Changeset messages are translated through the `errors` domain when displayed; add new validation messages to `priv/gettext/errors.pot`.
+For a compatibility check on an existing Phoenix database with at least one preorder, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
+
+Add new database changes as versioned SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged so Flyway can validate their checksums.
+
+UI strings live in `src/main/resources/messages.properties` and `messages_de.properties`. Add new strings to both bundles.
 
 To prepare a release, run `mise run release -- patch` (or `minor` / `major`) with a clean working tree. The task checks the project, commits and tags the release (e.g. `v0.1.1`), then commits the next development version (`0.1.2-dev`). It does not push; push the commits and tag when ready.
 

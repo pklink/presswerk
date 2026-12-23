@@ -1,15 +1,15 @@
 [tools]
-erlang = "latest"
-elixir = "latest"
 opencode = "2"
+java = "25"
+node = "24"
 
 [tasks.setup]
 description = "Set up the local development environment"
-run = "mix setup && git config core.hooksPath .githooks"
+run = "./gradlew classes && git config core.hooksPath .githooks"
 
 [tasks.dev]
-description = "Start the Phoenix server"
-run = "mix compile.app --force && mix ecto.migrate && mix phx.server"
+description = "Start Presswerk"
+run = "./gradlew run"
 
 [tasks.opencode]
 description = "Start OpenCode"
@@ -17,11 +17,11 @@ run = "opencode"
 
 [tasks.test]
 description = "Run tests"
-run = "mix test"
+run = "./gradlew test"
 
 [tasks.check]
 description = "Run precommit checks"
-run = "mix precommit"
+run = "./gradlew check"
 
 [tasks.release]
 description = "Commit and tag a release, then start the next -dev version locally"
@@ -30,4 +30,4 @@ arg "<part>" help="Version part to bump" {
   choices "patch" "minor" "major"
 }
 '''
-run = 'elixir scripts/release.exs "${usage_part?}"'
+run = 'java scripts/Release.java "${usage_part?}"'

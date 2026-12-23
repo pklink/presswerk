@@ -1,0 +1,96 @@
+type Query {
+  preorder(id: ID!): Preorder
+  preorders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Preorder!]!
+  dashboard: Dashboard!
+  """Validate without saving. Pass an ID to validate changes to an existing preorder."""
+  validatePreorder(id: ID, input: PreorderInput!): [FieldError!]!
+}
+
+enum Sort {
+  RELEASE_DATE
+  ARTIST
+}
+
+type Dashboard {
+  open: Int!
+  received: Int!
+  cancelled: Int!
+  months: [ReleaseMonth!]!
+}
+
+type ReleaseMonth {
+  """First day of the release month, in ISO date format."""
+  month: String!
+  preorders: [Preorder!]!
+}
+
+type Mutation {
+  createPreorder(input: PreorderInput!): PreorderWriteResult!
+  """Save only if the expected version still matches. Omitted fields are left unchanged; null clears an optional field."""
+  updatePreorder(id: ID!, expectedVersion: ID!, input: PreorderInput!): PreorderWriteResult!
+  deletePreorder(id: ID!): PreorderWriteResult!
+  """Apply a quick action only if the preorder still has the expected status."""
+  quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
+}
+
+type PreorderWriteResult {
+  preorder: Preorder
+  errors: [FieldError!]!
+}
+
+type FieldError {
+  field: String!
+  code: ErrorCode!
+}
+
+enum ErrorCode {
+  REQUIRED
+  INVALID
+  OUT_OF_RANGE
+  TOO_MANY_DECIMAL_PLACES
+  DUPLICATE
+  NOT_FOUND
+  INVALID_TRANSITION
+  CONFLICT
+  STALE_EDIT
+}
+
+enum Status {
+  PREORDERED
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+input PreorderInput {
+  artist: String
+  album: String
+  shop: String
+  orderedAt: String
+  releaseDate: String
+  """Omit when creating to use PREORDERED. Explicit status values are checked during validation."""
+  status: String
+  coverUrl: String
+  articleUrl: String
+  orderUrl: String
+  notes: String
+  price: String
+}
+
+type Preorder {
+  id: ID!
+  version: ID!
+  artist: String
+  album: String!
+  shop: String
+  orderedAt: String
+  releaseDate: String
+  status: Status!
+  coverUrl: String
+  articleUrl: String
+  orderUrl: String
+  notes: String
+  insertedAt: String!
+  updatedAt: String!
+  price: String
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" th:lang="${text.language()}" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" th:content="${csrf}" th:data-endpoint="@{${graphqlPath}}">
+  <title th:text="${title + ' · Presswerk'}">Presswerk</title>
+  <link rel="stylesheet" th:href="@{/assets/app.css}">
+  <script type="module" th:src="@{/assets/app.js}"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="border-b border-base-300">
+    <div class="mx-auto max-w-5xl px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+      <a th:href="@{/}" class="inline-flex gap-2 items-center text-xl font-bold">
+        <span class="vinyl size-7 rounded-full" aria-hidden="true"></span>
+        Presswerk
+      </a>
+      <nav class="flex flex-wrap gap-2" th:aria-label="${text.message('navigation')}">
+        <a th:href="@{/}" class="btn btn-ghost btn-sm"
+           th:aria-current="${returnTo.startsWith('/preorders') ? null : 'page'}">
+          <span class="hero-chart-bar-micro" aria-hidden="true"></span>
+          <span th:text="${text.message('dashboard')}">Dashboard</span>
+        </a>
+        <a th:href="@{/preorders}" class="btn btn-ghost btn-sm"
+           th:aria-current="${returnTo.startsWith('/preorders') ? 'page' : null}">
+          <span class="hero-musical-note-micro" aria-hidden="true"></span>
+          <span th:text="${text.message('preorders')}">Preorders</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto w-full max-w-5xl flex-1 space-y-6 p-4 sm:p-6">
+    <p th:hidden="${notice == null}" id="page-notice" class="alert alert-success" role="status"
+       th:attr="data-saved=${text.message('saved')},data-saved-changes=${text.message('savedChanges')},
+                data-status-updated=${text.message('statusUpdated')},data-deleted=${text.message('deleted')}"
+       th:text="${notice == null ? null : text.message(notice)}">Saved</p>
+    <th:block th:replace="${content}"></th:block>
+  </main>
+  <template id="error-messages">
+    <span th:each="code : ${errorCodes}" th:data-code="${code.name()}"
+          th:text="${text.message('error.' + code.name())}"></span>
+    <span data-code="REQUEST_FAILED" th:text="${text.message('error.REQUEST_FAILED')}"></span>
+  </template>
+  <footer class="border-t border-base-300">
+    <div class="mx-auto max-w-5xl px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+      <a href="https://github.com/pklink/presswerk" class="link text-sm"
+         th:text="${text.message('github')}">Presswerk on GitHub</a>
+      <form id="locale-form" method="post" th:action="@{/locale}" class="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="_csrf" th:value="${csrf}">
+        <input type="hidden" name="return_to" th:value="${returnTo}">
+        <label for="locale" class="text-sm" th:text="${text.message('language')}">Language</label>
+        <select id="locale" name="locale" class="select select-sm">
+          <option value="en" th:selected="${text.language() == 'en'}" lang="en">English</option>
+          <option value="de" th:selected="${text.language() == 'de'}" lang="de">Deutsch</option>
+        </select>
+        <button type="submit" class="btn btn-sm" th:text="${text.message('save')}">Save</button>
+      </form>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <span th:fragment="status(status)" class="badge badge-sm whitespace-nowrap"
+        th:classappend="${status.name() == 'PREORDERED' ? 'badge-warning' :
+                          status.name() == 'SHIPPED' ? 'badge-info' :
+                          status.name() == 'RECEIVED' ? 'badge-success' : 'badge-ghost line-through'}"
+        th:text="${text.status(status)}">Status</span>
+  <ul th:fragment="fieldErrors(name)" th:hidden="${!fieldErrors.containsKey(name)}"
+      th:id="${name + '-errors'}" th:data-field-errors="${name}" aria-live="polite" class="text-error text-sm">
+    <li th:each="error : ${fieldErrors.get(name)}" th:text="${text.error(error)}">Check this field.</li>
+  </ul>
+  <template>
+    <tr th:fragment="preorderRow(record)" th:id="${record == null ? null : 'preorder-' + record.id()}"
+        class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-4 sm:table-row sm:p-0">
+      <td data-artist class="order-1 min-w-0 wrap-anywhere p-0 sm:p-3"
+          th:classappend="${record != null && record.artist() == null ? 'hidden sm:table-cell' : ''}"
+          th:text="${record == null ? null : record.artist()}">Artist</td>
+      <td data-album class="min-w-0 wrap-anywhere p-0 font-medium sm:p-3"
+          th:classappend="${record == null ? '' : record.artist() == null ? 'order-1' : 'order-3 col-span-2'}">
+        <a th:href="${record == null} ? null : @{/preorders/{id}(id=${record.id()})}"
+           class="link after:absolute after:inset-0" th:text="${record == null ? null : record.album()}">Album</a>
+      </td>
+      <td data-shop class="hidden wrap-anywhere sm:table-cell" th:text="${record == null ? null : record.shop()}">Shop</td>
+      <td class="order-4 col-span-2 p-0 text-sm sm:p-3">
+        <span class="sm:hidden" th:text="${text.message('release') + ': '}">Release: </span>
+        <span data-release th:text="${record == null ? null : text.date(record.releaseDate())}">2026-10-01</span>
+      </td>
+      <td data-status class="order-2 p-0 sm:p-3">
+        <th:block th:if="${record != null}">
+          <span th:replace="~{fragments :: status(${record.status()})}"></span>
+        </th:block>
+      </td>
+    </tr>
+  </template>
+</body>
+</html>

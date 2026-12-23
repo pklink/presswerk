@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(${text.message('preorders')}, ~{::#preorder-index})}">
+<body>
+  <div id="preorder-index" class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold" th:text="${text.message('preorders')}">Preorders</h1>
+      <a th:href="@{/preorders/new}" class="btn btn-primary btn-sm">
+        <span class="hero-plus-micro" aria-hidden="true"></span>
+        <span th:text="${text.message('new')}">New</span>
+      </a>
+    </div>
+    <form id="filter-form" method="get" th:action="@{/preorders}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <input id="q" name="q" type="search" class="input w-full" th:value="${q}"
+             th:aria-label="${text.message('search')}" th:placeholder="${text.message('searchPlaceholder')}">
+      <select id="status-filter" name="status" class="select w-full" th:aria-label="${text.message('status')}">
+        <option value="" th:text="${text.message('allStatuses')}">All statuses</option>
+        <option th:each="status : ${statuses}" th:value="${#strings.toLowerCase(status.name())}"
+                th:selected="${selectedStatus == #strings.toLowerCase(status.name())}" th:text="${text.status(status)}">Status</option>
+      </select>
+      <select id="sort" name="sort" class="select w-full" th:aria-label="${text.message('sort')}">
+        <option value="release_date" th:selected="${!byArtist}" th:text="${text.message('byDate')}">By release date</option>
+        <option value="artist" th:selected="${byArtist}" th:text="${text.message('byArtist')}">By artist</option>
+      </select>
+      <button class="btn btn-primary" type="submit" th:text="${text.message('search')}">Search</button>
+    </form>
+    <div aria-live="polite">
+      <p th:hidden="${!records.isEmpty()}" id="preorders-empty"
+         class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70"
+         th:text="${text.message('noPreorders')}">No preorders found.</p>
+      <div id="preorder-results" th:hidden="${records.isEmpty()}" class="rounded-box border border-base-300">
+        <table id="preorders" class="table block w-full sm:table">
+          <thead class="sr-only sm:not-sr-only">
+            <tr>
+              <th scope="col" th:text="${text.message('artist')}">Artist</th>
+              <th scope="col" th:text="${text.message('album')}">Album</th>
+              <th scope="col" th:text="${text.message('shop')}">Shop</th>
+              <th scope="col" th:text="${text.message('release')}">Release</th>
+              <th scope="col" th:text="${text.message('status')}">Status</th>
+            </tr>
+          </thead>
+          <tbody class="block sm:table-row-group">
+            <th:block th:each="record : ${records}">
+              <tr th:replace="~{fragments :: preorderRow(${record})}"></tr>
+            </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p id="search-error" hidden role="alert" class="text-error text-sm"
+       th:text="${text.message('searchError')}">Live search failed. Use Search to try again.</p>
+    <template id="preorder-row">
+      <tr th:replace="~{fragments :: preorderRow(null)}"></tr>
+    </template>
+    <template th:each="status : ${statuses}" th:id="${'status-badge-' + status.name()}">
+      <span th:replace="~{fragments :: status(${status})}"></span>
+    </template>
+  </div>
+</body>
+</html>
