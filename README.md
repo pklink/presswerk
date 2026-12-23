@@ -1,14 +1,15 @@
 # Presswerk
 
-**Keep track of your vinyl preorders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. No login, no external services - just your records in a local SQLite database.
+**Keep track of your vinyl preorders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
 
 <p>
-  <img src="docs/screenshots/dashboard.png" alt="Presswerk dashboard with preorder counts and open preorders grouped by release month" width="960">
+  <img src="docs/screenshots/dashboard.png" alt="Phoenix version of the Presswerk dashboard with preorder counts and open preorders grouped by release month" width="960">
+  <br><em>Dashboard from the Phoenix release.</em>
 </p>
 
 ## Features
 
-- Create, edit, and delete preorders with artist, album, shop, order and release dates, links, and notes
+- Create, edit, and delete preorders with artist, album, shop, order and release dates, price, links, and notes
 - Track statuses: preordered, shipped, received, or cancelled
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
@@ -16,6 +17,8 @@
 The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Java 25, Micronaut, Thymeleaf, GraphQL, and SQLite. The main workflows also work with JavaScript disabled.
 
 ## Screenshots
+
+These screenshots show the Phoenix release. The Java version has a different layout.
 
 | Preorders on desktop                                                                                                                    | Preorders on mobile                                                                                                                    |
 |:----------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
@@ -31,7 +34,7 @@ mise run setup
 mise run dev
 ```
 
-Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies and builds assets. The app creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` to use another file, or `PORT` to use another port.
+Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
 ## Configuration
 
@@ -59,7 +62,9 @@ The file path defaults to `config/presswerk.json` locally and `/config/presswerk
 
 ### Docker Compose
 
-Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Flyway initializes empty volumes and applies pending migrations at startup. Run only one instance against the volume during an upgrade.
+Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Flyway initializes empty volumes and applies pending migrations at startup.
+
+When upgrading an existing installation, back up the volume and reuse it. Flyway can upgrade all four Phoenix schema versions directly.
 
 To use your JSON configuration, add a config directory mount to `docker-compose.yml`:
 
@@ -75,47 +80,18 @@ services:
 
 ### Published image
 
-The image is built on every push to `main` (`dev`) and on version tags (`latest` and `vX.Y.Z`) and published to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk`. Multi-arch images are available for `linux/amd64` and `linux/arm64`.
+The workflow publishes images to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk` for `linux/amd64` and `linux/arm64`. Builds from `main` use `dev`; version tags publish both `vX.Y.Z` and `latest`.
+
+To run Java from this checkout, [build the image with Docker Compose](#docker-compose). Until the first Java release, `latest` still runs Phoenix. For [v0.5.1](https://github.com/pklink/presswerk/blob/v0.5.1/README.md) and earlier, use the startup instructions for that release. Once a Java release is published, replace `vX.Y.Z` below with its tag:
 
 ```sh
 docker run -d --name presswerk \
   -p 4000:4000 \
   -v presswerk-data:/data \
-  ghcr.io/pklink/presswerk:latest
+  ghcr.io/pklink/presswerk:vX.Y.Z
 ```
 
-To use your JSON configuration, mount the config directory:
-
-```sh
-docker run -d --name presswerk \
-  -p 4000:4000 \
-  -v presswerk-data:/data \
-  -v ./config:/config:ro \
-  ghcr.io/pklink/presswerk:latest
-```
-
-Use a pinned `vX.Y.Z` tag to stay on a specific release.
-
-### Upgrade from Phoenix
-
-Java can upgrade any of the four Phoenix schema versions directly, as well as databases initialized by Java before Flyway. It checks the existing schema and, where present, its Phoenix migration history before adopting it. A mismatch stops startup without upgrading the database.
-
-1. Stop the Phoenix container and back up the entire volume, including any SQLite companion files. For an existing Compose installation, run the following from the same Compose project:
-
-   ```sh
-   container=$(docker compose ps --all --quiet presswerk)
-   volume=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$container")
-   backup="$PWD/presswerk-before-java-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-   test -n "$volume" && docker compose stop presswerk &&
-     (set -C; docker run --rm --mount "type=volume,src=$volume,dst=/data,readonly" \
-       alpine tar -C /data -czf - . > "$backup") &&
-     tar -tzf "$backup"
-   ```
-
-2. Use the same Compose project and volume with the Java checkout, then run `docker compose up -d --build`. If you deploy a published image instead, recreate the stopped container with a Java image tag, the same `/data` volume, and the same port mapping. Java does not need `SECRET_KEY_BASE` or `PHX_HOST`; keep the old settings available for rollback.
-3. Open an existing preorder, save a change, and restart the Java container to check that the change persists.
-
-If you need to roll back, stop Java, restore the backup into a **new** volume, and start the pinned Phoenix image against that volume. Keep the Java volume if you need to recover changes made after the backup.
+To use your JSON configuration, add `-v ./config:/config:ro`.
 
 ## Development and contributing
 
@@ -127,7 +103,7 @@ mise run check
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
-For a compatibility check on an existing Phoenix database, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
+For a compatibility check on an existing Phoenix database with at least one preorder, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
 
 Add new database changes as versioned SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged so Flyway can validate their checksums.
 
