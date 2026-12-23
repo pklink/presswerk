@@ -18,6 +18,19 @@ Presswerk remains a single-user application. GraphQL serves the built-in UI on t
 
 **Acceptance:** Java can read existing records and persist edits and inserts in the same SQLite file. From a clean checkout without a Mix build, Gradle packages assets that render a styled daisyUI button and a Heroicon.
 
+Run the Phase 1 preview with `mise install` and `mise exec -- ./gradlew run`.
+Open `http://127.0.0.1:4000/` for the asset preview. The Java server defaults to
+`presswerk-java.db`; use `DATABASE_PATH` to select a copy of an existing database.
+Use `PORT` if Phoenix is already running on port 4000. The preview listens on
+loopback and accepts GraphQL requests as JSON POSTs at `/graphql`.
+
+Run `mise exec -- ./gradlew check -PphoenixDb=/absolute/path/to/presswerk.db`
+to verify an existing database with at least one preorder. The test takes a
+SQLite snapshot, edits and inserts records through GraphQL, then restarts Java
+and reads both records back. The source database is opened read-only. Without
+`-PphoenixDb`, the checks use the checked-in Phoenix schema fixture and a fresh
+database.
+
 ## Phase 2: Implement preorder behavior and GraphQL
 
 - Add queries for `preorder(id)`, `preorders(q, status, sort)`, and `dashboard`. Preserve search and sort behavior, status counts, and grouping open preorders by release month.
