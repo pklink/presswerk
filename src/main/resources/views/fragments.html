@@ -6,5 +6,9 @@
                           status.name() == 'SHIPPED' ? 'badge-info' :
                           status.name() == 'RECEIVED' ? 'badge-success' : 'badge-ghost line-through'}"
         th:text="${text.status(status)}">Status</span>
+  <ul th:fragment="fieldErrors(name)" th:if="${fieldErrors.containsKey(name)}" th:id="${name + '-errors'}"
+      class="text-error text-sm">
+    <li th:each="error : ${fieldErrors.get(name)}" th:text="${text.error(error)}">Check this field.</li>
+  </ul>
 </body>
 </html>

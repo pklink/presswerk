@@ -40,6 +40,10 @@ class UiPages {
         model.put("text", new UiText(language, settings.currency));
         model.put("csrf", token);
         model.put("returnTo", returnTo);
+        session.get("notice", String.class).ifPresent(notice -> {
+            model.put("notice", notice);
+            session.remove("notice");
+        });
         return HttpResponse.<ModelAndView<Map<String, Object>>>status(status)
                 .header("Cache-Control", "no-store")
                 .body(new ModelAndView<>(template, model));
@@ -58,6 +62,11 @@ class UiPages {
             throw new HttpStatusException(HttpStatus.FORBIDDEN, "Invalid form token");
         }
         return session;
+    }
+
+    HttpResponse<?> redirect(HttpRequest<?> request, String path, String notice) {
+        SessionForRequest.find(request).ifPresent(session -> session.put("notice", notice));
+        return HttpResponse.seeOther(URI.create(path));
     }
 
     URI switchLanguage(HttpRequest<?> request, Map<String, String> form) {

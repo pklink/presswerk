@@ -51,6 +51,31 @@
           <h2 class="text-sm text-base-content/70" th:text="${text.message('notes')}">Notes</h2>
           <p class="wrap-anywhere whitespace-pre-line" th:text="${record.notes()}">Notes</p>
         </div>
+        <ul th:unless="${errors.isEmpty()}" id="status-errors" class="alert alert-error" role="alert">
+          <li th:each="error : ${errors}" th:text="${text.error(error)}">Could not update status.</li>
+        </ul>
+        <div th:unless="${record.status().quickTargets().isEmpty()}" id="preorder-status-actions"
+             class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <form th:each="target : ${record.status().quickTargets()}" method="post"
+                th:action="@{/preorders/{id}/status(id=${record.id()})}">
+            <input type="hidden" name="_csrf" th:value="${csrf}">
+            <input type="hidden" name="expected" th:value="${record.status().name()}">
+            <input type="hidden" name="target" th:value="${target.name()}">
+            <button type="submit" class="btn btn-outline btn-sm w-full sm:w-auto"
+                    th:text="${text.message('mark.' + target.name())}">Update status</button>
+          </form>
+        </div>
+        <div id="preorder-record-actions" class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <a th:href="@{/preorders/{id}/edit(id=${record.id()})}" class="btn btn-outline btn-sm">
+            <span class="hero-pencil-square-micro" aria-hidden="true"></span>
+            <span th:text="${text.message('edit')}">Edit</span>
+          </a>
+          <a id="delete-preorder" th:href="@{/preorders/{id}/delete(id=${record.id()})}"
+             th:data-confirm="${text.message('confirmDelete')}" class="btn btn-outline btn-error btn-sm">
+            <span class="hero-trash-micro" aria-hidden="true"></span>
+            <span th:text="${text.message('delete')}">Delete</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>

@@ -3,7 +3,13 @@
       th:replace="~{layout :: page(${text.message('preorders')}, ~{::#preorder-index})}">
 <body>
   <div id="preorder-index" class="space-y-4">
-    <h1 class="text-2xl font-bold" th:text="${text.message('preorders')}">Preorders</h1>
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold" th:text="${text.message('preorders')}">Preorders</h1>
+      <a th:href="@{/preorders/new}" class="btn btn-primary btn-sm">
+        <span class="hero-plus-micro" aria-hidden="true"></span>
+        <span th:text="${text.message('new')}">New</span>
+      </a>
+    </div>
     <form id="filter-form" method="get" th:action="@{/preorders}" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
       <input id="q" name="q" type="search" class="input w-full" th:value="${q}"
              th:aria-label="${text.message('search')}" th:placeholder="${text.message('searchPlaceholder')}">

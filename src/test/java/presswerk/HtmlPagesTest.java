@@ -10,6 +10,8 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -76,6 +78,78 @@ class HtmlPagesTest implements TestPropertyProvider {
             var unsafeRedirect = submit(client, english.selectFirst("#locale-form"),
                     Map.of("return_to", "///preorders", "locale", "en"));
             assertEquals("/", unsafeRedirect.headers().firstValue("location").orElseThrow());
+        } finally {
+            preorders.delete(id);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "de"})
+    void createsEditsAndConfirmsDeletionUsingForms(String language) throws Exception {
+        try (var client = browser(); var otherBrowser = browser()) {
+            var start = page(get(client, "/preorders/new"), 200);
+            assertEquals(303, submit(client, start.selectFirst("#locale-form"), Map.of("locale", language)).statusCode());
+            var editor = page(get(client, "/preorders/new"), 200);
+            var form = editor.selectFirst("#preorder-form");
+            assertEquals(language, editor.selectFirst("html").attr("lang"));
+            assertEquals("preordered", editor.selectFirst("#status option[selected]").val());
+            assertEquals(language.equals("de") ? "Preis (USD)" : "Price (USD)", editor.select("label[for=price]").text());
+
+            var badToken = Map.of("_csrf", "wrong", "album", "Forged");
+            assertEquals(403, submit(client, form, badToken).statusCode());
+            assertEquals(403, submit(otherBrowser, form, Map.of("album", "Forged")).statusCode());
+            var invalid = page(submit(client, form, Map.of("album", "Form test", "price", "25.999")), 422);
+            assertEquals("Form test", invalid.selectFirst("#album").val());
+            assertEquals("true", invalid.selectFirst("#price").attr("aria-invalid"));
+            assertEquals(language.equals("de") ? "Der Preis darf höchstens 2 Dezimalstellen haben."
+                    : "Price must have at most 2 decimal places.", invalid.select("#price-errors").text());
+
+            var created = submit(client, form, Map.of("album", "Form test", "artist", "Artist", "price", "25.99"));
+            assertEquals(303, created.statusCode(), created::body);
+            String path = created.headers().firstValue("location").orElseThrow();
+            var detail = page(get(client, path), 200);
+            assertEquals(language.equals("de") ? "25,99 USD" : "25.99 USD", detail.select("#preorder-price").text());
+            assertEquals(language.equals("de") ? "Vorbestellung gespeichert." : "Preorder saved.",
+                    detail.select("#page-notice").text());
+            var edit = page(get(client, path + "/edit"), 200);
+            assertEquals(language.equals("de") ? "Preis (USD)" : "Price (USD)", edit.select("label[for=price]").text());
+            assertEquals("25.99", edit.selectFirst("#price").val());
+            assertEquals("Artist", edit.selectFirst("#artist-suggestions option").val());
+            String changed = "Changed form title " + language;
+            var updated = submit(client, edit.selectFirst("#preorder-form"),
+                    Map.of("album", changed, "price", "21.50"));
+            assertEquals(303, updated.statusCode(), updated::body);
+            var filtered = page(get(client, "/preorders?q=Changed&status=preordered&sort=artist"), 200);
+            assertEquals(changed, filtered.select("#preorders tbody a").text());
+            assertTrue(page(get(client, "/preorders?q=Nothing"), 200).select("#preorders tbody a").isEmpty());
+
+            var detailWithChange = page(get(client, path), 200);
+            var confirmation = page(get(client, detailWithChange.selectFirst("#delete-preorder").attr("href")), 200);
+            assertEquals(changed, confirmation.select("#delete-confirmation p span").text());
+            page(get(client, path), 200);
+            var delete = confirmation.selectFirst("#delete-form");
+            assertEquals(403, submit(client, delete, Map.of("_csrf", "")).statusCode());
+            assertEquals(303, submit(client, delete, Map.of()).statusCode());
+            assertEquals(404, get(client, path).statusCode());
+        }
+    }
+
+    @Test
+    void aStaleStatusFormCannotOverwriteAChangeFromAnotherTab() throws Exception {
+        long id = preorders.create(Map.of("album", "Status form")).preorder().id();
+        try (var client = browser()) {
+            String path = "/preorders/" + id;
+            var detail = page(get(client, path), 200);
+            var firstTab = detail.select("#preorder-status-actions form").getFirst();
+            var staleTab = detail.select("#preorder-status-actions form").getLast();
+            var staleEdit = page(get(client, path + "/edit"), 200).selectFirst("#preorder-form");
+            assertEquals(303, submit(client, firstTab, Map.of()).statusCode());
+            assertEquals("Versendet", page(get(client, path), 200).select("#preorder-status").text());
+            assertTrue(page(submit(client, staleTab, Map.of()), 409).select("#status-errors").text()
+                    .contains("Bitte neu laden"));
+            assertEquals(303, submit(client, staleEdit, Map.of("album", "Status form edited", "status", "preordered"))
+                    .statusCode());
+            assertEquals("Versendet", page(get(client, path), 200).select("#preorder-status").text());
         } finally {
             preorders.delete(id);
         }

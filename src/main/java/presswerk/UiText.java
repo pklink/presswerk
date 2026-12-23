@@ -57,4 +57,8 @@ public class UiText {
     public String priceLabel() {
         return message("price") + " (" + currency + ")";
     }
+
+    public String error(Preorders.FieldError error) {
+        return message("error." + error.code().name());
+    }
 }

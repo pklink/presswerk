@@ -26,6 +26,8 @@
       <div th:if="${dashboard.months().isEmpty()}" id="upcoming-empty"
            class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70">
         <p th:text="${text.message('noOpen')}">No open preorders with a release date.</p>
+        <a th:href="@{/preorders/new}" class="btn btn-primary btn-sm mt-3"
+           th:text="${text.message('addPreorder')}">Add preorder</a>
       </div>
       <div th:each="group : ${dashboard.months()}" th:id="${'month-' + group.month()}">
         <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary"

@@ -18,10 +18,10 @@ Presswerk remains a single-user application. GraphQL serves the built-in UI on t
 
 **Acceptance:** Java can read existing records and persist edits and inserts in the same SQLite file. From a clean checkout without a Mix build, Gradle packages assets that render a styled daisyUI button and a Heroicon.
 
-Run the Phase 1 preview with `mise install` and `mise exec -- ./gradlew run`.
-Open `http://127.0.0.1:4000/` for the asset preview. The Java server defaults to
+Run the Java app with `mise install` and `mise exec -- ./gradlew run`.
+Open `http://127.0.0.1:4000/` for the Java app. The Java server defaults to
 `presswerk-java.db`; use `DATABASE_PATH` to select a copy of an existing database.
-Use `PORT` if Phoenix is already running on port 4000. The preview listens on
+Use `PORT` if Phoenix is already running on port 4000. The Java app listens on
 loopback and accepts GraphQL requests as JSON POSTs at `/graphql`.
 
 Run `mise exec -- ./gradlew check -PphoenixDb=/absolute/path/to/presswerk.db`
@@ -51,6 +51,10 @@ database.
 **Acceptance:** With JavaScript disabled, users can search, filter, create, edit, and delete preorders at the existing URLs in both languages on desktop and mobile. Switching languages keeps active filters.
 
 - Set `currency` to `USD` in a file selected via `PRESSWERK_CONFIG`. Verify that the detail page shows the amount in USD and the edit form labels the price field in USD.
+
+The Java app reads `config/presswerk.json` by default, using `en` and `EUR` if
+the file is absent. Deletion uses a dedicated confirmation page so the workflow
+also works with JavaScript disabled.
 
 ## Phase 4: Add interactive behavior
 
