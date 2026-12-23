@@ -1,5 +1,25 @@
 type Query {
   preorder(id: ID!): Preorder
+  preorders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Preorder!]!
+  dashboard: Dashboard!
+}
+
+enum Sort {
+  RELEASE_DATE
+  ARTIST
+}
+
+type Dashboard {
+  open: Int!
+  received: Int!
+  cancelled: Int!
+  months: [ReleaseMonth!]!
+}
+
+type ReleaseMonth {
+  """First day of the release month, in ISO date format."""
+  month: String!
+  preorders: [Preorder!]!
 }
 
 type Mutation {

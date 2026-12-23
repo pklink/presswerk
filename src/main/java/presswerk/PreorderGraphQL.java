@@ -27,8 +27,15 @@ class PreorderGraphQL {
             throws IOException {
         var wiring = RuntimeWiring.newRuntimeWiring()
                 .type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorder.Status.class)))
-                .type("Query", type -> type.dataFetcher("preorder", AsyncDataFetcher.async(
-                        env -> repository.find(id(env.getArgument("id"))), executor)))
+                .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(PreorderRepository.Sort.class)))
+                .type("Query", type -> type
+                        .dataFetcher("preorder", AsyncDataFetcher.async(
+                                env -> repository.find(id(env.getArgument("id"))), executor))
+                        .dataFetcher("preorders", AsyncDataFetcher.async(
+                                env -> repository.list(env.getArgument("q"), env.getArgument("status"),
+                                        env.getArgument("sort")), executor))
+                        .dataFetcher("dashboard", AsyncDataFetcher.async(env -> Dashboard.fromReleaseOrder(
+                                repository.list(null, null, PreorderRepository.Sort.RELEASE_DATE)), executor)))
                 .type("Mutation", type -> type
                         .dataFetcher("createPreorder", AsyncDataFetcher.async(
                                 env -> repository.insert(draft(env.getArgument("input"))), executor))
