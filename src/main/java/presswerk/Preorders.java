@@ -25,7 +25,7 @@ public class Preorders {
     }
 
     public enum ErrorCode {
-        REQUIRED, INVALID, OUT_OF_RANGE, TOO_MANY_DECIMAL_PLACES, DUPLICATE, NOT_FOUND
+        REQUIRED, INVALID, OUT_OF_RANGE, TOO_MANY_DECIMAL_PLACES, DUPLICATE, NOT_FOUND, INVALID_TRANSITION, CONFLICT
     }
 
     public record FieldError(String field, ErrorCode code) {}
@@ -66,6 +66,16 @@ public class Preorders {
 
     public WriteResult delete(long id) throws SQLException {
         return result(repository.delete(id));
+    }
+
+    public WriteResult quickUpdateStatus(long id, Preorder.Status expected, Preorder.Status target) throws SQLException {
+        if (!expected.quickTargets().contains(target)) {
+            return new WriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.INVALID_TRANSITION)));
+        }
+        var preorder = repository.quickUpdateStatus(id, expected, target);
+        return preorder == null
+                ? new WriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.CONFLICT)))
+                : result(preorder);
     }
 
     public List<FieldError> validate(Long id, Map<String, String> input) throws SQLException {

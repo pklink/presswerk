@@ -29,6 +29,8 @@ type Mutation {
   """Omitted fields are left unchanged. Null clears an optional field."""
   updatePreorder(id: ID!, input: PreorderInput!): PreorderWriteResult!
   deletePreorder(id: ID!): PreorderWriteResult!
+  """Apply a quick action only if the preorder still has the expected status."""
+  quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
 }
 
 type PreorderWriteResult {
@@ -48,6 +50,8 @@ enum ErrorCode {
   TOO_MANY_DECIMAL_PLACES
   DUPLICATE
   NOT_FOUND
+  INVALID_TRANSITION
+  CONFLICT
 }
 
 enum Status {

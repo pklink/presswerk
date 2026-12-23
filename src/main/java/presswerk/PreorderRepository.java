@@ -136,6 +136,13 @@ class PreorderRepository {
         return fetch("DELETE FROM preorders WHERE id = ? RETURNING *", id);
     }
 
+    Preorder quickUpdateStatus(long id, Preorder.Status expected, Preorder.Status target) throws SQLException {
+        return fetch("""
+                UPDATE preorders SET status = ?, updated_at = ?
+                WHERE id = ? AND status = ? RETURNING *
+                """, target, now(), id, expected);
+    }
+
     boolean duplicate(Long id, String artist, String album) throws SQLException {
         return fetch("""
                 SELECT * FROM preorders

@@ -3,6 +3,7 @@ package presswerk;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 public record Preorder(long id, String artist, String album, String shop, LocalDate orderedAt,
@@ -10,7 +11,15 @@ public record Preorder(long id, String artist, String album, String shop, LocalD
                        String orderUrl, String notes, Instant insertedAt, Instant updatedAt,
                        BigDecimal price) {
     public enum Status {
-        PREORDERED, SHIPPED, RECEIVED, CANCELLED
+        PREORDERED, SHIPPED, RECEIVED, CANCELLED;
+
+        public List<Status> quickTargets() {
+            return switch (this) {
+                case PREORDERED -> List.of(SHIPPED, RECEIVED);
+                case SHIPPED -> List.of(RECEIVED);
+                case RECEIVED, CANCELLED -> List.of();
+            };
+        }
     }
 
     enum Field {

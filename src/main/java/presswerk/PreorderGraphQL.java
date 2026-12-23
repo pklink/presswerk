@@ -45,7 +45,10 @@ class PreorderGraphQL {
                         .dataFetcher("updatePreorder", AsyncDataFetcher.async(
                                 env -> preorders.update(id(env.getArgument("id")), env.getArgument("input")), executor))
                         .dataFetcher("deletePreorder", AsyncDataFetcher.async(
-                                env -> preorders.delete(id(env.getArgument("id"))), executor)))
+                                env -> preorders.delete(id(env.getArgument("id"))), executor))
+                        .dataFetcher("quickUpdateStatus", AsyncDataFetcher.async(
+                                env -> preorders.quickUpdateStatus(id(env.getArgument("id")),
+                                        env.getArgument("expectedStatus"), env.getArgument("targetStatus")), executor)))
                 .type("Preorder", type -> type
                         .dataFetcher("orderedAt", env -> Objects.toString(env.<Preorder>getSource().orderedAt(), null))
                         .dataFetcher("releaseDate", env -> Objects.toString(env.<Preorder>getSource().releaseDate(), null))

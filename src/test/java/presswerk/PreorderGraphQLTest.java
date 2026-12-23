@@ -160,6 +160,49 @@ class PreorderGraphQLTest {
         assertEquals(1, query("{ preorders { id } }").path("preorders").size());
     }
 
+    @Test
+    void quickStatusChangesRejectStaleTabsAndInvalidTransitions() {
+        String id = create("{album: \"In transit\", price: \"15.99\"}").asString();
+        assertEquals("PREORDERED", query("{ preorder(id: \"" + id + "\") { status } }")
+                .at("/preorder/status").asString());
+
+        var shipped = quickUpdate(id, "PREORDERED", "SHIPPED");
+        assertTrue(shipped.path("errors").isEmpty());
+        assertEquals("SHIPPED", shipped.at("/preorder/status").asString());
+
+        var stale = quickUpdate(id, "PREORDERED", "RECEIVED");
+        assertTrue(stale.path("preorder").isNull());
+        assertEquals(json.readTree("""
+                [{"field":"status","code":"CONFLICT"}]
+                """), stale.path("errors"));
+        assertEquals("SHIPPED", query("{ preorder(id: \"" + id + "\") { status } }")
+                .at("/preorder/status").asString());
+
+        var invalid = quickUpdate(id, "SHIPPED", "CANCELLED");
+        assertEquals(json.readTree("""
+                [{"field":"status","code":"INVALID_TRANSITION"}]
+                """), invalid.path("errors"));
+        var received = quickUpdate(id, "SHIPPED", "RECEIVED");
+        assertTrue(received.path("errors").isEmpty());
+        assertEquals("RECEIVED", received.at("/preorder/status").asString());
+        assertEquals("15.99", received.at("/preorder/price").asString());
+        assertEquals("INVALID_TRANSITION", quickUpdate(id, "RECEIVED", "SHIPPED").at("/errors/0/code").asString());
+
+        String directId = create("{album: \"Arrived directly\"}").asString();
+        assertEquals("RECEIVED", quickUpdate(directId, "PREORDERED", "RECEIVED").at("/preorder/status").asString());
+    }
+
+    private JsonNode quickUpdate(String id, String expected, String target) {
+        return query("""
+                mutation {
+                  quickUpdateStatus(id: "%s", expectedStatus: %s, targetStatus: %s) {
+                    preorder { status price }
+                    errors { field code }
+                  }
+                }
+                """.formatted(id, expected, target)).path("quickUpdateStatus");
+    }
+
     private JsonNode create(String input) {
         var result = query("mutation { createPreorder(input: " + input
                 + ") { preorder { id } errors { field code } } }").path("createPreorder");
