@@ -2,6 +2,8 @@
 erlang = "latest"
 elixir = "latest"
 opencode = "2"
+java = "25"
+node = "24"
 
 [tasks.setup]
 description = "Set up the local development environment"

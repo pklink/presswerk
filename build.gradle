@@ -1,0 +1,51 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+application {
+    mainClass = 'presswerk.Application'
+}
+
+def micronaut = 'io.micronaut.platform:micronaut-platform:5.2.10'
+dependencies {
+    annotationProcessor platform(micronaut)
+    annotationProcessor 'io.micronaut:micronaut-inject-java'
+    implementation platform(micronaut)
+    implementation 'io.micronaut:micronaut-http-server-netty'
+    implementation 'io.micronaut.views:micronaut-views-thymeleaf'
+    runtimeOnly 'ch.qos.logback:logback-classic'
+}
+
+def css = layout.buildDirectory.file('generated/tailwind/public/assets/app.css')
+tasks.register('npmCi', Exec) {
+    workingDir 'assets'
+    commandLine 'npm', 'ci', '--no-audit', '--no-fund'
+    inputs.files('assets/package.json', 'assets/package-lock.json')
+    outputs.dir('assets/node_modules')
+}
+
+tasks.register('tailwind', Exec) {
+    dependsOn tasks.named('npmCi')
+    inputs.files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('assets/js'),
+        fileTree('lib/presswerk_web'), fileTree('src/main/resources/views'),
+        'assets/package-lock.json')
+    outputs.file(css)
+    environment 'PRESSWERK_NPM_ASSETS', '1'
+    workingDir 'assets'
+    commandLine 'npm', 'run', 'build:css', '--', '--output', css.get().asFile
+}
+
+tasks.named('processResources') {
+    dependsOn tasks.named('tailwind')
+    from layout.buildDirectory.dir('generated/tailwind')
+}

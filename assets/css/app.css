@@ -2,26 +2,23 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
-@import "phoenix-colocated/presswerk/colocated.css";
 @source "../css";
 @source "../js";
 @source "../../lib/presswerk_web";
-/* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
-@source "../../_build/dev/phoenix-colocated/presswerk/*/";
+@source "../../src/main/resources/views";
 
-/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
-   The heroicons installation itself is managed by your mix.exs */
+/* Make "hero-#{ICON}" classes available in both builds. */
 @plugin "../vendor/heroicons";
 
 /* daisyUI Tailwind Plugin. */
-@plugin "daisyui/packages/bundle/daisyui" {
+@plugin "../vendor/daisyui.cjs" {
   themes: false;
 }
 
 /* daisyUI theme plugin.
   We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
   on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
-@plugin "daisyui/packages/bundle/daisyui-theme" {
+@plugin "../vendor/daisyui-theme.cjs" {
   name: "dark";
   default: false;
   prefersdark: true;
@@ -56,7 +53,7 @@
   --noise: 0;
 }
 
-@plugin "daisyui/packages/bundle/daisyui-theme" {
+@plugin "../vendor/daisyui-theme.cjs" {
   name: "light";
   default: true;
   prefersdark: false;
