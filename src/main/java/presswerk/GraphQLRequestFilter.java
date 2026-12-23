@@ -1,0 +1,24 @@
+package presswerk;
+
+import io.micronaut.core.annotation.Nullable;
+import io.micronaut.http.HttpMethod;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.MediaType;
+import io.micronaut.http.annotation.RequestFilter;
+import io.micronaut.http.annotation.ServerFilter;
+
+@ServerFilter("${graphql.path:/graphql}")
+class GraphQLRequestFilter {
+    @RequestFilter
+    @Nullable HttpResponse<?> requireJsonPost(HttpRequest<?> request) {
+        if (request.getMethod() != HttpMethod.POST) {
+            return HttpResponse.status(HttpStatus.METHOD_NOT_ALLOWED).header("Allow", "POST");
+        }
+        if (request.getContentType().filter(MediaType.APPLICATION_JSON_TYPE::equals).isEmpty()) {
+            return HttpResponse.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        }
+        return null;
+    }
+}

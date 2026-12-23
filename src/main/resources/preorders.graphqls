@@ -1,0 +1,47 @@
+type Query {
+  preorder(id: ID!): Preorder
+}
+
+type Mutation {
+  createPreorder(input: NewPreorder!): Preorder!
+  """Replace the status and price. Omit the price or pass null to clear it."""
+  updatePreorder(id: ID!, status: Status!, price: String): Preorder
+}
+
+enum Status {
+  PREORDERED
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+input NewPreorder {
+  artist: String
+  album: String!
+  shop: String
+  orderedAt: String
+  releaseDate: String
+  status: Status! = PREORDERED
+  coverUrl: String
+  articleUrl: String
+  orderUrl: String
+  notes: String
+  price: String
+}
+
+type Preorder {
+  id: ID!
+  artist: String
+  album: String!
+  shop: String
+  orderedAt: String
+  releaseDate: String
+  status: Status!
+  coverUrl: String
+  articleUrl: String
+  orderUrl: String
+  notes: String
+  insertedAt: String!
+  updatedAt: String!
+  price: String
+}
