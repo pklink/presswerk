@@ -1,0 +1,3 @@
+@import "./app.css";
+@source "../../src/main/resources/views";
+@source "../../src/main/resources/public/assets";

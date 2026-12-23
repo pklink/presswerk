@@ -3,9 +3,6 @@ services:
     build: .
     ports:
       - "4000:4000"
-    environment:
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?required}
-      PHX_HOST: ${PHX_HOST:-localhost}
     volumes:
       - presswerk-data:/data
       # - ./config:/config:ro

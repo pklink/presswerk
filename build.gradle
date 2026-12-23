@@ -49,9 +49,8 @@ tasks.register('npmCi', Exec) {
 
 tasks.register('tailwind', Exec) {
     dependsOn tasks.named('npmCi')
-    inputs.files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('assets/js'),
-        fileTree('lib/presswerk_web'), fileTree('src/main/resources/views'),
-        'assets/package-lock.json')
+    inputs.files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('src/main/resources/views'),
+        fileTree('src/main/resources/public/assets'), 'assets/package-lock.json')
     outputs.file(css)
     environment 'PRESSWERK_NPM_ASSETS', '1'
     workingDir 'assets'

@@ -2,10 +2,6 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
-@source "../css";
-@source "../js";
-@source "../../lib/presswerk_web";
-@source "../../src/main/resources/views";
 
 /* Make "hero-#{ICON}" classes available in both builds. */
 @plugin "../vendor/heroicons";

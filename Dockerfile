@@ -1,37 +1,29 @@
-FROM hexpm/elixir:1.20.5-erlang-29.1.2-debian-bookworm-20261104-slim AS builder
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS node
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential git ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 
+WORKDIR /workspace
+COPY gradlew gradle.properties settings.gradle build.gradle ./
+COPY gradle gradle
+COPY assets/package*.json assets/
+RUN ./gradlew --no-daemon npmCi
+
+COPY assets/css assets/css
+COPY assets/vendor assets/vendor
+COPY src/main src/main
+RUN ./gradlew --no-daemon installDist
+
+FROM eclipse-temurin:25-jre-noble
+RUN install -d -o 65534 -g 65534 /data /config
 WORKDIR /app
-ENV MIX_ENV=prod
+COPY --from=builder /workspace/build/install/presswerk ./
 
-RUN mix local.hex --force && mix local.rebar --force
-COPY mix.exs mix.lock ./
-RUN mix deps.get --only prod
-COPY config/config.exs config/prod.exs config/
-RUN mix deps.compile
-RUN mix assets.setup
-
-COPY assets assets
-COPY priv priv
-COPY lib lib
-RUN mix compile
-RUN mix assets.deploy
-COPY config/runtime.exs config/
-RUN mix release
-
-FROM debian:bookworm-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libncurses6 libsqlite3-0 openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir /data && chown nobody:nogroup /data \
-    && mkdir /config && chown nobody:nogroup /config
-
-WORKDIR /app
-COPY --from=builder --chown=nobody:nogroup /app/_build/prod/rel/presswerk ./
-
-ENV LANG=C.UTF-8 PHX_SERVER=true DATABASE_PATH=/data/presswerk.db PRESSWERK_CONFIG=/config/presswerk.json
-USER nobody
+ENV MICRONAUT_SERVER_HOST=0.0.0.0 \
+    DATABASE_PATH=/data/presswerk.db \
+    PRESSWERK_CONFIG=/config/presswerk.json
+USER 65534:65534
 EXPOSE 4000
-CMD ["/app/bin/presswerk", "start"]
+CMD ["/app/bin/presswerk"]

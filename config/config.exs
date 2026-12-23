@@ -44,7 +44,7 @@ config :tailwind,
   version: "4.3.3",
   presswerk: [
     args: ~w(
-      --input=assets/css/app.css
+      --input=assets/css/phoenix.css
       --output=priv/static/assets/css/app.css
     ),
     cd: Path.expand("..", __DIR__),
