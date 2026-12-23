@@ -65,16 +65,18 @@ class PreorderRepository {
                 + placeholders + ", ?, ?) RETURNING *", parameters.toArray());
     }
 
-    Preorder update(long id, Map<Preorder.Field, Object> values) throws SQLException {
+    Preorder update(long id, long expectedVersion, Map<Preorder.Field, Object> values) throws SQLException {
         if (values.isEmpty()) {
-            return find(id);
+            return fetch("SELECT * FROM preorders WHERE id = ? AND version = ?", id, expectedVersion);
         }
         var assignments = values.keySet().stream().map(field -> field.column() + " = ?")
                 .collect(Collectors.joining(", "));
         var parameters = new ArrayList<>(values.values());
         parameters.add(now());
         parameters.add(id);
-        return fetch("UPDATE preorders SET " + assignments + ", updated_at = ? WHERE id = ? RETURNING *",
+        parameters.add(expectedVersion);
+        return fetch("UPDATE preorders SET " + assignments
+                        + ", updated_at = ?, version = version + 1 WHERE id = ? AND version = ? RETURNING *",
                 parameters.toArray());
     }
 
@@ -84,7 +86,7 @@ class PreorderRepository {
 
     Preorder quickUpdateStatus(long id, Preorder.Status expected, Preorder.Status target) throws SQLException {
         return fetch("""
-                UPDATE preorders SET status = ?, updated_at = ?
+                UPDATE preorders SET status = ?, updated_at = ?, version = version + 1
                 WHERE id = ? AND status = ? RETURNING *
                 """, target, now(), id, expected);
     }
@@ -132,7 +134,7 @@ class PreorderRepository {
                 Preorder.Status.valueOf(row.getString("status").toUpperCase(Locale.ROOT)),
                 row.getString("cover_url"), row.getString("article_url"), row.getString("order_url"),
                 row.getString("notes"), timestamp(row.getString("inserted_at")),
-                timestamp(row.getString("updated_at")), row.getBigDecimal("price"));
+                timestamp(row.getString("updated_at")), row.getBigDecimal("price"), row.getLong("version"));
     }
 
     private static String storedStatus(Preorder.Status status) {

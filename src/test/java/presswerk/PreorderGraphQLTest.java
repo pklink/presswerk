@@ -101,7 +101,7 @@ class PreorderGraphQLTest {
 
         var updated = query("""
                 mutation {
-                  updatePreorder(id: "%s", input: {album: " Changed ", price: null}) {
+                  updatePreorder(id: "%s", expectedVersion: "1", input: {album: " Changed ", price: null}) {
                     preorder { album notes price }
                     errors { field code }
                   }
@@ -137,10 +137,43 @@ class PreorderGraphQLTest {
                 mutation { createPreorder(input: {artist: " ", album: "Record"}) { errors { field code } } }
                 """).at("/createPreorder/errors"));
         assertEquals(duplicate, query("""
-                mutation { updatePreorder(id: "%s", input: {album: "Record"}) { errors { field code } } }
+                 mutation { updatePreorder(id: "%s", expectedVersion: "1", input: {album: "Record"}) {
+                   errors { field code }
+                 } }
                 """.formatted(otherId)).at("/updatePreorder/errors"));
         assertEquals("record", query("{ preorder(id: \"" + otherId + "\") { album } }")
                 .at("/preorder/album").asString());
+    }
+
+    @Test
+    void rejectsAStaleEditWithoutSavingAnyOfItsFields() {
+        String id = create("{album: \"Two-tab edit\", price: \"24.99\"}").asString();
+        String version = query("{ preorder(id: \"" + id + "\") { version } }").at("/preorder/version").asString();
+        assertEquals("1", version);
+        var saved = query("""
+                mutation {
+                  updatePreorder(id: "%s", expectedVersion: "%s", input: {price: "29.99"}) {
+                    preorder { version }
+                    errors { code }
+                  }
+                }
+                """.formatted(id, version)).path("updatePreorder");
+        assertTrue(saved.path("errors").isEmpty());
+        assertEquals("2", saved.at("/preorder/version").asString());
+
+        assertEquals(json.readTree("""
+                {"preorder":null,"errors":[{"field":"version","code":"STALE_EDIT"}]}
+                """), query("""
+                mutation {
+                  updatePreorder(id: "%s", expectedVersion: "%s", input: {price: "24.99", notes: "Draft"}) {
+                    preorder { id }
+                    errors { field code }
+                  }
+                }
+                """.formatted(id, version)).path("updatePreorder"));
+        assertEquals(json.readTree("""
+                {"price":"29.99","notes":null,"version":"2"}
+                """), query("{ preorder(id: \"" + id + "\") { price notes version } }").path("preorder"));
     }
 
     @Test

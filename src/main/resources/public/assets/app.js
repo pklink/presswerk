@@ -204,12 +204,10 @@ function enhanceEditor(form) {
     const id = form.dataset.preorderId ?? null;
     const fieldLists = [...form.querySelectorAll("[data-field-errors]")];
     const summary = document.getElementById("write-errors");
+    const conflict = document.getElementById("edit-conflict");
 
     function inputFrom(fields) {
-        const {_csrf, previous_status, ...input} = fields;
-        if (id && input.status === previous_status) {
-            delete input.status;
-        }
+        const {_csrf, version, ...input} = fields;
         return input;
     }
 
@@ -229,7 +227,10 @@ function enhanceEditor(form) {
                 control.removeAttribute("aria-describedby");
             }
         }
-        renderErrors(summary, [...unassigned]);
+        if (conflict && errors.some(error => error.code === "STALE_EDIT")) {
+            conflict.hidden = false;
+        }
+        renderErrors(summary, [...unassigned].filter(error => error.code !== "STALE_EDIT"));
     }
 
     const validation = latest(input => graphql(`
@@ -243,9 +244,9 @@ function enhanceEditor(form) {
         const input = inputFrom(fields);
         if (id) {
             const {updatePreorder} = await graphql(`
-                mutation Update($id: ID!, $input: PreorderInput!) {
-                    updatePreorder(id: $id, input: $input) ${writeFields}
-                }`, {id, input});
+                mutation Update($id: ID!, $expectedVersion: ID!, $input: PreorderInput!) {
+                    updatePreorder(id: $id, expectedVersion: $expectedVersion, input: $input) ${writeFields}
+                }`, {id, expectedVersion: fields.version, input});
             return updatePreorder;
         }
         const {createPreorder} = await graphql(`

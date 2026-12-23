@@ -26,8 +26,8 @@ type ReleaseMonth {
 
 type Mutation {
   createPreorder(input: PreorderInput!): PreorderWriteResult!
-  """Omitted fields are left unchanged. Null clears an optional field."""
-  updatePreorder(id: ID!, input: PreorderInput!): PreorderWriteResult!
+  """Save only if the expected version still matches. Omitted fields are left unchanged; null clears an optional field."""
+  updatePreorder(id: ID!, expectedVersion: ID!, input: PreorderInput!): PreorderWriteResult!
   deletePreorder(id: ID!): PreorderWriteResult!
   """Apply a quick action only if the preorder still has the expected status."""
   quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
@@ -52,6 +52,7 @@ enum ErrorCode {
   NOT_FOUND
   INVALID_TRANSITION
   CONFLICT
+  STALE_EDIT
 }
 
 enum Status {
@@ -78,6 +79,7 @@ input PreorderInput {
 
 type Preorder {
   id: ID!
+  version: ID!
   artist: String
   album: String!
   shop: String

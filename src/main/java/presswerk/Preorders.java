@@ -25,7 +25,8 @@ public class Preorders {
     }
 
     public enum ErrorCode {
-        REQUIRED, INVALID, OUT_OF_RANGE, TOO_MANY_DECIMAL_PLACES, DUPLICATE, NOT_FOUND, INVALID_TRANSITION, CONFLICT
+        REQUIRED, INVALID, OUT_OF_RANGE, TOO_MANY_DECIMAL_PLACES, DUPLICATE, NOT_FOUND, INVALID_TRANSITION, CONFLICT,
+        STALE_EDIT
     }
 
     public record FieldError(String field, ErrorCode code) {}
@@ -36,6 +37,7 @@ public class Preorders {
 
     private static final FieldError DUPLICATE = new FieldError(ARTIST.key, ErrorCode.DUPLICATE);
     private static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
+    private static final FieldError STALE_EDIT = new FieldError("version", ErrorCode.STALE_EDIT);
     private static final BigDecimal PRICE_LIMIT = BigDecimal.valueOf(1_000_000_000);
 
     private final PreorderRepository repository;
@@ -57,11 +59,17 @@ public class Preorders {
     }
 
     public WriteResult create(Map<String, String> input) throws SQLException {
-        return save(null, input);
+        return save(null, 0, input);
     }
 
-    public WriteResult update(long id, Map<String, String> input) throws SQLException {
-        return save(id, input);
+    public WriteResult update(long id, String expectedVersion, Map<String, String> input) throws SQLException {
+        long version;
+        try {
+            version = Long.parseLong(expectedVersion);
+        } catch (NumberFormatException e) {
+            return new WriteResult(null, List.of(STALE_EDIT));
+        }
+        return save(id, version, input);
     }
 
     public WriteResult delete(long id) throws SQLException {
@@ -93,13 +101,20 @@ public class Preorders {
                 (String) draft.values().getOrDefault(ALBUM, album)) ? List.of(DUPLICATE) : List.of();
     }
 
-    private WriteResult save(Long id, Map<String, String> input) throws SQLException {
+    private WriteResult save(Long id, long expectedVersion, Map<String, String> input) throws SQLException {
         var draft = parse(input, id == null);
         if (!draft.errors().isEmpty()) {
             return new WriteResult(null, draft.errors());
         }
         try {
-            return result(id == null ? repository.insert(draft.values()) : repository.update(id, draft.values()));
+            if (id == null) {
+                return result(repository.insert(draft.values()));
+            }
+            var updated = repository.update(id, expectedVersion, draft.values());
+            if (updated == null && repository.find(id) != null) {
+                return new WriteResult(null, List.of(STALE_EDIT));
+            }
+            return result(updated);
         } catch (SQLiteException e) {
             if (e.getResultCode() == SQLITE_CONSTRAINT_UNIQUE) {
                 return new WriteResult(null, List.of(DUPLICATE));

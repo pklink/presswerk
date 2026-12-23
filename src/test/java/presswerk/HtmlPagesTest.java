@@ -127,6 +127,34 @@ class HtmlPagesTest implements TestPropertyProvider {
     }
 
     @Test
+    void aStaleEditKeepsTheDraftWithoutOverwritingAnotherTabsPrice() throws Exception {
+        long id = preorders.create(Map.of("album", "Two-tab edit", "price", "24.99")).preorder().id();
+        try (var client = browser()) {
+            String editPath = "/preorders/" + id + "/edit";
+            var firstTab = page(get(client, editPath), 200).selectFirst("#preorder-form");
+            var secondTab = page(get(client, editPath), 200).selectFirst("#preorder-form");
+            assertEquals(303, submit(client, firstTab, Map.of("album", "Two-tab edit", "price", "29.99")).statusCode());
+            var conflict = page(submit(client, secondTab,
+                    Map.of("album", "Two-tab edit", "price", "24.99", "notes", "Keep this draft")), 409);
+
+            var notice = conflict.selectFirst("#edit-conflict");
+            assertTrue(!notice.hasAttr("hidden"));
+            assertEquals("Keep this draft", conflict.selectFirst("#notes").val());
+            assertEquals(secondTab.selectFirst("[name=version]").val(), conflict.selectFirst("[name=version]").val());
+            assertEquals(editPath, notice.selectFirst("a").attr("href"));
+            var current = page(get(client, editPath), 200);
+            assertEquals("29.99", current.selectFirst("#price").val());
+            assertEquals("", current.selectFirst("#notes").val());
+            assertEquals(303, submit(client, current.selectFirst("#preorder-form"),
+                    Map.of("album", "Two-tab edit", "price", "29.99", "notes", "Keep this draft")).statusCode());
+            assertEquals("Keep this draft", preorders.find(id).notes());
+            assertEquals("29.99", preorders.find(id).price().toPlainString());
+        } finally {
+            preorders.delete(id);
+        }
+    }
+
+    @Test
     void aStaleStatusFormCannotOverwriteAChangeFromAnotherTab() throws Exception {
         long id = preorders.create(Map.of("album", "Status form")).preorder().id();
         try (var client = browser()) {
@@ -139,7 +167,7 @@ class HtmlPagesTest implements TestPropertyProvider {
             assertEquals("Versendet", page(get(client, path), 200).select("#preorder-status").text());
             assertTrue(page(submit(client, staleTab, Map.of()), 409).select("#status-errors").text()
                     .contains("Bitte neu laden"));
-            assertEquals(303, submit(client, staleEdit, Map.of("album", "Status form edited", "status", "preordered"))
+            assertEquals(409, submit(client, staleEdit, Map.of("album", "Status form edited", "status", "preordered"))
                     .statusCode());
             assertEquals("Versendet", page(get(client, path), 200).select("#preorder-status").text());
         } finally {

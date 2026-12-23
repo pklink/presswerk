@@ -17,6 +17,7 @@ final class PreorderMigrations {
     private static final List<Long> ECTO_VERSIONS = List.of(
             20261002151956L, 20261003000000L, 20261003160000L, 20261010104721L);
     private static final int PHOENIX_FINAL_VERSION = ECTO_VERSIONS.size();
+    private static final int LATEST_SCHEMA_VERSION = 5;
     private static final String ECTO_HISTORY = "schema_migrations";
     private static final String FLYWAY_HISTORY = "flyway_schema_history";
 
@@ -78,7 +79,7 @@ final class PreorderMigrations {
             return;
         }
         var actual = current.getVersion();
-        for (int version = 0; version <= PHOENIX_FINAL_VERSION; version++) {
+        for (int version = 0; version <= LATEST_SCHEMA_VERSION; version++) {
             if (actual.equals(MigrationVersion.fromVersion(Integer.toString(version)))) {
                 var preorders = readSchema(url, " AND lower(tbl_name) = 'preorders'");
                 if (!new HashSet<>(preorders.values()).equals(expectedSchema(version))) {
@@ -113,6 +114,7 @@ final class PreorderMigrations {
         String lastColumn = switch (version) {
             case 2 -> ", order_url TEXT";
             case 4 -> ", price DECIMAL(10,2)";
+            case 5 -> ", price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1";
             default -> "";
         };
         String artistKey = version < 3 ? "artist" : "(coalesce(artist, ''))";

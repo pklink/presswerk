@@ -8,7 +8,7 @@
           th:data-preorder-id="${id}" th:data-notice="${id == null ? 'saved' : 'savedChanges'}"
           th:action="${id == null} ? @{/preorders} : @{/preorders/{id}(id=${id})}">
       <input type="hidden" name="_csrf" th:value="${csrf}">
-      <input th:if="${id != null}" type="hidden" name="previous_status" th:value="${previousStatus}">
+      <input th:if="${id != null}" type="hidden" name="version" th:value="${input.get('version')}">
       <div class="grid gap-4 sm:grid-cols-2">
         <div th:each="field : ${inputs}" th:with="name=${field.name()}" class="grid content-start gap-1">
           <label th:for="${name}" class="text-sm font-medium"
@@ -45,6 +45,11 @@
         <textarea id="notes" name="notes" rows="3" class="textarea w-full" th:text="${input.get('notes')}"></textarea>
       </div>
       <ul id="write-errors" class="alert alert-error" role="alert" hidden></ul>
+      <div th:if="${id != null}" id="edit-conflict" th:hidden="${!stale}" class="alert alert-error" role="alert">
+        <p th:text="${text.message('error.STALE_EDIT')}">This edit is out of date.</p>
+        <a th:href="@{/preorders/{id}/edit(id=${id})}" target="_blank" rel="noopener" class="link"
+           th:text="${text.message('openCurrentEdit')}">Open current version (new tab)</a>
+      </div>
       <div class="flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary" th:text="${text.message('save')}">Save</button>
         <a th:href="${id == null} ? @{/preorders} : @{/preorders/{id}(id=${id})}" class="btn btn-ghost"

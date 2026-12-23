@@ -32,6 +32,7 @@ class PreorderMigrationsTest {
             var preorders = context.getBean(Preorders.class);
             var existing = preorders.find(41);
             assertEquals(41, existing.id());
+            assertEquals(1, existing.version());
             assertNull(existing.artist());
             assertEquals("Existing album", existing.album());
             assertEquals("Shop", existing.shop());
@@ -55,8 +56,8 @@ class PreorderMigrationsTest {
             assertEquals("24.99", context.getBean(Preorders.class).find(124).price().toPlainString());
             var history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
             assertEquals(version + ":BASELINE", history.getFirst());
-            assertEquals("4:SQL", history.getLast());
-            assertEquals(5 - version, history.size());
+            assertEquals("5:SQL", history.getLast());
+            assertEquals(6 - version, history.size());
             assertEquals(phoenixHistory, values(url, "SELECT version FROM schema_migrations ORDER BY version"));
         }
     }
@@ -78,7 +79,7 @@ class PreorderMigrationsTest {
         try (var context = start()) {
             var preorders = context.getBean(Preorders.class);
             assertEquals(1, preorders.create(Map.of("album", "First preorder")).preorder().id());
-            assertEquals(List.of("0", "1", "2", "3", "4"),
+            assertEquals(List.of("0", "1", "2", "3", "4", "5"),
                     values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"));
         }
     }
@@ -89,8 +90,8 @@ class PreorderMigrationsTest {
         execute(url, "DROP TABLE schema_migrations");
         try (var context = start()) {
             assertEquals("12.3", context.getBean(Preorders.class).find(41).price().toPlainString());
-            assertEquals(List.of("4:BASELINE"),
-                    values(url, "SELECT version || ':' || type FROM flyway_schema_history"));
+            assertEquals(List.of("4:BASELINE", "5:SQL"),
+                    values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank"));
         }
     }
 

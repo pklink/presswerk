@@ -9,7 +9,7 @@ import java.util.Locale;
 public record Preorder(long id, String artist, String album, String shop, LocalDate orderedAt,
                        LocalDate releaseDate, Status status, String coverUrl, String articleUrl,
                        String orderUrl, String notes, Instant insertedAt, Instant updatedAt,
-                       BigDecimal price) {
+                        BigDecimal price, long version) {
     public enum Status {
         PREORDERED, SHIPPED, RECEIVED, CANCELLED;
 

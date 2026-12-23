@@ -154,8 +154,16 @@ class MigrationTest {
     }
 
     private void update(HttpClient client, EmbeddedServer server, String id) throws Exception {
-        var result = query(client, server, "mutation { updatePreorder(id: \"" + id
-                + "\", input: {status: \"received\", price: \"19.99\"}) { preorder { id } errors { field code } } }");
+        String version = query(client, server, "{ preorder(id: \"" + id + "\") { version } }")
+                .at("/preorder/version").asString();
+        var result = query(client, server, """
+                mutation {
+                  updatePreorder(id: "%s", expectedVersion: "%s", input: {status: "received", price: "19.99"}) {
+                    preorder { id }
+                    errors { field code }
+                  }
+                }
+                """.formatted(id, version));
         assertEquals(id, result.at("/updatePreorder/preorder/id").asString(), result::toString);
     }
 
