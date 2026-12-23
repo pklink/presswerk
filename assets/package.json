@@ -2,7 +2,7 @@
   "name": "presswerk-assets",
   "private": true,
   "scripts": {
-    "build:css": "tailwindcss --input css/java.css --minify"
+    "build:css": "tailwindcss --input css/app.css --minify"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.3",

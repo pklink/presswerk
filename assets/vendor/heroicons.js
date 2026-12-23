@@ -3,9 +3,7 @@ const fs = require("fs")
 const path = require("path")
 
 module.exports = plugin(function({matchComponents, theme}) {
-  let iconsDir = process.env.PRESSWERK_NPM_ASSETS
-    ? path.join(__dirname, "../node_modules/heroicons")
-    : path.join(__dirname, "../../deps/heroicons/optimized")
+  const iconsDir = path.join(__dirname, "../node_modules/heroicons")
   let values = {}
   let icons = [
     ["", "/24/outline"],

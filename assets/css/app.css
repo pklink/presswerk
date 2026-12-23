@@ -2,8 +2,9 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
+@source "../../src/main/resources/views";
+@source "../../src/main/resources/public/assets";
 
-/* Make "hero-#{ICON}" classes available in both builds. */
 @plugin "../vendor/heroicons";
 
 /* daisyUI Tailwind Plugin. */
@@ -11,9 +12,6 @@
   themes: false;
 }
 
-/* daisyUI theme plugin.
-  We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
-  on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
 @plugin "../vendor/daisyui-theme.cjs" {
   name: "dark";
   default: false;
@@ -84,20 +82,9 @@
   --noise: 0;
 }
 
-/* Add variants based on LiveView classes */
-@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
-@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
-@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
-
 /* Use the data attribute for dark mode  */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Make LiveView wrapper divs transparent for layout */
-[data-phx-session], [data-phx-teleported-src] { display: contents }
-
-/* This file is for your main application CSS */
-
-/* Presswerk: Schallplatten-Motiv als dezenter Akzent */
 .vinyl {
   background:
     radial-gradient(circle at center, var(--color-primary) 0 18%, #111 18% 21%, transparent 21%),
