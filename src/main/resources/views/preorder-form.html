@@ -5,6 +5,7 @@
   <section id="preorder-editor" class="max-w-2xl space-y-4">
     <h1 class="text-2xl font-bold" th:text="${text.message(id == null ? 'newPreorder' : 'edit')}">New preorder</h1>
     <form id="preorder-form" method="post" class="space-y-4"
+          th:data-preorder-id="${id}" th:data-notice="${id == null ? 'saved' : 'savedChanges'}"
           th:action="${id == null} ? @{/preorders} : @{/preorders/{id}(id=${id})}">
       <input type="hidden" name="_csrf" th:value="${csrf}">
       <input th:if="${id != null}" type="hidden" name="previous_status" th:value="${previousStatus}">
@@ -43,6 +44,7 @@
         <label for="notes" class="text-sm font-medium" th:text="${text.message('notes')}">Notes</label>
         <textarea id="notes" name="notes" rows="3" class="textarea w-full" th:text="${input.get('notes')}"></textarea>
       </div>
+      <ul id="write-errors" class="alert alert-error" role="alert" hidden></ul>
       <div class="flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary" th:text="${text.message('save')}">Save</button>
         <a th:href="${id == null} ? @{/preorders} : @{/preorders/{id}(id=${id})}" class="btn btn-ghost"

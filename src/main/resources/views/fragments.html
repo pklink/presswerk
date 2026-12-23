@@ -6,8 +6,8 @@
                           status.name() == 'SHIPPED' ? 'badge-info' :
                           status.name() == 'RECEIVED' ? 'badge-success' : 'badge-ghost line-through'}"
         th:text="${text.status(status)}">Status</span>
-  <ul th:fragment="fieldErrors(name)" th:if="${fieldErrors.containsKey(name)}" th:id="${name + '-errors'}"
-      class="text-error text-sm">
+  <ul th:fragment="fieldErrors(name)" th:hidden="${!fieldErrors.containsKey(name)}"
+      th:id="${name + '-errors'}" th:data-field-errors="${name}" aria-live="polite" class="text-error text-sm">
     <li th:each="error : ${fieldErrors.get(name)}" th:text="${text.error(error)}">Check this field.</li>
   </ul>
   <template>

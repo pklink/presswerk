@@ -43,6 +43,7 @@ class UiPages {
         model.put("text", new UiText(language, settings.currency));
         model.put("csrf", token);
         model.put("graphqlPath", graphqlPath);
+        model.put("errorCodes", Preorders.ErrorCode.values());
         model.put("returnTo", returnTo);
         session.get("notice", String.class).ifPresent(notice -> {
             model.put("notice", notice);

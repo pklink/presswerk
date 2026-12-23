@@ -8,7 +8,10 @@
       <strong th:if="${record.artist() != null}" th:text="${record.artist() + ' – '}">Artist</strong>
       <span th:text="${record.album()}">Album</span>
     </p>
-    <form id="delete-form" method="post" th:action="@{/preorders/{id}/delete(id=${record.id()})}" class="flex flex-wrap gap-2">
+    <ul id="delete-errors" class="alert alert-error" role="alert" hidden></ul>
+    <form id="delete-form" method="post" th:action="@{/preorders/{id}/delete(id=${record.id()})}"
+          th:data-preorder-id="${record.id()}" data-notice="deleted" th:data-next="@{/preorders}"
+          class="flex flex-wrap gap-2">
       <input type="hidden" name="_csrf" th:value="${csrf}">
       <button type="submit" class="btn btn-error" th:text="${text.message('delete')}">Delete</button>
       <a th:href="@{/preorders/{id}(id=${record.id()})}" class="btn btn-ghost" th:text="${text.message('cancel')}">Cancel</a>

@@ -1,4 +1,6 @@
 const csrf = document.querySelector('meta[name="csrf-token"]');
+const errorMessages = new Map(Array.from(document.getElementById("error-messages").content.children,
+    item => [item.dataset.code, item.textContent]));
 
 async function graphql(query, variables) {
     const response = await fetch(csrf.dataset.endpoint, {
@@ -121,7 +123,169 @@ function liveSearch(form) {
     });
 }
 
+function renderErrors(list, errors) {
+    const items = errors.map(({code}) => {
+        const item = document.createElement("li");
+        item.textContent = errorMessages.get(code) ?? errorMessages.get("REQUEST_FAILED");
+        return item;
+    });
+    list.replaceChildren(...items);
+    list.hidden = items.length === 0;
+}
+
+function showNotice() {
+    const notice = document.getElementById("page-notice");
+    try {
+        const storageKey = `presswerk.notice:${location.pathname}`;
+        const key = sessionStorage.getItem(storageKey);
+        sessionStorage.removeItem(storageKey);
+        if (notice.hidden && key && Object.hasOwn(notice.dataset, key)) {
+            notice.textContent = notice.dataset[key];
+            notice.hidden = false;
+        }
+    } catch {
+        // The workflow also works when the browser disables sessionStorage.
+    }
+}
+
+function submitWithGraphQL(form, mutate, showErrors) {
+    let saving = false;
+    let controls = [];
+    function unlock() {
+        controls.forEach(control => { control.disabled = false; });
+        controls = [];
+        saving = false;
+    }
+    addEventListener("pageshow", event => {
+        if (event.persisted) {
+            unlock();
+        }
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (saving) {
+            return;
+        }
+        saving = true;
+        const fields = Object.fromEntries(new FormData(form));
+        controls = Array.from(form.elements).filter(control => !control.disabled);
+        controls.forEach(control => { control.disabled = true; });
+        showErrors([]);
+        let navigating = false;
+        try {
+            const {preorder, errors} = await mutate(fields);
+            if (!preorder) {
+                showErrors(errors);
+                return;
+            }
+            const next = new URL(form.dataset.next ?? `${form.action}/${encodeURIComponent(preorder.id)}`, location.href);
+            try {
+                sessionStorage.setItem(`presswerk.notice:${next.pathname}`, form.dataset.notice);
+            } catch {
+                // A success notice is optional when storage is disabled.
+            }
+            location.assign(next);
+            navigating = true;
+        } catch {
+            showErrors([{code: "REQUEST_FAILED"}]);
+        } finally {
+            if (!navigating) {
+                unlock();
+                form.querySelector('[aria-invalid="true"]')?.focus();
+            }
+        }
+    });
+}
+
+const writeFields = "{ preorder { id } errors { field code } }";
+
+function enhanceEditor(form) {
+    const id = form.dataset.preorderId ?? null;
+    const fieldLists = [...form.querySelectorAll("[data-field-errors]")];
+    const summary = document.getElementById("write-errors");
+
+    function inputFrom(fields) {
+        const {_csrf, previous_status, ...input} = fields;
+        if (id && input.status === previous_status) {
+            delete input.status;
+        }
+        return input;
+    }
+
+    function showErrors(errors) {
+        const unassigned = new Set(errors);
+        for (const list of fieldLists) {
+            const name = list.dataset.fieldErrors;
+            const matches = errors.filter(error => error.field === name);
+            const control = form.elements.namedItem(name);
+            renderErrors(list, matches);
+            if (matches.length) {
+                control.setAttribute("aria-invalid", "true");
+                control.setAttribute("aria-describedby", list.id);
+                matches.forEach(error => unassigned.delete(error));
+            } else {
+                control.removeAttribute("aria-invalid");
+                control.removeAttribute("aria-describedby");
+            }
+        }
+        renderErrors(summary, [...unassigned]);
+    }
+
+    const validation = latest(input => graphql(`
+        query Validate($id: ID, $input: PreorderInput!) {
+            validatePreorder(id: $id, input: $input) { field code }
+        }`, {id, input}), ({validatePreorder}) => showErrors(validatePreorder));
+    form.addEventListener("input", () => validation.run(inputFrom(Object.fromEntries(new FormData(form)))));
+    form.addEventListener("submit", validation.cancel);
+
+    submitWithGraphQL(form, async fields => {
+        const input = inputFrom(fields);
+        if (id) {
+            const {updatePreorder} = await graphql(`
+                mutation Update($id: ID!, $input: PreorderInput!) {
+                    updatePreorder(id: $id, input: $input) ${writeFields}
+                }`, {id, input});
+            return updatePreorder;
+        }
+        const {createPreorder} = await graphql(`
+            mutation Create($input: PreorderInput!) {
+                createPreorder(input: $input) ${writeFields}
+            }`, {input});
+        return createPreorder;
+    }, showErrors);
+    if (id) {
+        form.dataset.next = form.action;
+    }
+}
+
+showNotice();
 const filters = document.getElementById("filter-form");
 if (filters) {
     liveSearch(filters);
+}
+
+const editor = document.getElementById("preorder-form");
+if (editor) {
+    enhanceEditor(editor);
+}
+
+for (const form of document.querySelectorAll("#preorder-status-actions form")) {
+    submitWithGraphQL(form, async ({expected, target}) => {
+        const {quickUpdateStatus} = await graphql(`
+            mutation QuickStatus($id: ID!, $expected: Status!, $target: Status!) {
+                quickUpdateStatus(id: $id, expectedStatus: $expected, targetStatus: $target) ${writeFields}
+            }`, {id: form.dataset.preorderId, expected, target});
+        return quickUpdateStatus;
+    }, errors => renderErrors(document.getElementById("status-errors"), errors));
+}
+
+const deletion = document.getElementById("delete-form");
+if (deletion) {
+    submitWithGraphQL(deletion, async () => {
+        const {deletePreorder} = await graphql(`
+            mutation Delete($id: ID!) { deletePreorder(id: $id) ${writeFields} }
+        `, {id: deletion.dataset.preorderId});
+        return deletePreorder;
+    }, errors => renderErrors(document.getElementById("delete-errors"), errors));
 }

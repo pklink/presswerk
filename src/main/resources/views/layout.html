@@ -31,10 +31,17 @@
     </div>
   </header>
   <main class="mx-auto w-full max-w-5xl flex-1 space-y-6 p-4 sm:p-6">
-    <p th:if="${notice != null}" id="page-notice" class="alert alert-success" role="status"
-       th:text="${text.message(notice)}">Saved</p>
+    <p th:hidden="${notice == null}" id="page-notice" class="alert alert-success" role="status"
+       th:attr="data-saved=${text.message('saved')},data-saved-changes=${text.message('savedChanges')},
+                data-status-updated=${text.message('statusUpdated')},data-deleted=${text.message('deleted')}"
+       th:text="${notice == null ? null : text.message(notice)}">Saved</p>
     <th:block th:replace="${content}"></th:block>
   </main>
+  <template id="error-messages">
+    <span th:each="code : ${errorCodes}" th:data-code="${code.name()}"
+          th:text="${text.message('error.' + code.name())}"></span>
+    <span data-code="REQUEST_FAILED" th:text="${text.message('error.REQUEST_FAILED')}"></span>
+  </template>
   <footer class="border-t border-base-300">
     <div class="mx-auto max-w-5xl px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
       <a href="https://github.com/pklink/presswerk" class="link text-sm"
