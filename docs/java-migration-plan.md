@@ -14,7 +14,7 @@ Presswerk remains a single-user application. GraphQL serves the built-in UI on t
 - Remove the Phoenix-generated CSS import and supply daisyUI and Heroicons independently of Mix.
 - On a copy of an existing Phoenix database, read a preorder through GraphQL, update it, and insert a new preorder. Reopen the file in Java and verify both records. Check IDs, nullable fields, dates, UTC timestamps, status values, and prices mapped to `BigDecimal`.
 - Preserve the case-sensitive unique index for artist and album, including the rule that two identical album names with no artist count as a duplicate. Keep the existing storage formats.
-- Derive the SQL schema for new installations from the current database schema. Validate existing databases on startup. Upgrade older schemas with the Phoenix release before switching.
+- Derive the SQL schema for new installations from the current database schema. Validate existing databases on startup.
 
 **Acceptance:** Java can read existing records and persist edits and inserts in the same SQLite file. From a clean checkout without a Mix build, Gradle packages assets that render a styled daisyUI button and a Heroicon.
 
@@ -70,5 +70,6 @@ also works with JavaScript disabled.
 
 - Keep `mise run setup`, `mise run dev`, and `mise run check`; use `./gradlew check` as the build verification command. Update the release task, Docker build, and GitHub Actions. Keep GHCR publishing and both `linux/amd64` and `linux/arm64` images.
 - Rehearse the upgrade with a copy of the Docker volume. For the live upgrade, stop Phoenix, back up the volume, and start Micronaut with the same volume and port `4000`. Read an existing record, save a change, and restart the container to verify persistence.
+- Run schema migrations with Flyway. Verify the Phoenix schema and migration history before setting a Flyway baseline. Apply any missing migrations in Java so older Phoenix databases can be upgraded without starting Phoenix again.
 
 **Acceptance:** The Java image starts with the existing volume, shows the existing preorders, and retains changes across a restart.

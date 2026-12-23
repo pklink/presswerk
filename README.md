@@ -59,7 +59,7 @@ The file path defaults to `config/presswerk.json` locally and `/config/presswerk
 
 ### Docker Compose
 
-Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Java initializes an empty volume and checks the schema in an existing one at startup.
+Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Flyway initializes empty volumes and applies pending migrations at startup. Run only one instance against the volume during an upgrade.
 
 To use your JSON configuration, add a config directory mount to `docker-compose.yml`:
 
@@ -98,8 +98,9 @@ Use a pinned `vX.Y.Z` tag to stay on a specific release.
 
 ### Upgrade from Phoenix
 
-1. If your database predates the final Phoenix schema, first start it with the last Phoenix release (`ghcr.io/pklink/presswerk:v0.5.1`) and let its migrations finish.
-2. Stop the Phoenix container and back up the entire volume, including any SQLite companion files. For an existing Compose installation, run the following from the same Compose project:
+Java can upgrade any of the four Phoenix schema versions directly, as well as databases initialized by Java before Flyway. It checks the existing schema and, where present, its Phoenix migration history before adopting it. A mismatch stops startup without upgrading the database.
+
+1. Stop the Phoenix container and back up the entire volume, including any SQLite companion files. For an existing Compose installation, run the following from the same Compose project:
 
    ```sh
    container=$(docker compose ps --all --quiet presswerk)
@@ -111,8 +112,8 @@ Use a pinned `vX.Y.Z` tag to stay on a specific release.
      tar -tzf "$backup"
    ```
 
-3. Use the same Compose project and volume with the Java checkout, then run `docker compose up -d --build`. If you deploy a published image instead, recreate the stopped container with a Java image tag, the same `/data` volume, and the same port mapping. Java does not need `SECRET_KEY_BASE` or `PHX_HOST`; keep the old settings available for rollback.
-4. Open an existing preorder, save a change, and restart the Java container to check that the change persists.
+2. Use the same Compose project and volume with the Java checkout, then run `docker compose up -d --build`. If you deploy a published image instead, recreate the stopped container with a Java image tag, the same `/data` volume, and the same port mapping. Java does not need `SECRET_KEY_BASE` or `PHX_HOST`; keep the old settings available for rollback.
+3. Open an existing preorder, save a change, and restart the Java container to check that the change persists.
 
 If you need to roll back, stop Java, restore the backup into a **new** volume, and start the pinned Phoenix image against that volume. Keep the Java volume if you need to recover changes made after the backup.
 
@@ -127,6 +128,8 @@ mise run check
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
 For a compatibility check on an existing Phoenix database, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
+
+Add new database changes as versioned SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged so Flyway can validate their checksums.
 
 UI strings live in `src/main/resources/messages.properties` and `messages_de.properties`. Add new strings to both bundles.
 
