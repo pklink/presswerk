@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <span th:fragment="status(status)" class="badge badge-sm whitespace-nowrap"
+        th:classappend="${status.name() == 'PREORDERED' ? 'badge-warning' :
+                          status.name() == 'SHIPPED' ? 'badge-info' :
+                          status.name() == 'RECEIVED' ? 'badge-success' : 'badge-ghost line-through'}"
+        th:text="${text.status(status)}">Status</span>
+</body>
+</html>

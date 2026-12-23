@@ -25,12 +25,17 @@ dependencies {
     implementation 'io.micronaut:micronaut-http-server-netty'
     implementation 'io.micronaut:micronaut-jackson-databind'
     implementation 'io.micronaut.graphql:micronaut-graphql'
+    implementation 'io.micronaut.session:micronaut-session'
     implementation 'io.micronaut.views:micronaut-views-thymeleaf'
     implementation 'org.xerial:sqlite-jdbc:3.55.0.0'
     runtimeOnly 'ch.qos.logback:logback-classic'
 
     testImplementation platform('org.junit:junit-bom:6.0.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'io.micronaut.test:micronaut-test-junit5'
+    testImplementation 'org.jsoup:jsoup:1.22.1'
+    testAnnotationProcessor platform(micronaut)
+    testAnnotationProcessor 'io.micronaut:micronaut-inject-java'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

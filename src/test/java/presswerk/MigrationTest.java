@@ -78,12 +78,12 @@ class MigrationTest {
             URI base = server.getURI();
             var page = send(client, HttpRequest.newBuilder(base.resolve("/")).GET().build());
             assertEquals(200, page.statusCode());
-            assertTrue(page.body().contains("btn btn-primary"));
-            assertTrue(page.body().contains("hero-arrow-path"));
+            assertTrue(page.body().contains("btn btn-ghost"));
+            assertTrue(page.body().contains("hero-chart-bar-micro"));
             var css = send(client, HttpRequest.newBuilder(base.resolve("/assets/app.css")).GET().build());
             assertEquals(200, css.statusCode());
             assertTrue(css.body().contains(".btn{"));
-            assertTrue(css.body().contains("--hero-arrow-path:url("));
+            assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
             assertEquals(405, send(client, HttpRequest.newBuilder(base.resolve("/graphql")).GET().build()).statusCode());
             assertEquals("1", insert(client, server, "New installation").path("id").asString());
         }
