@@ -24,42 +24,37 @@
       </select>
       <button class="btn btn-primary" type="submit" th:text="${text.message('search')}">Search</button>
     </form>
-    <p th:if="${records.isEmpty()}" id="preorders-empty"
-       class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70"
-       th:text="${text.message('noPreorders')}">No preorders found.</p>
-    <div th:unless="${records.isEmpty()}" class="rounded-box border border-base-300">
-      <table id="preorders" class="table block w-full sm:table">
-        <thead class="sr-only sm:not-sr-only">
-          <tr>
-            <th scope="col" th:text="${text.message('artist')}">Artist</th>
-            <th scope="col" th:text="${text.message('album')}">Album</th>
-            <th scope="col" th:text="${text.message('shop')}">Shop</th>
-            <th scope="col" th:text="${text.message('release')}">Release</th>
-            <th scope="col" th:text="${text.message('status')}">Status</th>
-          </tr>
-        </thead>
-        <tbody class="block sm:table-row-group">
-          <tr th:each="record : ${records}" th:id="${'preorder-' + record.id()}"
-              class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-4 sm:table-row sm:p-0">
-            <td class="order-1 min-w-0 wrap-anywhere p-0 sm:p-3"
-                th:classappend="${record.artist() == null ? 'hidden sm:table-cell' : ''}"
-                th:text="${record.artist()}">Artist</td>
-            <td class="min-w-0 wrap-anywhere p-0 font-medium sm:p-3"
-                th:classappend="${record.artist() == null ? 'order-1' : 'order-3 col-span-2'}">
-              <a th:href="@{/preorders/{id}(id=${record.id()})}" class="link link-hover" th:text="${record.album()}">Album</a>
-            </td>
-            <td class="hidden wrap-anywhere sm:table-cell" th:text="${record.shop()}">Shop</td>
-            <td class="order-4 col-span-2 p-0 text-sm sm:p-3">
-              <span class="sm:hidden" th:text="${text.message('release') + ': '}">Release: </span>
-              <span th:text="${text.date(record.releaseDate())}">2026-10-01</span>
-            </td>
-            <td class="order-2 p-0 sm:p-3">
-              <span th:replace="~{fragments :: status(${record.status()})}"></span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div aria-live="polite">
+      <p th:hidden="${!records.isEmpty()}" id="preorders-empty"
+         class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70"
+         th:text="${text.message('noPreorders')}">No preorders found.</p>
+      <div id="preorder-results" th:hidden="${records.isEmpty()}" class="rounded-box border border-base-300">
+        <table id="preorders" class="table block w-full sm:table">
+          <thead class="sr-only sm:not-sr-only">
+            <tr>
+              <th scope="col" th:text="${text.message('artist')}">Artist</th>
+              <th scope="col" th:text="${text.message('album')}">Album</th>
+              <th scope="col" th:text="${text.message('shop')}">Shop</th>
+              <th scope="col" th:text="${text.message('release')}">Release</th>
+              <th scope="col" th:text="${text.message('status')}">Status</th>
+            </tr>
+          </thead>
+          <tbody class="block sm:table-row-group">
+            <th:block th:each="record : ${records}">
+              <tr th:replace="~{fragments :: preorderRow(${record})}"></tr>
+            </th:block>
+          </tbody>
+        </table>
+      </div>
     </div>
+    <p id="search-error" hidden role="alert" class="text-error text-sm"
+       th:text="${text.message('searchError')}">Live search failed. Use Search to try again.</p>
+    <template id="preorder-row">
+      <tr th:replace="~{fragments :: preorderRow(null)}"></tr>
+    </template>
+    <template th:each="status : ${statuses}" th:id="${'status-badge-' + status.name()}">
+      <span th:replace="~{fragments :: status(${status})}"></span>
+    </template>
   </div>
 </body>
 </html>

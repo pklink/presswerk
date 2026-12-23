@@ -121,7 +121,9 @@ class HtmlPagesTest implements TestPropertyProvider {
             assertEquals(303, updated.statusCode(), updated::body);
             var filtered = page(get(client, "/preorders?q=Changed&status=preordered&sort=artist"), 200);
             assertEquals(changed, filtered.select("#preorders tbody a").text());
-            assertTrue(page(get(client, "/preorders?q=Nothing"), 200).select("#preorders tbody a").isEmpty());
+            var empty = page(get(client, "/preorders?q=Nothing"), 200);
+            assertTrue(empty.select("#preorders tbody a").isEmpty());
+            assertTrue(empty.selectFirst("#preorder-results").hasAttr("hidden"));
 
             var detailWithChange = page(get(client, path), 200);
             var confirmation = page(get(client, detailWithChange.selectFirst("#delete-preorder").attr("href")), 200);

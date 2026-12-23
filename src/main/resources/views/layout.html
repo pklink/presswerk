@@ -7,6 +7,7 @@
   <meta name="csrf-token" th:content="${csrf}" th:data-endpoint="@{${graphqlPath}}">
   <title th:text="${title + ' · Presswerk'}">Presswerk</title>
   <link rel="stylesheet" th:href="@{/assets/app.css}">
+  <script type="module" th:src="@{/assets/app.js}"></script>
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="border-b border-base-300">

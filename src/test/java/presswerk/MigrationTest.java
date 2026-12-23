@@ -87,6 +87,8 @@ class MigrationTest {
             assertEquals(200, css.statusCode());
             assertTrue(css.body().contains(".btn{"));
             assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
+            assertEquals(200, send(client, HttpRequest.newBuilder(base.resolve("/assets/app.js")).GET().build())
+                    .statusCode());
             assertEquals(405, send(client, HttpRequest.newBuilder(base.resolve("/graphql")).GET().build()).statusCode());
             String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
             assertEquals(403, send(client, graphqlRequest(server, mutation).build()).statusCode());
