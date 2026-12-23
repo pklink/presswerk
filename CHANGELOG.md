@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/pklink/presswerk/releases/tag/v0.6.0) - 2026-12-24
+
+- Replaced the Phoenix application with Java 25, Micronaut, Thymeleaf, and GraphQL, keeping the same pages, URLs, English and German UI, and HTML forms that work without JavaScript.
+- Existing SQLite databases upgrade directly on startup with Flyway; running Phoenix first is not required. Keep and reuse the existing Docker volume.
+- Replaced the optional `presswerk.json` config file and `PRESSWERK_CONFIG` with the `PRESSWERK_DEFAULT_LOCALE` and `PRESSWERK_CURRENCY` environment variables (breaking change).
+- Added optimistic locking via `preorders.version`: a stale edit from another tab is rejected with a conflict notice and keeps the draft instead of overwriting newer changes.
+- Ships the Java app as a multi-architecture Docker image (`linux/amd64`, `linux/arm64`).
+
 ## [0.5.1](https://github.com/pklink/presswerk/releases/tag/v0.5.1) - 2026-12-04
 
 - Reject preorder prices of 1,000,000,000 or more with a validation error.
