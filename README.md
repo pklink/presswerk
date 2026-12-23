@@ -13,7 +13,7 @@
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Elixir, Phoenix LiveView, and SQLite.
+The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Java 25, Micronaut, Thymeleaf, GraphQL, and SQLite. The main workflows also work with JavaScript disabled.
 
 ## Screenshots
 
@@ -31,7 +31,7 @@ mise run setup
 mise run dev
 ```
 
-Open <http://localhost:4000>. `mise run setup` installs dependencies, sets up the database, and builds assets.
+Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies and builds assets. The app creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` to use another file, or `PORT` to use another port.
 
 ## Configuration
 
@@ -43,13 +43,15 @@ cp config/presswerk.example.json config/presswerk.json
 
 ```json
 {
-  "default_locale": "en"
+  "default_locale": "en",
+  "currency": "EUR"
 }
 ```
 
 | Key | Values | Description |
 |:----|:-------|:------------|
 | `default_locale` | `"en"`, `"de"` | Default UI language for new visitors. Users can still switch languages in the footer; their choice is stored in the browser session. |
+| `currency` | Currency code, e.g. `"USD"` | Label shown with prices and in the form. Defaults to `"EUR"`; prices are not converted. |
 
 The file path defaults to `config/presswerk.json` locally and `/config/presswerk.json` in Docker. It can be changed with the `PRESSWERK_CONFIG` environment variable. A missing file logs a warning; defaults are used.
 
@@ -57,15 +59,9 @@ The file path defaults to `config/presswerk.json` locally and `/config/presswerk
 
 ### Docker Compose
 
-Generate a secret once with `openssl rand -base64 48` and store it in a `.env` file next to `docker-compose.yml`:
+Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Java initializes an empty volume and checks the schema in an existing one at startup.
 
-```dotenv
-SECRET_KEY_BASE=<generated secret>
-```
-
-Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database is stored in the `presswerk-data` Docker volume; migrations run when the container starts. Keep the same secret across restarts and do not commit the `.env` file. When deploying behind an HTTPS reverse proxy, set `PHX_HOST` in `.env` to the public hostname.
-
-To change the default language, add a config directory mount to your `docker-compose.yml`:
+To use your JSON configuration, add a config directory mount to `docker-compose.yml`:
 
 ```yaml
 services:
@@ -84,25 +80,41 @@ The image is built on every push to `main` (`dev`) and on version tags (`latest`
 ```sh
 docker run -d --name presswerk \
   -p 4000:4000 \
-  -e SECRET_KEY_BASE=<generated secret> \
-  -e PHX_HOST=localhost \
   -v presswerk-data:/data \
   ghcr.io/pklink/presswerk:latest
 ```
 
-To change the default language, mount the config directory:
+To use your JSON configuration, mount the config directory:
 
 ```sh
 docker run -d --name presswerk \
   -p 4000:4000 \
-  -e SECRET_KEY_BASE=<generated secret> \
-  -e PHX_HOST=localhost \
   -v presswerk-data:/data \
   -v ./config:/config:ro \
   ghcr.io/pklink/presswerk:latest
 ```
 
-Pull a specific release by tag, e.g. `ghcr.io/pklink/presswerk:v0.1.1`. Generate the secret with `openssl rand -base64 48`.
+Use a pinned `vX.Y.Z` tag to stay on a specific release.
+
+### Upgrade from Phoenix
+
+1. If your database predates the final Phoenix schema, first start it with the last Phoenix release (`ghcr.io/pklink/presswerk:v0.5.1`) and let its migrations finish.
+2. Stop the Phoenix container and back up the entire volume, including any SQLite companion files. For an existing Compose installation, run the following from the same Compose project:
+
+   ```sh
+   container=$(docker compose ps --all --quiet presswerk)
+   volume=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$container")
+   backup="$PWD/presswerk-before-java-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+   test -n "$volume" && docker compose stop presswerk &&
+     (set -C; docker run --rm --mount "type=volume,src=$volume,dst=/data,readonly" \
+       alpine tar -C /data -czf - . > "$backup") &&
+     tar -tzf "$backup"
+   ```
+
+3. Use the same Compose project and volume with the Java checkout, then run `docker compose up -d --build`. If you deploy a published image instead, recreate the stopped container with a Java image tag, the same `/data` volume, and the same port mapping. Java does not need `SECRET_KEY_BASE` or `PHX_HOST`; keep the old settings available for rollback.
+4. Open an existing preorder, save a change, and restart the Java container to check that the change persists.
+
+If you need to roll back, stop Java, restore the backup into a **new** volume, and start the pinned Phoenix image against that volume. Keep the Java volume if you need to recover changes made after the backup.
 
 ## Development and contributing
 
@@ -114,7 +126,9 @@ mise run check
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
-UI strings use Gettext with English source text and German translations in `priv/gettext/de/LC_MESSAGES/`. After adding strings, run `mix gettext.extract --merge` and fill in the German translations. Changeset messages are translated through the `errors` domain when displayed; add new validation messages to `priv/gettext/errors.pot`.
+For a compatibility check on an existing Phoenix database, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
+
+UI strings live in `src/main/resources/messages.properties` and `messages_de.properties`. Add new strings to both bundles.
 
 To prepare a release, run `mise run release -- patch` (or `minor` / `major`) with a clean working tree. The task checks the project, commits and tags the release (e.g. `v0.1.1`), then commits the next development version (`0.1.2-dev`). It does not push; push the commits and tag when ready.
 
