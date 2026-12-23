@@ -85,6 +85,9 @@ class MigrationTest {
             assertTrue(css.body().contains(".btn{"));
             assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
             assertEquals(405, send(client, HttpRequest.newBuilder(base.resolve("/graphql")).GET().build()).statusCode());
+            assertEquals(403, send(client, HttpRequest.newBuilder(base.resolve("/graphql"))
+                    .header("Content-Type", "application/json").header("Sec-Fetch-Site", "cross-site")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"{dashboard{open}}\"}")).build()).statusCode());
             assertEquals("1", insert(client, server, "New installation").path("id").asString());
         }
     }

@@ -19,6 +19,10 @@ class GraphQLRequestFilter {
         if (request.getContentType().filter(MediaType.APPLICATION_JSON_TYPE::equals).isEmpty()) {
             return HttpResponse.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
+        String fetchSite = request.getHeaders().get("Sec-Fetch-Site");
+        if (fetchSite != null && !fetchSite.equals("same-origin") && !fetchSite.equals("none")) {
+            return HttpResponse.status(HttpStatus.FORBIDDEN);
+        }
         return null;
     }
 }
