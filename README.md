@@ -38,25 +38,14 @@ Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds ass
 
 ## Configuration
 
-Presswerk reads an optional JSON config file at startup. Copy the example and adjust it:
+Set these environment variables to override the Micronaut defaults:
 
-```sh
-cp config/presswerk.example.json config/presswerk.json
-```
+| Environment variable | Default | Description |
+|:---------------------|:--------|:------------|
+| `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
+| `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
 
-```json
-{
-  "default_locale": "en",
-  "currency": "EUR"
-}
-```
-
-| Key | Values | Description |
-|:----|:-------|:------------|
-| `default_locale` | `"en"`, `"de"` | Default UI language for new visitors. Users can still switch languages in the footer; their choice is stored in the browser session. |
-| `currency` | Currency code, e.g. `"USD"` | Label shown with prices and in the form. Defaults to `"EUR"`; prices are not converted. |
-
-The file path defaults to `config/presswerk.json` locally and `/config/presswerk.json` in Docker. It can be changed with the `PRESSWERK_CONFIG` environment variable. A missing file logs a warning; defaults are used.
+For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev`.
 
 ## Run with Docker
 
@@ -66,14 +55,14 @@ Start the app with `docker compose up -d --build` and open <http://localhost:400
 
 When upgrading an existing installation, back up the volume and reuse it. Flyway can upgrade all four Phoenix schema versions directly.
 
-To use your JSON configuration, add a config directory mount to `docker-compose.yml`:
+To customize the language or currency, add environment variables to the `presswerk` service in `docker-compose.yml`:
 
 ```yaml
 services:
   presswerk:
-    volumes:
-      - presswerk-data:/data
-      - ./config:/config:ro
+    environment:
+      PRESSWERK_DEFAULT_LOCALE: de
+      PRESSWERK_CURRENCY: USD
 ```
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
@@ -91,7 +80,7 @@ docker run -d --name presswerk \
   ghcr.io/pklink/presswerk:vX.Y.Z
 ```
 
-To use your JSON configuration, add `-v ./config:/config:ro`.
+To customize the language or currency, add `-e PRESSWERK_DEFAULT_LOCALE=de -e PRESSWERK_CURRENCY=USD`.
 
 ## Development and contributing
 

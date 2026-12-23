@@ -5,7 +5,6 @@ services:
       - "4000:4000"
     volumes:
       - presswerk-data:/data
-      # - ./config:/config:ro
     restart: unless-stopped
 
 volumes:

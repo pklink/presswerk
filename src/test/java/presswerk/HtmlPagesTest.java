@@ -13,8 +13,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URLEncoder;
@@ -22,7 +20,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,15 +36,8 @@ class HtmlPagesTest implements TestPropertyProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        try {
-            Path config = Files.writeString(temp.resolve("settings.json"), """
-                    {"default_locale":"de","currency":"USD"}
-                    """);
-            return Map.of("presswerk.database-path", temp.resolve("html.db").toString(),
-                    "presswerk.config-path", config.toString(), "micronaut.server.port", "-1");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return Map.of("presswerk.database-path", temp.resolve("html.db").toString(),
+                "presswerk.default-locale", "de", "presswerk.currency", "USD", "micronaut.server.port", "-1");
     }
 
     @Test
