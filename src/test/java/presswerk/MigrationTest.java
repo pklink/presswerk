@@ -56,10 +56,10 @@ class MigrationTest {
             update(client, server, oldId);
             newId = insert(client, server, "existing album").path("id").asString();
             assertTrue(Long.parseLong(newId) > 41);
-            JsonNode duplicate = graphQL(client, server, """
-                    mutation { createPreorder(input: { artist: " ", album: "Existing album" }) { id } }
+            JsonNode duplicate = query(client, server, """
+                    mutation { createPreorder(input: { artist: " ", album: "Existing album" }) { errors { code } } }
                     """);
-            assertTrue(duplicate.has("errors"), duplicate::toString);
+            assertEquals("DUPLICATE", duplicate.at("/createPreorder/errors/0/code").asString());
         }
         try (var server = start(db); var client = HttpClient.newHttpClient()) {
             assertPersisted(client, server, oldId, newId);
@@ -138,14 +138,19 @@ class MigrationTest {
     }
 
     private void update(HttpClient client, EmbeddedServer server, String id) throws Exception {
-        query(client, server, "mutation { updatePreorder(id: \"" + id
-                + "\", status: RECEIVED, price: \"19.99\") { id status price } }");
+        var result = query(client, server, "mutation { updatePreorder(id: \"" + id
+                + "\", input: {status: \"received\", price: \"19.99\"}) { preorder { id } errors { field code } } }");
+        assertEquals(id, result.at("/updatePreorder/preorder/id").asString(), result::toString);
     }
 
     private JsonNode insert(HttpClient client, EmbeddedServer server, String album) throws Exception {
         return query(client, server, """
-                mutation { createPreorder(input: { album: %s, releaseDate: "2027-01-02", price: "999999999.99" }) { id } }
-                """.formatted(json.writeValueAsString(album))).path("createPreorder");
+                mutation {
+                  createPreorder(input: { album: %s, releaseDate: "2027-01-02", price: "999999999.99" }) {
+                    preorder { id }
+                  }
+                }
+                """.formatted(json.writeValueAsString(album))).at("/createPreorder/preorder");
     }
 
     private void assertPersisted(HttpClient client, EmbeddedServer server, String oldId, String newId) throws Exception {

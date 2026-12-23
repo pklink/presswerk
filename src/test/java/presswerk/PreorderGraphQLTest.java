@@ -11,6 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,10 +38,10 @@ class PreorderGraphQLTest {
     @Test
     void listsAndGroupsPreordersLikePhoenix() {
         create("{artist: \"Zebra\", album: \"First\", releaseDate: \"2025-01-03\"}");
-        create("{artist: \"a Band\", album: \"100%_ Hits\", releaseDate: \"2025-01-02\", status: SHIPPED}");
+        create("{artist: \"a Band\", album: \"100%_ Hits\", releaseDate: \"2025-01-02\", status: \"shipped\"}");
         create("{artist: \"B Band\", album: \"100xx Hits\"}");
-        create("{artist: \"C Band\", album: \"Done\", releaseDate: \"2025-02-01\", status: RECEIVED}");
-        create("{artist: \"D Band\", album: \"Gone\", releaseDate: \"2025-02-02\", status: CANCELLED}");
+        create("{artist: \"C Band\", album: \"Done\", releaseDate: \"2025-02-01\", status: \"received\"}");
+        create("{artist: \"D Band\", album: \"Gone\", releaseDate: \"2025-02-02\", status: \"cancelled\"}");
         create("{artist: \"E Band\", album: \"Later\", releaseDate: \"2025-03-01\"}");
 
         assertEquals(json.readTree("""
@@ -69,8 +70,101 @@ class PreorderGraphQLTest {
                 """));
     }
 
+    @Test
+    void validationAndWritesReportTheSameFieldErrors() {
+        String invalid = "{album: \" \", status: \"unknown\", price: \"1.234\", releaseDate: \"2026-02-30\"}";
+        var errors = json.readTree("""
+                [{"field":"album","code":"REQUIRED"},{"field":"releaseDate","code":"INVALID"},
+                 {"field":"status","code":"INVALID"},{"field":"price","code":"TOO_MANY_DECIMAL_PLACES"}]
+                """);
+        assertEquals(errors, query("{ validatePreorder(input: " + invalid + ") { field code } }")
+                .path("validatePreorder"));
+        var rejected = query("mutation { createPreorder(input: " + invalid
+                + ") { preorder { id } errors { field code } } }").path("createPreorder");
+        assertEquals(errors, rejected.path("errors"));
+        assertTrue(rejected.path("preorder").isNull());
+        assertTrue(query("{ preorders { id } }").path("preorders").isEmpty());
+
+        String id = create("{album: \"Original\", notes: \"Kept\", price: \"24.99\"}").asString();
+        var validation = query("""
+                { validatePreorder(id: "%s", input: {album: "Preview", price: "1000000000"}) { field code } }
+                """.formatted(id));
+        assertEquals(json.readTree("""
+                [{"field":"price","code":"OUT_OF_RANGE"}]
+                """), validation.path("validatePreorder"));
+        assertTrue(query("""
+                { validatePreorder(id: "%s", input: {album: "Preview"}) { field code } }
+                """.formatted(id)).path("validatePreorder").isEmpty());
+        assertEquals(json.readTree("""
+                {"album":"Original","notes":"Kept","price":"24.99"}
+                """), query("{ preorder(id: \"" + id + "\") { album notes price } }").path("preorder"));
+
+        var updated = query("""
+                mutation {
+                  updatePreorder(id: "%s", input: {album: " Changed ", price: null}) {
+                    preorder { album notes price }
+                    errors { field code }
+                  }
+                }
+                """.formatted(id)).path("updatePreorder");
+        assertTrue(updated.path("errors").isEmpty());
+        assertEquals(json.readTree("""
+                {"album":"Changed","notes":"Kept","price":null}
+                """), updated.path("preorder"));
+
+        var deleted = query("mutation { deletePreorder(id: \"" + id
+                + "\") { preorder { id } errors { field code } } }").path("deletePreorder");
+        assertEquals(id, deleted.at("/preorder/id").asString());
+        assertTrue(query("{ preorder(id: \"" + id + "\") { id } }").path("preorder").isNull());
+        assertEquals("NOT_FOUND", query("mutation { deletePreorder(id: \"" + id
+                + "\") { errors { code } } }").at("/deletePreorder/errors/0/code").asString());
+    }
+
+    @Test
+    void validatesDuplicatesAndUsesTheCaseSensitiveIndexOnWrites() {
+        String id = create("{album: \"Record\"}").asString();
+        String otherId = create("{album: \"record\"}").asString();
+        assertTrue(query("{ validatePreorder(id: \"" + id
+                + "\", input: {album: \"Record\"}) { code } }").path("validatePreorder").isEmpty());
+
+        var duplicate = json.readTree("""
+                [{"field":"artist","code":"DUPLICATE"}]
+                """);
+        assertEquals(duplicate, query("""
+                { validatePreorder(input: {artist: " ", album: "Record"}) { field code } }
+                """).path("validatePreorder"));
+        assertEquals(duplicate, query("""
+                mutation { createPreorder(input: {artist: " ", album: "Record"}) { errors { field code } } }
+                """).at("/createPreorder/errors"));
+        assertEquals(duplicate, query("""
+                mutation { updatePreorder(id: "%s", input: {album: "Record"}) { errors { field code } } }
+                """.formatted(otherId)).at("/updatePreorder/errors"));
+        assertEquals("record", query("{ preorder(id: \"" + otherId + "\") { album } }")
+                .at("/preorder/album").asString());
+    }
+
+    @Test
+    void competingInsertsCannotBothSaveTheSameAlbumWithoutAnArtist() {
+        String create = """
+                mutation { createPreorder(input: {album: "Same album"}) { preorder { id } errors { field code } } }
+                """;
+        var first = graphQL.executeAsync(input -> input.query(create));
+        var second = graphQL.executeAsync(input -> input.query(create));
+        var results = Stream.of(first.join(), second.join()).map(result -> {
+            assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
+            return json.<JsonNode>valueToTree(result.getData()).path("createPreorder");
+        }).toList();
+        assertEquals(1, results.stream().filter(result -> result.path("errors").isEmpty()).count());
+        assertEquals(1, results.stream().filter(result -> "DUPLICATE".equals(result.at("/errors/0/code").asString()))
+                .count());
+        assertEquals(1, query("{ preorders { id } }").path("preorders").size());
+    }
+
     private JsonNode create(String input) {
-        return query("mutation { createPreorder(input: " + input + ") { id } }").path("createPreorder");
+        var result = query("mutation { createPreorder(input: " + input
+                + ") { preorder { id } errors { field code } } }").path("createPreorder");
+        assertTrue(result.path("errors").isEmpty(), result::toString);
+        return result.at("/preorder/id");
     }
 
     private JsonNode query(String document) {

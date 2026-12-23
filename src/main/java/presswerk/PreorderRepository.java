@@ -4,7 +4,6 @@ import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Value;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -16,17 +15,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Context
 class PreorderRepository {
-    enum Sort {
-        RELEASE_DATE, ARTIST
-    }
-
     private final String url;
 
     PreorderRepository(@Value("${presswerk.database-path}") String databasePath)
@@ -95,10 +93,10 @@ class PreorderRepository {
         return fetch("SELECT * FROM preorders WHERE id = ?", id);
     }
 
-    List<Preorder> list(String search, Preorder.Status status, Sort sort) throws SQLException {
+    List<Preorder> list(String search, Preorder.Status status, Preorders.Sort sort) throws SQLException {
         String pattern = search == null || search.isBlank() ? null
                 : "%" + search.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        String order = sort == Sort.ARTIST
+        String order = sort == Preorders.Sort.ARTIST
                 ? "lower(artist), lower(album), id"
                 : "release_date IS NULL, release_date, lower(artist), id";
         String stored = status == null ? null : storedStatus(status);
@@ -110,22 +108,40 @@ class PreorderRepository {
                 """ + order, pattern, pattern, pattern, stored, stored);
     }
 
-    Preorder insert(Preorder.Draft draft) throws SQLException {
+    Preorder insert(Map<Preorder.Field, Object> values) throws SQLException {
+        var columns = values.keySet().stream().map(Preorder.Field::column).collect(Collectors.joining(", "));
+        var placeholders = String.join(", ", Collections.nCopies(values.size(), "?"));
+        var parameters = new ArrayList<>(values.values());
         String now = now();
-        return fetch("""
-                INSERT INTO preorders
-                    (artist, album, shop, ordered_at, release_date, status, cover_url, article_url,
-                     order_url, notes, inserted_at, updated_at, price)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *
-                """, draft.artist(), draft.album(), draft.shop(), draft.orderedAt(), draft.releaseDate(),
-                storedStatus(draft.status()), draft.coverUrl(), draft.articleUrl(), draft.orderUrl(),
-                draft.notes(), now, now, draft.price());
+        parameters.add(now);
+        parameters.add(now);
+        return fetch("INSERT INTO preorders (" + columns + ", inserted_at, updated_at) VALUES ("
+                + placeholders + ", ?, ?) RETURNING *", parameters.toArray());
     }
 
-    Preorder update(long id, Preorder.Status status, BigDecimal price) throws SQLException {
+    Preorder update(long id, Map<Preorder.Field, Object> values) throws SQLException {
+        if (values.isEmpty()) {
+            return find(id);
+        }
+        var assignments = values.keySet().stream().map(field -> field.column() + " = ?")
+                .collect(Collectors.joining(", "));
+        var parameters = new ArrayList<>(values.values());
+        parameters.add(now());
+        parameters.add(id);
+        return fetch("UPDATE preorders SET " + assignments + ", updated_at = ? WHERE id = ? RETURNING *",
+                parameters.toArray());
+    }
+
+    Preorder delete(long id) throws SQLException {
+        return fetch("DELETE FROM preorders WHERE id = ? RETURNING *", id);
+    }
+
+    boolean duplicate(Long id, String artist, String album) throws SQLException {
         return fetch("""
-                UPDATE preorders SET status = ?, price = ?, updated_at = ? WHERE id = ? RETURNING *
-                """, storedStatus(status), price, now(), id);
+                SELECT * FROM preorders
+                WHERE coalesce(artist, '') = coalesce(?, '') AND album = ? AND id IS NOT ?
+                LIMIT 1
+                """, artist, album, id) != null;
     }
 
     private Preorder fetch(String sql, Object... parameters) throws SQLException {
@@ -141,6 +157,8 @@ class PreorderRepository {
                 Object value = parameters[i];
                 if (value instanceof Long id) {
                     statement.setLong(i + 1, id);
+                } else if (value instanceof Preorder.Status status) {
+                    statement.setString(i + 1, storedStatus(status));
                 } else {
                     statement.setString(i + 1, Objects.toString(value, null));
                 }

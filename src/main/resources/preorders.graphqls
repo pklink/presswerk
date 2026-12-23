@@ -2,6 +2,8 @@ type Query {
   preorder(id: ID!): Preorder
   preorders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Preorder!]!
   dashboard: Dashboard!
+  """Validate without saving. Pass an ID to validate changes to an existing preorder."""
+  validatePreorder(id: ID, input: PreorderInput!): [FieldError!]!
 }
 
 enum Sort {
@@ -23,9 +25,29 @@ type ReleaseMonth {
 }
 
 type Mutation {
-  createPreorder(input: NewPreorder!): Preorder!
-  """Replace the status and price. Omit the price or pass null to clear it."""
-  updatePreorder(id: ID!, status: Status!, price: String): Preorder
+  createPreorder(input: PreorderInput!): PreorderWriteResult!
+  """Omitted fields are left unchanged. Null clears an optional field."""
+  updatePreorder(id: ID!, input: PreorderInput!): PreorderWriteResult!
+  deletePreorder(id: ID!): PreorderWriteResult!
+}
+
+type PreorderWriteResult {
+  preorder: Preorder
+  errors: [FieldError!]!
+}
+
+type FieldError {
+  field: String!
+  code: ErrorCode!
+}
+
+enum ErrorCode {
+  REQUIRED
+  INVALID
+  OUT_OF_RANGE
+  TOO_MANY_DECIMAL_PLACES
+  DUPLICATE
+  NOT_FOUND
 }
 
 enum Status {
@@ -35,13 +57,14 @@ enum Status {
   CANCELLED
 }
 
-input NewPreorder {
+input PreorderInput {
   artist: String
-  album: String!
+  album: String
   shop: String
   orderedAt: String
   releaseDate: String
-  status: Status! = PREORDERED
+  """Omit when creating to use PREORDERED. Explicit status values are checked during validation."""
+  status: String
   coverUrl: String
   articleUrl: String
   orderUrl: String
