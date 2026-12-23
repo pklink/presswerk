@@ -27,6 +27,7 @@ dependencies {
     implementation 'io.micronaut.graphql:micronaut-graphql'
     implementation 'io.micronaut.session:micronaut-session'
     implementation 'io.micronaut.views:micronaut-views-thymeleaf'
+    implementation 'org.flywaydb:flyway-core'
     implementation 'org.xerial:sqlite-jdbc:3.55.0.0'
     runtimeOnly 'ch.qos.logback:logback-classic'
 

@@ -112,7 +112,7 @@ class MigrationTest {
              var sql = connection.createStatement()) {
             sql.executeUpdate("CREATE TABLE preorders (id INTEGER PRIMARY KEY, album TEXT NOT NULL)");
             var error = assertThrows(BeanInstantiationException.class, () -> start(db));
-            assertTrue(error.getMessage().contains("Upgrade older databases with the Phoenix release"));
+            assertTrue(error.getMessage().contains("Incompatible Presswerk schema or migration history"));
             try (var columns = sql.executeQuery("SELECT count(*) FROM pragma_table_info('preorders')")) {
                 assertTrue(columns.next());
                 assertEquals(2, columns.getInt(1));

@@ -2,9 +2,8 @@ package presswerk;
 
 import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Value;
+import org.flywaydb.core.api.FlywayException;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -16,7 +15,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,66 +25,14 @@ import java.util.stream.Collectors;
 class PreorderRepository {
     private final String url;
 
-    PreorderRepository(@Value("${presswerk.database-path}") String databasePath)
-            throws IOException, SQLException {
+    PreorderRepository(@Value("${presswerk.database-path}") String databasePath) throws SQLException {
         Path path = Path.of(databasePath).toAbsolutePath();
         url = "jdbc:sqlite:" + path;
         try {
-            initialize();
-        } catch (SQLException e) {
+            PreorderMigrations.migrate(url);
+        } catch (SQLException | FlywayException e) {
             throw new SQLException("Could not initialize Presswerk database " + path + ": " + e.getMessage(), e);
         }
-    }
-
-    private void initialize() throws IOException, SQLException {
-        String[] schema;
-        try (var input = PreorderRepository.class.getResourceAsStream("/preorders.sql")) {
-            schema = new String(Objects.requireNonNull(input).readAllBytes(), StandardCharsets.UTF_8)
-                    .strip().split(";");
-        }
-        var expected = new HashSet<String>();
-        for (String ddl : schema) {
-            expected.add(normalizeDdl(ddl));
-        }
-
-        try (var connection = DriverManager.getConnection(url);
-             var statement = connection.createStatement()) {
-            connection.setAutoCommit(false);
-            boolean empty = true;
-            var actual = new HashSet<String>();
-            try (var rows = statement.executeQuery("""
-                    SELECT tbl_name, sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
-                    """)) {
-                while (rows.next()) {
-                    empty = false;
-                    if ("preorders".equalsIgnoreCase(rows.getString("tbl_name"))) {
-                        actual.add(normalizeDdl(rows.getString("sql")));
-                    }
-                }
-            }
-            if (empty) {
-                for (String ddl : schema) {
-                    statement.executeUpdate(ddl);
-                }
-            } else if (!actual.equals(expected)) {
-                throw new SQLException("Incompatible preorder schema. Upgrade older databases with the Phoenix release before switching.");
-            }
-            connection.commit();
-        }
-    }
-
-    private static String normalizeDdl(String ddl) {
-        if (ddl == null) {
-            return "";
-        }
-        // Ignore formatting and identifier quotes, but keep SQL string literals exact.
-        String[] parts = ddl.split("'", -1);
-        for (int i = 0; i < parts.length; i += 2) {
-            parts[i] = parts[i].replaceAll("\"(\\w+)\"", "$1")
-                    .replaceAll("\\s*([(),])\\s*", "$1")
-                    .replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
-        }
-        return String.join("'", parts);
     }
 
     Preorder find(long id) throws SQLException {
