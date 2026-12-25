@@ -29,9 +29,10 @@ class SpaHttpTest {
     private HttpClient client;
 
     @BeforeEach
-    void start() {
+    void start() throws Exception {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
                 "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("spa.db").toString(),
+                "presswerk.spa-directory", Path.of(getClass().getResource("/test-spa").toURI()).toString(),
                 "presswerk.default-locale", "de", "presswerk.currency", "USD"));
         client = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
@@ -47,7 +48,7 @@ class SpaHttpTest {
     }
 
     @Test
-    void servesTheSpaOnlyOnKnownNavigationRoutesAndPackagesItsAssets() throws Exception {
+    void servesTheSpaOnlyOnKnownNavigationRoutesAndServesItsAssets() throws Exception {
         var entry = get("/");
         assertEquals(200, entry.statusCode());
         assertEquals("no-cache", entry.headers().firstValue("Cache-Control").orElseThrow());

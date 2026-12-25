@@ -34,11 +34,13 @@ mise run setup
 mise run dev:backend
 ```
 
-Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
+With the backend running, start `mise run dev:frontend` in another terminal and open <http://127.0.0.1:5173>. `mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
 
-Gradle builds the frontend with Vite when you run `mise run dev:backend` or `mise exec -- ./gradlew installDist`. The installed application in `build/install/presswerk/` includes the hashed CSS and JavaScript bundles and needs only Java at runtime.
+Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, or set `PORT` on both tasks to use a different backend port.
 
-For frontend development, leave `mise run dev:backend` running and start `mise run dev:frontend` in another terminal. Open <http://127.0.0.1:5173>. Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart only the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, `PORT` on both tasks to use a different backend port, or `DATABASE_PATH` on the backend task to use a separate database.
+The backend creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` on the backend task to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
+
+To try the built UI without Vite's development server, run `mise exec -- npm --prefix assets run build:spa` and open <http://127.0.0.1:4000>. npm writes the SPA to `assets/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
 
 ## Configuration
 
@@ -48,6 +50,7 @@ Set these environment variables to override the Micronaut defaults:
 |:---------------------|:--------|:------------|
 | `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
+| `PRESSWERK_SPA_DIRECTORY` | `assets/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 
@@ -106,14 +109,14 @@ To run tests and checks:
 mise run check
 ```
 
-For the browser smoke suite, install Playwright's Chromium once, then run:
+After `mise run setup`, install Playwright's Chromium once and run the browser smoke suite:
 
 ```sh
 mise exec -- npm --prefix assets exec -- playwright install chromium
 mise run browser
 ```
 
-The suite starts the packaged app on `127.0.0.1:4180` with a temporary SQLite database. CI runs both checks before building the image.
+The suite builds the SPA with npm and starts the Gradle distribution on `127.0.0.1:4180` with a temporary SQLite database. CI runs both checks before building the image.
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 

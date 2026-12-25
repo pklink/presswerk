@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build:spa": "vite build",
     "test:browser": "playwright test"
   },

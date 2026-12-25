@@ -17,9 +17,5 @@ export default defineConfig({
             [graphqlPath]: backend,
             "/locale": backend
         }
-    },
-    build: {
-        outDir: "../build/generated/vite/spa",
-        emptyOutDir: true
     }
 });

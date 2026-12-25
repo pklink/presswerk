@@ -5,7 +5,7 @@ node = "24"
 
 [tasks.setup]
 description = "Set up the local development environment"
-run = "./gradlew classes && git config core.hooksPath .githooks"
+run = ["./gradlew classes", "npm --prefix assets ci --no-audit --no-fund", "git config core.hooksPath .githooks"]
 
 [tasks."dev:backend"]
 alias = "dev"
@@ -14,7 +14,8 @@ run = ["./gradlew installDist", "./build/install/presswerk/bin/presswerk"]
 
 [tasks."dev:frontend"]
 description = "Start Vite with frontend hot reload"
-run = ["./gradlew npmCi", "cd assets && npm exec -- vite"]
+dir = "assets"
+run = "npm run dev"
 
 [tasks.opencode]
 description = "Start OpenCode"
@@ -29,8 +30,8 @@ description = "Run precommit checks"
 run = "./gradlew check"
 
 [tasks.browser]
-description = "Run browser smoke tests against the distribution"
-run = "./gradlew installDist && npm --prefix assets run test:browser"
+description = "Run browser smoke tests against the backend and built SPA"
+run = ["./gradlew installDist", "npm --prefix assets run build:spa", "npm --prefix assets run test:browser"]
 
 [tasks.release]
 description = "Commit and tag a release, then start the next -dev version locally"

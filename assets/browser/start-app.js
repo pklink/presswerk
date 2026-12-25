@@ -7,7 +7,11 @@ import {fileURLToPath} from "node:url";
 const temp = mkdtempSync(join(tmpdir(), "presswerk-browser-"));
 const executable = fileURLToPath(new URL("../../build/install/presswerk/bin/presswerk", import.meta.url));
 const app = spawn(executable, {
-    env: {...process.env, DATABASE_PATH: join(temp, "presswerk.db")},
+    env: {
+        ...process.env,
+        DATABASE_PATH: join(temp, "presswerk.db"),
+        PRESSWERK_SPA_DIRECTORY: fileURLToPath(new URL("../dist", import.meta.url))
+    },
     stdio: "inherit"
 });
 

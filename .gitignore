@@ -14,6 +14,7 @@
 # npm
 npm-debug.log
 /assets/node_modules/
+/assets/dist/
 
 # Database files
 *.db

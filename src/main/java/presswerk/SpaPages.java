@@ -1,5 +1,6 @@
 package presswerk;
 
+import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -10,26 +11,32 @@ import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Post;
 import io.micronaut.http.server.types.files.StreamedFile;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.Map;
 
 @Controller
 class SpaPages {
     private final UiSession sessions;
+    private final Path indexFile;
 
-    SpaPages(UiSession sessions) {
+    SpaPages(UiSession sessions, @Property(name = "presswerk.spa-directory") String spaDirectory) {
         this.sessions = sessions;
+        this.indexFile = Path.of(spaDirectory, "index.html");
     }
 
     @Get(uris = {"/", "/preorders", "/preorders/{id:-?[0-9]+}", "/preorders/new",
             "/preorders/{id:-?[0-9]+}/edit", "/preorders/{id:-?[0-9]+}/delete"}, produces = MediaType.TEXT_HTML)
-    HttpResponse<StreamedFile> index() {
-        var index = getClass().getResourceAsStream("/spa/index.html");
-        if (index == null) {
+    HttpResponse<StreamedFile> index() throws IOException {
+        try {
+            return HttpResponse.ok(new StreamedFile(Files.newInputStream(indexFile), MediaType.TEXT_HTML_TYPE))
+                    .header(HttpHeaders.CACHE_CONTROL, "no-cache");
+        } catch (NoSuchFileException missing) {
             return HttpResponse.notFound();
         }
-        return HttpResponse.ok(new StreamedFile(index, MediaType.TEXT_HTML_TYPE))
-                .header(HttpHeaders.CACHE_CONTROL, "no-cache");
     }
 
     @Post(uri = "/locale", consumes = MediaType.APPLICATION_FORM_URLENCODED)

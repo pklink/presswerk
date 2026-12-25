@@ -35,29 +35,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-def spa = layout.buildDirectory.dir('generated/vite')
-tasks.register('npmCi', Exec) {
-    workingDir 'assets'
-    commandLine 'npm', 'ci', '--no-audit', '--no-fund'
-    inputs.files('assets/package.json', 'assets/package-lock.json')
-    outputs.dir('assets/node_modules')
-}
-
-tasks.register('viteBuild', Exec) {
-    dependsOn tasks.named('npmCi')
-    inputs.files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('assets/src'),
-        'assets/index.html', 'assets/vite.config.js', 'assets/package.json', 'assets/package-lock.json',
-        'src/main/resources/messages.properties', 'src/main/resources/messages_de.properties')
-    outputs.dir(spa)
-    workingDir 'assets'
-    commandLine 'npm', 'run', 'build:spa'
-}
-
-tasks.named('processResources') {
-    dependsOn tasks.named('viteBuild')
-    from spa
-}
-
 tasks.named('test') {
     useJUnitPlatform()
     jvmArgs '--enable-native-access=ALL-UNNAMED'
