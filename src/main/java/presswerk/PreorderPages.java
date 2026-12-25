@@ -38,10 +38,12 @@ class PreorderPages {
 
     private final Preorders preorders;
     private final UiPages pages;
+    private final UiSession sessions;
 
-    PreorderPages(Preorders preorders, UiPages pages) {
+    PreorderPages(Preorders preorders, UiPages pages, UiSession sessions) {
         this.preorders = preorders;
         this.pages = pages;
+        this.sessions = sessions;
     }
 
     @Get("/")
@@ -95,7 +97,7 @@ class PreorderPages {
 
     @Post(uri = "/preorders", consumes = MediaType.APPLICATION_FORM_URLENCODED)
     HttpResponse<?> create(HttpRequest<?> request, @Body Map<String, String> form) throws SQLException {
-        pages.checkCsrf(request, form.get("_csrf"));
+        sessions.checkCsrf(request, form.get("_csrf"));
         var result = preorders.create(form);
         if (result.preorder() == null) {
             return renderForm(request, null, form, result.errors());
@@ -106,7 +108,7 @@ class PreorderPages {
     @Post(uri = "/preorders/{id}", consumes = MediaType.APPLICATION_FORM_URLENCODED)
     HttpResponse<?> update(HttpRequest<?> request, @PathVariable long id, @Body Map<String, String> form)
             throws SQLException {
-        pages.checkCsrf(request, form.get("_csrf"));
+        sessions.checkCsrf(request, form.get("_csrf"));
         var result = preorders.update(id, form.get("version"), form);
         if (result.preorder() == null) {
             if (result.errors().getFirst().code() == Preorders.ErrorCode.NOT_FOUND) {
@@ -120,7 +122,7 @@ class PreorderPages {
     @Post(uri = "/preorders/{id}/status", consumes = MediaType.APPLICATION_FORM_URLENCODED)
     HttpResponse<?> quickStatus(HttpRequest<?> request, @PathVariable long id, @Body Map<String, String> form)
             throws SQLException {
-        pages.checkCsrf(request, form.get("_csrf"));
+        sessions.checkCsrf(request, form.get("_csrf"));
         var expected = status(form.get("expected"));
         var target = status(form.get("target"));
         if (expected == null || target == null) {
@@ -141,7 +143,7 @@ class PreorderPages {
     @Post(uri = "/preorders/{id}/delete", consumes = MediaType.APPLICATION_FORM_URLENCODED)
     HttpResponse<?> delete(HttpRequest<?> request, @PathVariable long id, @Body Map<String, String> form)
             throws SQLException {
-        pages.checkCsrf(request, form.get("_csrf"));
+        sessions.checkCsrf(request, form.get("_csrf"));
         if (preorders.delete(id).preorder() == null) {
             throw notFound();
         }

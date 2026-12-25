@@ -12,6 +12,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.CookieManager;
 import java.net.CookiePolicy;
@@ -64,6 +65,13 @@ class HtmlPagesTest implements TestPropertyProvider {
             assertEquals("shipped", english.selectFirst("#status-filter option[selected]").val());
             assertTrue(english.select("#preorder-" + id).text().contains("Shipped"));
             assertEquals("24.99 USD", page(get(client, "/preorders/" + id), 200).select("#preorder-price").text());
+
+            var bootstrap = get(client, "/client-config");
+            assertEquals(200, bootstrap.statusCode(), bootstrap::body);
+            var config = new ObjectMapper().readTree(bootstrap.body());
+            assertEquals("en", config.path("language").asString());
+            assertEquals(english.selectFirst("meta[name=csrf-token]").attr("content"),
+                    config.path("csrfToken").asString());
 
             var unsafeRedirect = submit(client, english.selectFirst("#locale-form"),
                     Map.of("return_to", "///preorders", "locale", "en"));

@@ -47,6 +47,18 @@ Set these environment variables to override the Micronaut defaults:
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev`.
 
+## GraphQL clients
+
+1. Send `GET /client-config` on the same origin. Keep the `PRESSWERK_SESSION` cookie set by the server.
+   The JSON response contains `graphqlPath` (default `/graphql`), `csrfToken`, `language` (`en` or `de`),
+   and `currency` (the configured display label). The response is session-specific and sent with `Cache-Control: no-store`.
+2. Send queries and mutations as `POST` requests to `graphqlPath` with `Content-Type: application/json`,
+   `X-CSRF-Token: <csrfToken>`, and the same session cookie. Use a JSON body with `query` and optional `variables`.
+   Browsers send the cookie with same-origin `fetch`; other clients should use a cookie jar.
+
+If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`. A missing or mismatched
+session token returns `403`. Fetch `/client-config` again to initialize a new session if it has expired.
+
 ## Run with Docker
 
 ### Docker Compose
