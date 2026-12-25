@@ -35,7 +35,7 @@ const {data, loading, error, retry} = useRead(`
         <div v-if="!data.dashboard.months.length" id="spa-upcoming-empty"
              class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70">
           <p>{{ t("noOpen") }}</p>
-          <a href="/preorders/new" class="btn btn-primary btn-sm mt-3">{{ t("addPreorder") }}</a>
+          <RouterLink :to="{name: 'preorder-new'}" class="btn btn-primary btn-sm mt-3">{{ t("addPreorder") }}</RouterLink>
         </div>
         <div v-for="group in data.dashboard.months" :id="`spa-month-${group.month}`" :key="group.month">
           <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">

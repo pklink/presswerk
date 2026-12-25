@@ -196,12 +196,14 @@ class PreorderGraphQLTest {
     @Test
     void quickStatusChangesRejectStaleTabsAndInvalidTransitions() {
         String id = create("{album: \"In transit\", price: \"15.99\"}").asString();
-        assertEquals("PREORDERED", query("{ preorder(id: \"" + id + "\") { status } }")
-                .at("/preorder/status").asString());
+        var initial = query("{ preorder(id: \"" + id + "\") { status quickTargets } }").path("preorder");
+        assertEquals("PREORDERED", initial.path("status").asString());
+        assertEquals(json.readTree("[\"SHIPPED\",\"RECEIVED\"]"), initial.path("quickTargets"));
 
         var shipped = quickUpdate(id, "PREORDERED", "SHIPPED");
         assertTrue(shipped.path("errors").isEmpty());
         assertEquals("SHIPPED", shipped.at("/preorder/status").asString());
+        assertEquals(json.readTree("[\"RECEIVED\"]"), shipped.at("/preorder/quickTargets"));
 
         var stale = quickUpdate(id, "PREORDERED", "RECEIVED");
         assertTrue(stale.path("preorder").isNull());
@@ -218,6 +220,7 @@ class PreorderGraphQLTest {
         var received = quickUpdate(id, "SHIPPED", "RECEIVED");
         assertTrue(received.path("errors").isEmpty());
         assertEquals("RECEIVED", received.at("/preorder/status").asString());
+        assertEquals(json.readTree("[]"), received.at("/preorder/quickTargets"));
         assertEquals("15.99", received.at("/preorder/price").asString());
         assertEquals("INVALID_TRANSITION", quickUpdate(id, "RECEIVED", "SHIPPED").at("/errors/0/code").asString());
 
@@ -229,7 +232,7 @@ class PreorderGraphQLTest {
         return query("""
                 mutation {
                   quickUpdateStatus(id: "%s", expectedStatus: %s, targetStatus: %s) {
-                    preorder { status price }
+                    preorder { status price quickTargets }
                     errors { field code }
                   }
                 }

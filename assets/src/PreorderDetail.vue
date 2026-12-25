@@ -5,13 +5,15 @@ import {formatDate, formatPrice, webUrl} from "./format.js";
 import ReadState from "./ReadState.vue";
 import StatusBadge from "./StatusBadge.vue";
 import {useRead} from "./useRead.js";
+import {useWrite} from "./useWrite.js";
+import WriteErrors from "./WriteErrors.vue";
 
 const route = useRoute();
-const {config, t} = inject("client");
+const {config, notice, t} = inject("client");
+const {pending, errors, write} = useWrite();
+const detailFields = "id artist album status quickTargets shop orderedAt releaseDate price coverUrl articleUrl orderUrl notes";
 const {data, loading, error, retry} = useRead(`
-    query PreorderDetail($id: ID!) {
-        preorder(id: $id) { id artist album status shop orderedAt releaseDate price coverUrl articleUrl orderUrl notes }
-    }
+    query PreorderDetail($id: ID!) { preorder(id: $id) { ${detailFields} } }
 `, () => ({id: route.params.id}));
 const record = computed(() => data.value?.preorder);
 const cover = computed(() => webUrl(record.value?.coverUrl));
@@ -19,7 +21,32 @@ const links = computed(() => ["articleUrl", "orderUrl"].map(field => {
     const label = record.value?.[field];
     return {field, label, href: webUrl(label)};
 }));
-const legacyPath = computed(() => `/preorders/${route.params.id}`);
+const needsRefresh = computed(() => errors.value.some(({code}) =>
+    code === "CONFLICT" || code === "INVALID_TRANSITION" || code === "NOT_FOUND"));
+
+function refresh() {
+    notice.value = null;
+    errors.value = [];
+    retry();
+}
+
+async function updateStatus(targetStatus) {
+    if (!record.value || needsRefresh.value) {
+        return;
+    }
+    notice.value = null;
+    const preorder = await write("quickUpdateStatus", `
+        mutation QuickUpdate($id: ID!, $expectedStatus: Status!, $targetStatus: Status!) {
+            quickUpdateStatus(id: $id, expectedStatus: $expectedStatus, targetStatus: $targetStatus) {
+                preorder { ${detailFields} } errors { field code }
+            }
+        }
+    `, {id: record.value.id, expectedStatus: record.value.status, targetStatus});
+    if (preorder) {
+        data.value = {preorder};
+        notice.value = "statusUpdated";
+    }
+}
 </script>
 
 <template>
@@ -66,13 +93,21 @@ const legacyPath = computed(() => `/preorders/${route.params.id}`);
             <h2 class="text-sm text-base-content/70">{{ t("notes") }}</h2>
             <p class="wrap-anywhere whitespace-pre-line">{{ record.notes }}</p>
           </div>
+          <WriteErrors id="spa-status-errors" :errors="errors" />
+          <button v-if="needsRefresh" type="button" class="btn btn-sm" @click="refresh">{{ t("refresh") }}</button>
+          <div v-if="record.quickTargets.length" id="spa-status-actions" class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <button v-for="target in record.quickTargets" :key="target" type="button"
+                    class="btn btn-outline btn-sm" :disabled="pending || needsRefresh" @click="updateStatus(target)">
+              {{ t(`mark.${target}`) }}
+            </button>
+          </div>
           <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <a :href="`${legacyPath}/edit`" class="btn btn-outline btn-sm">
+            <RouterLink :to="{name: 'preorder-edit', params: {id: record.id}}" class="btn btn-outline btn-sm">
               <span class="hero-pencil-square-micro" aria-hidden="true"></span>{{ t("edit") }}
-            </a>
-            <a :href="`${legacyPath}/delete`" class="btn btn-outline btn-error btn-sm">
+            </RouterLink>
+            <RouterLink :to="{name: 'preorder-delete', params: {id: record.id}}" class="btn btn-outline btn-error btn-sm">
               <span class="hero-trash-micro" aria-hidden="true"></span>{{ t("delete") }}
-            </a>
+            </RouterLink>
           </div>
         </div>
       </div>

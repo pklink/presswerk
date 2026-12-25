@@ -9,6 +9,7 @@ const route = useRoute();
 const router = useRouter();
 const main = ref(null);
 const config = shallowRef(null);
+const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
 const selectedLanguage = ref("en");
@@ -30,11 +31,12 @@ async function load() {
     }
 }
 
-provide("client", {config, load, t});
+provide("client", {config, load, notice, t});
 watch(() => [route.meta.title, config.value], ([title]) => {
     document.title = title ? `${t(title)} · Presswerk` : "Presswerk";
 }, {immediate: true});
 watch(() => route.path, async () => {
+    notice.value = null;
     if (config.value) {
         await nextTick();
         main.value?.focus();
@@ -56,7 +58,8 @@ onMounted(load);
             <span class="hero-chart-bar-micro" aria-hidden="true"></span>
             {{ t("dashboard") }}
           </RouterLink>
-          <RouterLink to="/preorders" class="btn btn-ghost btn-sm" :class="{'btn-active': route.name === 'preorder'}">
+          <RouterLink to="/preorders" class="btn btn-ghost btn-sm"
+                      :class="{'btn-active': route.path.startsWith('/preorders/')}">
             <span class="hero-musical-note-micro" aria-hidden="true"></span>
             {{ t("preorders") }}
           </RouterLink>
@@ -65,7 +68,10 @@ onMounted(load);
     </header>
     <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
       <ReadState :loading="loading" :failed="failed" @retry="load">
-        <RouterView />
+        <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
+        <RouterView v-slot="{Component}">
+          <component :is="Component" :key="route.path" />
+        </RouterView>
       </ReadState>
     </main>
     <footer class="border-t border-base-300">

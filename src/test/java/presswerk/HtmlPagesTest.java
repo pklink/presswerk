@@ -50,7 +50,8 @@ class HtmlPagesTest implements TestPropertyProvider {
             var trailingSlash = get(client, "/app/");
             assertEquals(200, trailingSlash.statusCode());
             assertEquals(entry.body(), trailingSlash.body());
-            for (String path : new String[]{"/app/preorders", "/app/preorders/42", "/app/preorders/-1"}) {
+            for (String path : new String[]{"/app/preorders", "/app/preorders/42", "/app/preorders/-1",
+                    "/app/preorders/new", "/app/preorders/42/edit", "/app/preorders/42/delete"}) {
                 var deepLink = get(client, path);
                 assertEquals(200, deepLink.statusCode(), path);
                 assertEquals(entry.body(), deepLink.body());
@@ -66,8 +67,8 @@ class HtmlPagesTest implements TestPropertyProvider {
             assertTrue(css.body().contains(".vinyl"));
 
             assertEquals(404, get(client, "/app/unknown").statusCode());
-            assertEquals(404, get(client, "/app/preorders/new").statusCode());
-            assertEquals(404, get(client, "/app/preorders/42/edit").statusCode());
+            assertEquals(404, get(client, "/app/preorders/new/edit").statusCode());
+            assertEquals(404, get(client, "/app/preorders/42/status").statusCode());
             assertEquals(404, get(client, "/app/assets/missing.js").statusCode());
             assertEquals(405, get(client, "/graphql").statusCode());
             assertEquals(1, page(get(client, "/"), 200).select("#dashboard").size());

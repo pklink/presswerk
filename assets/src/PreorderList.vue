@@ -3,10 +3,10 @@ import {computed, inject, onScopeDispose, ref, watch} from "vue";
 import {useRoute, useRouter} from "vue-router";
 import {formatDate} from "./format.js";
 import ReadState from "./ReadState.vue";
+import {statuses} from "./statuses.js";
 import StatusBadge from "./StatusBadge.vue";
 import {useRead} from "./useRead.js";
 
-const statuses = ["PREORDERED", "SHIPPED", "RECEIVED", "CANCELLED"];
 const route = useRoute();
 const router = useRouter();
 const {config, t} = inject("client");
@@ -61,9 +61,9 @@ const {data, loading, error, retry} = useRead(`
   <section id="spa-preorder-list" class="space-y-4">
     <div class="flex items-center justify-between gap-3">
       <h1 class="text-2xl font-bold">{{ t("preorders") }}</h1>
-      <a href="/preorders/new" class="btn btn-primary btn-sm">
+      <RouterLink :to="{name: 'preorder-new'}" class="btn btn-primary btn-sm">
         <span class="hero-plus-micro" aria-hidden="true"></span>{{ t("new") }}
-      </a>
+      </RouterLink>
     </div>
     <form id="spa-filter-form" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
           @submit.prevent="applyFilters()">

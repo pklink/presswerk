@@ -55,11 +55,12 @@ class UiPages {
         String returnTo = form.getOrDefault("return_to", "/");
         try {
             URI uri = URI.create(returnTo);
+            String preorderPath = "preorders(?:/new|/-?\\d+(?:/edit|/delete)?)?";
             if (returnTo.startsWith("/") && !returnTo.startsWith("//")
                     && uri.getScheme() == null && uri.getRawAuthority() == null && uri.getRawFragment() == null
                     && uri.getRawPath() != null
-                    && (uri.getRawPath().matches("/(?:preorders(?:/new|/-?\\d+(?:/edit|/delete)?)?)?")
-                    || uri.getRawPath().matches("/app(?:/preorders(?:/-?\\d+)?)?/?"))) {
+                    && (uri.getRawPath().matches("/(?:" + preorderPath + ")?")
+                    || uri.getRawPath().matches("/app(?:/" + preorderPath + ")?/?"))) {
                 return uri;
             }
         } catch (IllegalArgumentException ignored) {

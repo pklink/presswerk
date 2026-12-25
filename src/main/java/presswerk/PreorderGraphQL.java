@@ -51,6 +51,7 @@ class PreorderGraphQL {
                                 env -> preorders.quickUpdateStatus(id(env.getArgument("id")),
                                         env.getArgument("expectedStatus"), env.getArgument("targetStatus")), executor)))
                 .type("Preorder", type -> type
+                        .dataFetcher("quickTargets", env -> env.<Preorder>getSource().status().quickTargets())
                         .dataFetcher("orderedAt", env -> Objects.toString(env.<Preorder>getSource().orderedAt(), null))
                         .dataFetcher("releaseDate", env -> Objects.toString(env.<Preorder>getSource().releaseDate(), null))
                         .dataFetcher("insertedAt", env -> env.<Preorder>getSource().insertedAt().toString())
