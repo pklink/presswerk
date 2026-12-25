@@ -8,6 +8,8 @@ build/
 .env
 config/presswerk.json
 assets/node_modules/
+assets/browser/
+assets/playwright.config.js
 priv/static/assets/
 priv/static/cache_manifest.json
 **/*.db

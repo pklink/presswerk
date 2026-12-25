@@ -30,6 +30,10 @@ class UiSession {
         return session.get("language", String.class).orElse(settings.language);
     }
 
+    void setLanguage(Session session, String language) {
+        session.put("language", UiSettings.supports(language) ? language : settings.language);
+    }
+
     String csrfToken(Session session) {
         // Concurrent requests using the same session must receive the same token.
         synchronized (session) {

@@ -1,0 +1,97 @@
+import {expect, test} from "@playwright/test";
+
+async function createPreorder(page, album) {
+    await page.goto("/preorders/new");
+    await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
+    await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
+    await page.getByLabel("Album").fill(album);
+    await page.getByLabel("Shop").fill("Record shop");
+    await page.getByLabel("Price (USD)", {exact: true}).fill("24.99");
+    await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await expect(page.getByRole("heading", {name: album})).toBeVisible();
+    await expect(page.locator("#spa-page-notice")).toHaveText("Preorder saved.");
+    return new URL(page.url()).pathname;
+}
+
+test("reads and writes preorders on the public URLs", async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto("/");
+    await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
+    await expect(page.locator("#spa-stat-open")).toBeVisible();
+    const album = "Smoke test album";
+    const detail = await createPreorder(page, album);
+    await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 USD");
+    const filtered = "/preorders?q=Smoke%20test%20album&status=preordered&sort=artist";
+    await page.goto(filtered);
+    await expect(page.getByRole("searchbox")).toHaveValue(album);
+    await expect(page.locator("#spa-status-filter")).toHaveValue("preordered");
+    await expect(page.locator("#spa-sort")).toHaveValue("artist");
+    await page.getByRole("link", {name: album}).click();
+    await expect(page).toHaveURL(detail);
+    await page.goBack();
+    await expect(page).toHaveURL(filtered);
+    await expect(page.getByRole("link", {name: album})).toBeVisible();
+    await page.getByLabel("Language").selectOption("de");
+    await page.locator("#spa-locale-form").getByRole("button", {name: "Save"}).click();
+    await expect(page).toHaveURL(filtered);
+    await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
+    await page.getByLabel("Sprache").selectOption("en");
+    await page.locator("#spa-locale-form").getByRole("button", {name: "Speichern"}).click();
+    await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
+
+    await page.goto(`${detail}/edit`);
+    await page.reload();
+    await expect(page.getByLabel("Album")).toHaveValue(album);
+    await page.getByLabel("Album").fill("Edited smoke test album");
+    await page.getByLabel("Shop").clear();
+    await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await expect(page).toHaveURL(detail);
+    await expect(page.getByRole("heading", {name: "Edited smoke test album"})).toBeVisible();
+    await expect(page.getByText("Record shop")).toHaveCount(0);
+    await page.getByRole("button", {name: "Mark as shipped"}).click();
+    await expect(page.locator("#spa-preorder-status")).toHaveText("Shipped");
+
+    await page.getByRole("link", {name: "Delete", exact: true}).click();
+    await expect(page.getByRole("heading", {name: "Really delete this preorder?"})).toBeVisible();
+    await page.getByRole("link", {name: "Cancel"}).click();
+    await expect(page.getByRole("heading", {name: "Edited smoke test album"})).toBeVisible();
+    await page.getByRole("link", {name: "Delete", exact: true}).click();
+    await page.getByRole("button", {name: "Delete", exact: true}).click();
+    await expect(page).toHaveURL("/preorders");
+    await expect(page.locator("#spa-page-notice")).toHaveText("Preorder deleted.");
+    await page.goto(detail);
+    await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
+});
+
+test("rejects duplicate records and stale writes without losing the draft", async ({page, context}) => {
+    const album = "Conflicting smoke test album";
+    const detail = await createPreorder(page, album);
+    await page.goto("/preorders/new");
+    await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
+    await page.getByLabel("Album").fill(album);
+    await page.getByLabel("Notes").fill("Duplicate draft");
+    await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await expect(page.locator("#spa-editor-artist-errors")).toHaveText("This record has already been added.");
+    await expect(page.getByLabel("Notes")).toHaveValue("Duplicate draft");
+
+    const other = await context.newPage();
+    await other.goto(`${detail}/edit`);
+    await page.goto(`${detail}/edit`);
+    await other.getByLabel("Notes").fill("Keep this draft");
+    await page.getByLabel("Notes").fill("Saved in the first tab");
+    await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await expect(page.getByText("Saved in the first tab")).toBeVisible();
+    await other.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await expect(other.locator("#spa-edit-conflict")).toContainText("This edit is out of date.");
+    await expect(other.getByLabel("Notes")).toHaveValue("Keep this draft");
+
+    await other.goto(detail);
+    await expect(other.getByRole("button", {name: "Mark as received"})).toBeVisible();
+    await page.getByRole("button", {name: "Mark as shipped"}).click();
+    await expect(page.locator("#spa-preorder-status")).toHaveText("Shipped");
+    await other.getByRole("button", {name: "Mark as received"}).click();
+    await expect(other.locator("#spa-status-errors")).toContainText("Please reload and try again.");
+    await other.getByRole("button", {name: "Refresh preorder"}).click();
+    await expect(other.locator("#spa-preorder-status")).toHaveText("Shipped");
+    await expect(other.getByText("Saved in the first tab")).toBeVisible();
+});

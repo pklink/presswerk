@@ -3,15 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:css": "tailwindcss --input css/app.css --minify",
-    "build:spa": "vite build"
+    "build:spa": "vite build",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "vue": "3.5.48",
     "vue-router": "4.6.5"
   },
   "devDependencies": {
-    "@tailwindcss/cli": "4.3.3",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.3",
     "@vitejs/plugin-vue": "6.1.2",
     "daisyui": "5.8.3",

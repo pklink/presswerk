@@ -75,19 +75,8 @@ class MigrationTest {
     }
 
     @Test
-    void initializesFreshDatabaseAndServesPackagedAssets() throws Exception {
+    void initializesFreshDatabase() throws Exception {
         try (var server = start(temp.resolve("new.db")); var client = browser()) {
-            URI base = server.getURI();
-            var page = send(client, HttpRequest.newBuilder(base.resolve("/")).GET().build());
-            assertEquals(200, page.statusCode());
-            assertTrue(page.body().contains("btn btn-ghost"));
-            assertTrue(page.body().contains("hero-chart-bar-micro"));
-            var css = send(client, HttpRequest.newBuilder(base.resolve("/assets/app.css")).GET().build());
-            assertEquals(200, css.statusCode());
-            assertTrue(css.body().contains(".btn{"));
-            assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
-            assertEquals(200, send(client, HttpRequest.newBuilder(base.resolve("/assets/app.js")).GET().build())
-                    .statusCode());
             assertEquals("1", insert(client, server, "New installation").path("id").asString());
         }
     }
@@ -170,7 +159,7 @@ class MigrationTest {
             var existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
             assertEquals(existingId, existing.path("preorder").path("id").asString());
             update(client, server, existingId);
-            newId = insert(client, server, "Phase 1 compatibility check " + temp.getFileName()).path("id").asString();
+            newId = insert(client, server, "Phoenix compatibility check " + temp.getFileName()).path("id").asString();
         }
         try (var server = start(copy); var client = browser()) {
             assertPersisted(client, server, existingId, newId);

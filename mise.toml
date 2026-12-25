@@ -23,6 +23,10 @@ run = "./gradlew test"
 description = "Run precommit checks"
 run = "./gradlew check"
 
+[tasks.browser]
+description = "Run browser smoke tests against the distribution"
+run = "./gradlew installDist && npm --prefix assets run test:browser"
+
 [tasks.release]
 description = "Commit and tag a release, then start the next -dev version locally"
 usage = '''

@@ -1,12 +1,11 @@
 <script setup>
 import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
-import {useRoute, useRouter} from "vue-router";
+import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
 import ReadState from "./ReadState.vue";
 
 const route = useRoute();
-const router = useRouter();
 const main = ref(null);
 const config = shallowRef(null);
 const notice = ref(null);
@@ -14,8 +13,7 @@ const loading = ref(true);
 const failed = ref(false);
 const selectedLanguage = ref("en");
 const t = key => messages[config.value?.language ?? "en"][key] ?? key;
-const returnTo = computed(() => router.options.history.createHref(route.fullPath.split("#", 1)[0]));
-const legacyPath = computed(() => route.fullPath);
+const returnTo = computed(() => route.fullPath.split("#", 1)[0]);
 
 async function load() {
     loading.value = true;
@@ -77,7 +75,6 @@ onMounted(load);
     <footer class="border-t border-base-300">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <a href="https://github.com/pklink/presswerk" class="link text-sm">{{ t("github") }}</a>
-        <a :href="legacyPath" class="link text-sm">{{ t("legacyUi") }}</a>
         <form v-if="config" id="spa-locale-form" action="/locale" method="post" class="flex flex-wrap items-center gap-2">
           <input type="hidden" name="_csrf" :value="config.csrfToken">
           <input type="hidden" name="return_to" :value="returnTo">

@@ -37,7 +37,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run checks
-        run: ./gradlew check
+        run: ./gradlew check installDist
+
+      - name: Install Chromium
+        run: npm --prefix assets exec -- playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        run: npm --prefix assets run test:browser
 
   build-image:
     needs: check

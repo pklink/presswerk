@@ -14,7 +14,7 @@
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Built with Java 25, Micronaut, Thymeleaf, GraphQL, and SQLite. The main workflows also work with JavaScript disabled.
+The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. Micronaut serves the built UI and API from the same application.
 
 ## Screenshots
 
@@ -36,7 +36,7 @@ mise run dev
 
 Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-The Vue preview at <http://127.0.0.1:4000/app> includes the dashboard, filtered list, and preorder details, and supports creating, editing, and deleting preorders. It shares the session language with the classic view. Gradle builds the preview when you run `mise run dev` or package the application.
+Gradle builds the frontend with Vite when you run `mise run dev` or `mise exec -- ./gradlew installDist`. The installed application in `build/install/presswerk/` includes the hashed CSS and JavaScript bundles and needs only Java at runtime.
 
 ## Configuration
 
@@ -85,7 +85,7 @@ services:
 
 The workflow publishes images to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk` for `linux/amd64` and `linux/arm64`. Builds from `main` use `dev`; version tags publish both `vX.Y.Z` and `latest`.
 
-To run Java from this checkout, [build the image with Docker Compose](#docker-compose). Until the first Java release, `latest` still runs Phoenix. For [v0.5.1](https://github.com/pklink/presswerk/blob/v0.5.1/README.md) and earlier, use the startup instructions for that release. Once a Java release is published, replace `vX.Y.Z` below with its tag:
+To run this checkout, [build the image with Docker Compose](#docker-compose). For the older Phoenix releases, use their version-specific instructions. To run a published Java release, replace `vX.Y.Z` below with its tag:
 
 ```sh
 docker run -d --name presswerk \
@@ -103,6 +103,15 @@ To run tests and checks:
 ```sh
 mise run check
 ```
+
+For the browser smoke suite, install Playwright's Chromium once, then run:
+
+```sh
+mise exec -- npm --prefix assets exec -- playwright install chromium
+mise run browser
+```
+
+The suite starts the packaged app on `127.0.0.1:4180` with a temporary SQLite database. CI runs both checks before building the image.
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
