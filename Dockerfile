@@ -1,13 +1,13 @@
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS frontend
 WORKDIR /workspace
-COPY assets/package*.json assets/
-RUN npm --prefix assets ci --no-audit --no-fund
-COPY assets/css assets/css
-COPY assets/vendor assets/vendor
-COPY assets/index.html assets/vite.config.js assets/
-COPY assets/src assets/src
+COPY frontend/package*.json frontend/
+RUN npm --prefix frontend ci --no-audit --no-fund
+COPY frontend/css frontend/css
+COPY frontend/vendor frontend/vendor
+COPY frontend/index.html frontend/vite.config.js frontend/
+COPY frontend/src frontend/src
 COPY src/main/resources/messages*.properties src/main/resources/
-RUN npm --prefix assets run build:spa
+RUN npm --prefix frontend run build:spa
 
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS backend
 WORKDIR /workspace
@@ -20,7 +20,7 @@ FROM eclipse-temurin:25-jre-noble
 RUN install -d -o 65534 -g 65534 /data
 WORKDIR /app
 COPY --from=backend /workspace/build/install/presswerk ./
-COPY --from=frontend /workspace/assets/dist ./spa
+COPY --from=frontend /workspace/frontend/dist ./spa
 
 ENV MICRONAUT_SERVER_HOST=0.0.0.0 \
     DATABASE_PATH=/data/presswerk.db \

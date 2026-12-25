@@ -40,7 +40,7 @@ Vue and CSS changes update as you save; Vite forwards API requests to Micronaut.
 
 The backend creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` on the backend task to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-To try the built UI without Vite's development server, run `mise exec -- npm --prefix assets run build:spa` and open <http://127.0.0.1:4000>. npm writes the SPA to `assets/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
+To try the built UI without Vite's development server, run `mise exec -- npm --prefix frontend run build:spa` and open <http://127.0.0.1:4000>. npm writes the SPA to `frontend/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
 
 ## Configuration
 
@@ -50,7 +50,7 @@ Set these environment variables to override the Micronaut defaults:
 |:---------------------|:--------|:------------|
 | `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
-| `PRESSWERK_SPA_DIRECTORY` | `assets/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
+| `PRESSWERK_SPA_DIRECTORY` | `frontend/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 
@@ -112,7 +112,7 @@ mise run check
 After `mise run setup`, install Playwright's Chromium once and run the browser smoke suite:
 
 ```sh
-mise exec -- npm --prefix assets exec -- playwright install chromium
+mise exec -- npm --prefix frontend exec -- playwright install chromium
 mise run browser
 ```
 

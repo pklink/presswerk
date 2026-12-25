@@ -13,8 +13,8 @@
 
 # npm
 npm-debug.log
-/assets/node_modules/
-/assets/dist/
+/frontend/node_modules/
+/frontend/dist/
 
 # Database files
 *.db
