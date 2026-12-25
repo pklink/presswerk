@@ -58,7 +58,8 @@ class UiPages {
             if (returnTo.startsWith("/") && !returnTo.startsWith("//")
                     && uri.getScheme() == null && uri.getRawAuthority() == null && uri.getRawFragment() == null
                     && uri.getRawPath() != null
-                    && uri.getRawPath().matches("/(?:preorders(?:/new|/-?\\d+(?:/edit|/delete)?)?)?")) {
+                    && (uri.getRawPath().matches("/(?:preorders(?:/new|/-?\\d+(?:/edit|/delete)?)?)?")
+                    || uri.getRawPath().matches("/app(?:/preorders(?:/-?\\d+)?)?/?"))) {
                 return uri;
             }
         } catch (IllegalArgumentException ignored) {

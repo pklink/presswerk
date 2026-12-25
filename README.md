@@ -36,7 +36,7 @@ mise run dev
 
 Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-The Vue preview at <http://127.0.0.1:4000/app> reads the same preorders as the main UI. Gradle builds the preview when you run `mise run dev` or package the application.
+The Vue preview at <http://127.0.0.1:4000/app> includes the dashboard, filtered list, and preorder details. It shares the session language with the main UI. Use the classic view for changes to your preorders. Gradle builds the preview when you run `mise run dev` or package the application.
 
 ## Configuration
 

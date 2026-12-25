@@ -62,7 +62,7 @@ tasks.register('tailwind', Exec) {
 tasks.register('viteBuild', Exec) {
     dependsOn tasks.named('npmCi')
     inputs.files(cssSources, 'assets/index.html', 'assets/vite.config.js', 'assets/package.json',
-        'assets/package-lock.json')
+        'assets/package-lock.json', 'src/main/resources/messages.properties', 'src/main/resources/messages_de.properties')
     outputs.dir(spa)
     workingDir 'assets'
     commandLine 'npm', 'run', 'build:spa'

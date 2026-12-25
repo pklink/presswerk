@@ -9,7 +9,7 @@ import io.micronaut.http.server.types.files.StreamedFile;
 
 @Controller("/app")
 class SpaPages {
-    @Get(uris = {"/", "/preorders"}, produces = MediaType.TEXT_HTML)
+    @Get(uris = {"/", "/preorders", "/preorders/{id:-?[0-9]+}"}, produces = MediaType.TEXT_HTML)
     HttpResponse<StreamedFile> index() {
         var index = getClass().getResourceAsStream("/spa/index.html");
         if (index == null) {

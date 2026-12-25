@@ -50,9 +50,11 @@ class HtmlPagesTest implements TestPropertyProvider {
             var trailingSlash = get(client, "/app/");
             assertEquals(200, trailingSlash.statusCode());
             assertEquals(entry.body(), trailingSlash.body());
-            var deepLink = get(client, "/app/preorders");
-            assertEquals(200, deepLink.statusCode());
-            assertEquals(entry.body(), deepLink.body());
+            for (String path : new String[]{"/app/preorders", "/app/preorders/42", "/app/preorders/-1"}) {
+                var deepLink = get(client, path);
+                assertEquals(200, deepLink.statusCode(), path);
+                assertEquals(entry.body(), deepLink.body());
+            }
             assertTrue(preview.selectFirst("#app").children().isEmpty());
 
             var js = get(client, preview.selectFirst("script[type=module]").attr("src"));
@@ -60,13 +62,31 @@ class HtmlPagesTest implements TestPropertyProvider {
             assertTrue(js.headers().firstValue("Content-Type").orElseThrow().contains("javascript"));
             var css = get(client, preview.selectFirst("link[rel=stylesheet]").attr("href"));
             assertEquals(200, css.statusCode());
-            assertTrue(css.body().contains(".max-w-3xl"));
+            assertTrue(css.body().contains(".min-h-dvh"));
             assertTrue(css.body().contains(".vinyl"));
 
             assertEquals(404, get(client, "/app/unknown").statusCode());
+            assertEquals(404, get(client, "/app/preorders/new").statusCode());
+            assertEquals(404, get(client, "/app/preorders/42/edit").statusCode());
             assertEquals(404, get(client, "/app/assets/missing.js").statusCode());
             assertEquals(405, get(client, "/graphql").statusCode());
             assertEquals(1, page(get(client, "/"), 200).select("#dashboard").size());
+        }
+    }
+
+    @Test
+    void switchesLanguageAndReturnsToTheSpaWithFilters() throws Exception {
+        try (var client = browser()) {
+            var json = new ObjectMapper();
+            var response = get(client, "/client-config");
+            assertEquals(200, response.statusCode());
+            String token = json.readTree(response.body()).path("csrfToken").asString();
+            String path = "/app/preorders?q=Artist%20Name&status=shipped&sort=artist";
+            var change = submit(client, "/locale", Map.of("_csrf", token, "return_to", path, "locale", "en"));
+            assertEquals(303, change.statusCode());
+            assertEquals(path, change.headers().firstValue("location").orElseThrow());
+            assertEquals("en", json.readTree(get(client, "/client-config").body()).path("language").asString());
+            assertEquals("en", page(get(client, "/"), 200).selectFirst("html").attr("lang"));
         }
     }
 
@@ -225,11 +245,15 @@ class HtmlPagesTest implements TestPropertyProvider {
         var fields = form.select("input[type=hidden]").stream()
                 .collect(Collectors.toMap(input -> input.attr("name"), Element::val));
         fields.putAll(values);
+        return submit(client, form.attr("action"), fields);
+    }
+
+    private HttpResponse<String> submit(HttpClient client, String path, Map<String, String> fields) throws Exception {
         String encoded = fields.entrySet().stream()
                 .map(entry -> URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8) + "="
                         + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
-        var request = HttpRequest.newBuilder(server.getURI().resolve(form.attr("action")))
+        var request = HttpRequest.newBuilder(server.getURI().resolve(path))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(encoded)).build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
