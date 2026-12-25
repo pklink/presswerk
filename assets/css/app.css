@@ -4,8 +4,9 @@
 @import "tailwindcss" source(none);
 @source "../../src/main/resources/views";
 @source "../../src/main/resources/public/assets";
+@source "../src";
 
-@plugin "../vendor/heroicons";
+@plugin "../vendor/heroicons.cjs";
 
 /* daisyUI Tailwind Plugin. */
 @plugin "../vendor/daisyui.cjs" {

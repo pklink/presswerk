@@ -13,6 +13,8 @@ RUN ./gradlew --no-daemon npmCi
 
 COPY assets/css assets/css
 COPY assets/vendor assets/vendor
+COPY assets/index.html assets/vite.config.js assets/
+COPY assets/src assets/src
 COPY src/main src/main
 RUN ./gradlew --no-daemon installDist
 

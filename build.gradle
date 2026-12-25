@@ -41,6 +41,9 @@ dependencies {
 }
 
 def css = layout.buildDirectory.file('generated/tailwind/public/assets/app.css')
+def spa = layout.buildDirectory.dir('generated/vite')
+def cssSources = files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('assets/src'),
+    fileTree('src/main/resources/views'), fileTree('src/main/resources/public/assets'))
 tasks.register('npmCi', Exec) {
     workingDir 'assets'
     commandLine 'npm', 'ci', '--no-audit', '--no-fund'
@@ -50,16 +53,25 @@ tasks.register('npmCi', Exec) {
 
 tasks.register('tailwind', Exec) {
     dependsOn tasks.named('npmCi')
-    inputs.files(fileTree('assets/css'), fileTree('assets/vendor'), fileTree('src/main/resources/views'),
-        fileTree('src/main/resources/public/assets'), 'assets/package.json', 'assets/package-lock.json')
+    inputs.files(cssSources, 'assets/package.json', 'assets/package-lock.json')
     outputs.file(css)
     workingDir 'assets'
     commandLine 'npm', 'run', 'build:css', '--', '--output', css.get().asFile
 }
 
+tasks.register('viteBuild', Exec) {
+    dependsOn tasks.named('npmCi')
+    inputs.files(cssSources, 'assets/index.html', 'assets/vite.config.js', 'assets/package.json',
+        'assets/package-lock.json')
+    outputs.dir(spa)
+    workingDir 'assets'
+    commandLine 'npm', 'run', 'build:spa'
+}
+
 tasks.named('processResources') {
-    dependsOn tasks.named('tailwind')
+    dependsOn tasks.named('tailwind'), tasks.named('viteBuild')
     from layout.buildDirectory.dir('generated/tailwind')
+    from spa
 }
 
 tasks.named('test') {
