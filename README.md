@@ -31,14 +31,14 @@ Install [mise](https://mise.jdx.dev) and Git, then run from the project director
 ```sh
 mise install
 mise run setup
-mise run dev
+mise run dev:backend
 ```
 
 Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds assets, and configures the local Git hooks. The app creates `presswerk-java.db` at first startup. Set `PORT` to use another port or `DATABASE_PATH` to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-Gradle builds the frontend with Vite when you run `mise run dev` or `mise exec -- ./gradlew installDist`. The installed application in `build/install/presswerk/` includes the hashed CSS and JavaScript bundles and needs only Java at runtime.
+Gradle builds the frontend with Vite when you run `mise run dev:backend` or `mise exec -- ./gradlew installDist`. The installed application in `build/install/presswerk/` includes the hashed CSS and JavaScript bundles and needs only Java at runtime.
 
-For frontend development, run `mise run dev:live` and open <http://127.0.0.1:5173>. This starts Micronaut and Vite together. Vue and CSS changes update in the browser as you save; API requests go through Vite to Micronaut. Restart the task after changes to the Java backend. Set `VITE_PORT` if port 5173 is occupied, or use `DATABASE_PATH=presswerk-frontend.db mise run dev:live` to work with a separate database.
+For frontend development, leave `mise run dev:backend` running and start `mise run dev:frontend` in another terminal. Open <http://127.0.0.1:5173>. Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart only the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, `PORT` on both tasks to use a different backend port, or `DATABASE_PATH` on the backend task to use a separate database.
 
 ## Configuration
 
@@ -49,7 +49,7 @@ Set these environment variables to override the Micronaut defaults:
 | `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
 
-For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev`.
+For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 
 ## GraphQL clients
 

@@ -7,16 +7,14 @@ node = "24"
 description = "Set up the local development environment"
 run = "./gradlew classes && git config core.hooksPath .githooks"
 
-[tasks.dev]
-description = "Start Presswerk"
-run = "./gradlew run"
+[tasks."dev:backend"]
+alias = "dev"
+description = "Build and start the Micronaut backend"
+run = ["./gradlew installDist", "./build/install/presswerk/bin/presswerk"]
 
-[tasks."dev:live"]
-description = "Start Presswerk and Vite with frontend hot reload"
-run = [
-  "./gradlew installDist",
-  { parallel = ["./build/install/presswerk/bin/presswerk", "cd assets && npm exec -- vite"] }
-]
+[tasks."dev:frontend"]
+description = "Start Vite with frontend hot reload"
+run = ["./gradlew npmCi", "cd assets && npm exec -- vite"]
 
 [tasks.opencode]
 description = "Start OpenCode"
