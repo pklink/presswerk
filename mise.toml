@@ -11,6 +11,13 @@ run = "./gradlew classes && git config core.hooksPath .githooks"
 description = "Start Presswerk"
 run = "./gradlew run"
 
+[tasks."dev:live"]
+description = "Start Presswerk and Vite with frontend hot reload"
+run = [
+  "./gradlew installDist",
+  { parallel = ["./build/install/presswerk/bin/presswerk", "cd assets && npm exec -- vite"] }
+]
+
 [tasks.opencode]
 description = "Start OpenCode"
 run = "opencode"

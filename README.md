@@ -38,6 +38,8 @@ Open <http://127.0.0.1:4000>. `mise run setup` installs dependencies, builds ass
 
 Gradle builds the frontend with Vite when you run `mise run dev` or `mise exec -- ./gradlew installDist`. The installed application in `build/install/presswerk/` includes the hashed CSS and JavaScript bundles and needs only Java at runtime.
 
+For frontend development, run `mise run dev:live` and open <http://127.0.0.1:5173>. This starts Micronaut and Vite together. Vue and CSS changes update in the browser as you save; API requests go through Vite to Micronaut. Restart the task after changes to the Java backend. Set `VITE_PORT` if port 5173 is occupied, or use `DATABASE_PATH=presswerk-frontend.db mise run dev:live` to work with a separate database.
+
 ## Configuration
 
 Set these environment variables to override the Micronaut defaults:
