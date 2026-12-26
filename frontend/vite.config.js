@@ -19,7 +19,6 @@ export default defineConfig({
         strictPort: true,
         fs: {allow: [".", "../src/main/resources"]},
         proxy: {
-            "/client-config": backend,
             "/graphql": backend
         }
     }

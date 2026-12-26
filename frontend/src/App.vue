@@ -26,7 +26,7 @@ function changeLanguage(event) {
     }
 }
 
-function preferredLanguage(defaultLanguage) {
+function preferredLanguage(languages) {
     try {
         const stored = localStorage.getItem(languageKey);
         if (Object.hasOwn(messages, stored)) {
@@ -35,15 +35,15 @@ function preferredLanguage(defaultLanguage) {
     } catch {
         // Use the installation default if storage is blocked.
     }
-    return defaultLanguage;
+    return languages?.find(language => Object.hasOwn(messages, language)) ?? "en";
 }
 
 async function load() {
     loading.value = true;
     failed.value = false;
     try {
-        const {language, currency} = await loadClientConfig();
-        display.value = {language: preferredLanguage(language), currency};
+        const {preferredLanguages, currency} = await loadClientConfig();
+        display.value = {language: preferredLanguage(preferredLanguages), currency};
         ready.value = true;
     } catch {
         failed.value = true;

@@ -4,6 +4,13 @@ import {expect, test} from "@playwright/test";
 
 const {version} = parseEnv(readFileSync(new URL("../../gradle.properties", import.meta.url), "utf8"));
 
+test.beforeAll(async ({request}) => {
+    await expect.poll(async () => {
+        const response = await request.post("/graphql", {data: {query: "{ clientConfig { currency } }"}});
+        return response.status();
+    }, {timeout: 30_000}).toBe(200);
+});
+
 async function createPreorder(page, album) {
     await page.goto("/preorders/new");
     await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
@@ -20,9 +27,15 @@ async function createPreorder(page, album) {
 test("reads and writes preorders on the public URLs", async ({page, context, baseURL}) => {
     await page.setViewportSize({width: 390, height: 844});
     await context.addCookies([{name: "proxy_auth", value: "test", url: baseURL, httpOnly: true}]);
-    const bootstrap = page.waitForRequest("**/client-config");
+    const bootstrap = page.waitForRequest(request =>
+        new URL(request.url()).pathname === "/graphql" && request.postDataJSON()?.query.includes("query ClientConfig"));
     expect((await page.goto("/")).status()).toBe(200);
-    expect(await (await bootstrap).headerValue("cookie")).toContain("proxy_auth=test");
+    const configRequest = await bootstrap;
+    expect(await configRequest.headerValue("cookie")).toContain("proxy_auth=test");
+    expect(configRequest.postDataJSON().variables).toEqual({languages: ["fr", "en", "de"], currency: "USD"});
+    expect(await (await configRequest.response()).json()).toEqual({
+        data: {clientConfig: {preferredLanguages: ["fr", "en", "de"], currency: "USD"}}
+    });
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
     await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();

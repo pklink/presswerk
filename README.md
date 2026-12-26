@@ -57,14 +57,14 @@ To try the built UI without Vite's development server, [build the Docker images 
 
 ## Configuration
 
-Set these environment variables to override the Micronaut defaults:
+Set these variables when starting Vite or building the frontend:
 
-| Environment variable | Default | Description |
-|:---------------------|:--------|:------------|
-| `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`) when no language is saved in the browser. |
-| `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
+| Frontend environment variable | Built-in default | Description |
+|:------------------------------|:-----------------|:------------|
+| `VITE_DEFAULT_LANGUAGES` | `en` | Comma-separated language codes in preference order (e.g. `de,en`). Vue uses the first language it supports (`en` or `de`). A language saved in the browser takes priority. |
+| `VITE_DEFAULT_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
 
-For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
+With Docker Compose, these variables are build arguments for the frontend image; changing them requires rebuilding that image and has no effect on a published image.
 
 ## GraphQL clients
 
@@ -72,8 +72,18 @@ Send queries and mutations as `POST` requests to `/graphql` with `Content-Type: 
 Use a JSON body with `query` and optional `variables`. No session cookie or CSRF token is required.
 Browser requests must come from the same origin. If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`.
 
-The UI uses `GET /client-config` to read the installation's default `language` (`en` or `de`) and `currency`
-(the configured display label). GraphQL clients can call `/graphql` directly.
+The frontend supplies its settings in the `clientConfig` query:
+
+```graphql
+{
+  clientConfig {
+    preferredLanguages(default: ["en"])
+    currency(default: "EUR")
+  }
+}
+```
+
+Each field returns its supplied `default`, or `null` if omitted. The backend does not configure or store these values.
 
 ## Run with Docker
 
@@ -81,15 +91,13 @@ The UI uses `GET /client-config` to read the installation's default `language` (
 
 The workflow publishes `ghcr.io/pklink/presswerk-frontend` and `ghcr.io/pklink/presswerk-backend` for `linux/amd64` and `linux/arm64`. Both images receive the same release tag (`vX.Y.Z`) and `latest`. Builds from `main` use `dev`.
 
-Download `docker-compose.yml` from the release you want to run. In the same directory, create a `.env` file and set `PRESSWERK_VERSION` to that release tag. You can also set the backend's default language and currency there:
+Download `docker-compose.yml` from the release you want to run. In the same directory, create a `.env` file and set `PRESSWERK_VERSION` to that release tag:
 
 ```dotenv
 PRESSWERK_VERSION=vX.Y.Z
-PRESSWERK_DEFAULT_LOCALE=en
-PRESSWERK_CURRENCY=EUR
 ```
 
-Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql` and `/client-config` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
+Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
