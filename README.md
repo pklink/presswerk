@@ -14,7 +14,7 @@
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. Micronaut serves the built UI and API from the same application.
+The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
@@ -24,29 +24,36 @@ These screenshots show the Phoenix release. The Java version has a different lay
 |:----------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
 | <img src="docs/screenshots/preorders.png" alt="Desktop preorder list with search, status filter, and release-date sorting" width="800"> | <img src="docs/screenshots/preorders-mobile.png" alt="Mobile preorder list with stacked filters and compact record cards" width="260"> |
 
-## Quick start
+## Local development
 
 Install [mise](https://mise.jdx.dev) and Git, then run from the project directory:
 
 ```sh
 mise install
 mise run setup
+```
+
+`mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
+
+Start Micronaut in the first terminal:
+
+```sh
 mise run dev:backend
 ```
 
-With the backend running, start `mise run dev:frontend` in another terminal and open <http://127.0.0.1:5173>. `mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
+Start Vite in a second terminal:
+
+```sh
+mise run dev:frontend
+```
+
+Open <http://127.0.0.1:5173>.
 
 Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, or set `PORT` on both tasks to use a different backend port.
 
 The backend creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` on the backend task to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-To try the built UI without Vite's development server:
-
-1. Build the SPA with `mise exec -- npm --prefix frontend run build:spa`.
-2. Start the backend with `mise run dev:backend`. If the backend was already running before the first SPA build, restart it after the build. Micronaut can remember a missing asset directory and keep returning `404` for JavaScript and CSS until it restarts.
-3. Open <http://127.0.0.1:4000>.
-
-npm writes the SPA to `frontend/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
+To try the built UI without Vite's development server, [build the Docker images from this checkout](#build-from-source).
 
 ## Configuration
 
@@ -56,7 +63,6 @@ Set these environment variables to override the Micronaut defaults:
 |:---------------------|:--------|:------------|
 | `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
-| `PRESSWERK_FRONTEND_DIST_DIRECTORY` | `frontend/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 
@@ -74,38 +80,25 @@ session token returns `403`. Fetch `/client-config` again to initialize a new se
 
 ## Run with Docker
 
-### Docker Compose
+### Run a published release
 
-Start the app with `docker compose up -d --build` and open <http://localhost:4000>. The SQLite database stays at `/data/presswerk.db` in the `presswerk-data` Docker volume. Flyway initializes empty volumes and applies pending migrations at startup.
+The workflow publishes `ghcr.io/pklink/presswerk-frontend` and `ghcr.io/pklink/presswerk-backend` for `linux/amd64` and `linux/arm64`. Both images receive the same release tag (`vX.Y.Z`) and `latest`. Builds from `main` use `dev`.
 
-When upgrading an existing installation, back up the volume and reuse it. Flyway can upgrade all four Phoenix schema versions directly.
+Download `docker-compose.yml` from the release you want to run. In the same directory, create a `.env` file and set `PRESSWERK_VERSION` to that release tag. You can also set the backend's default language and currency there:
 
-To customize the language or currency, add environment variables to the `presswerk` service in `docker-compose.yml`:
-
-```yaml
-services:
-  presswerk:
-    environment:
-      PRESSWERK_DEFAULT_LOCALE: de
-      PRESSWERK_CURRENCY: USD
+```dotenv
+PRESSWERK_VERSION=vX.Y.Z
+PRESSWERK_DEFAULT_LOCALE=en
+PRESSWERK_CURRENCY=EUR
 ```
+
+Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql`, `/client-config`, and `/locale` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
-### Published image
+### Build from source
 
-The workflow publishes images to GitHub Container Registry (GHCR) as `ghcr.io/pklink/presswerk` for `linux/amd64` and `linux/arm64`. Builds from `main` use `dev`; version tags publish both `vX.Y.Z` and `latest`.
-
-To run this checkout, [build the image with Docker Compose](#docker-compose). For the older Phoenix releases, use their version-specific instructions. To run a published Java release, replace `vX.Y.Z` below with its tag:
-
-```sh
-docker run -d --name presswerk \
-  -p 4000:4000 \
-  -v presswerk-data:/data \
-  ghcr.io/pklink/presswerk:vX.Y.Z
-```
-
-To customize the language or currency, add `-e PRESSWERK_DEFAULT_LOCALE=de -e PRESSWERK_CURRENCY=USD`.
+From a full repository checkout, run `docker compose up -d --build --pull never` and open <http://localhost:4000>.
 
 ## Development and contributing
 
@@ -115,14 +108,14 @@ To run tests and checks:
 mise run check
 ```
 
-After `mise run setup`, install Playwright's Chromium once and run the browser smoke suite:
+With Docker available, install Playwright's Chromium once after `mise run setup` and run the browser smoke suite:
 
 ```sh
 mise exec -- npm --prefix frontend exec -- playwright install chromium
 mise run browser
 ```
 
-The suite builds the SPA with npm and starts the Gradle distribution on `127.0.0.1:4180` with a temporary SQLite database. CI runs both checks before building the image.
+The suite builds both Docker images and starts a separate Compose project with Caddy on `127.0.0.1:4180` and a temporary SQLite volume. CI runs both checks before publishing the images.
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 

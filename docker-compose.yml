@@ -1,8 +1,26 @@
 services:
-  presswerk:
-    build: .
+  frontend:
+    image: ghcr.io/pklink/presswerk-frontend:${PRESSWERK_VERSION:-latest}
+    build:
+      context: .
+      target: frontend
+    environment:
+      GRAPHQL_PATH: ${GRAPHQL_PATH:-/graphql}
     ports:
-      - "4000:4000"
+      - "${PRESSWERK_BIND:-4000}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/pklink/presswerk-backend:${PRESSWERK_VERSION:-latest}
+    build:
+      context: .
+      target: backend
+    environment:
+      GRAPHQL_PATH: ${GRAPHQL_PATH:-/graphql}
+      PRESSWERK_DEFAULT_LOCALE: ${PRESSWERK_DEFAULT_LOCALE:-en}
+      PRESSWERK_CURRENCY: ${PRESSWERK_CURRENCY:-EUR}
     volumes:
       - presswerk-data:/data
     restart: unless-stopped

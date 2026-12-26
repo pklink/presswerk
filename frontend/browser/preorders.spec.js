@@ -15,7 +15,7 @@ async function createPreorder(page, album) {
 
 test("reads and writes preorders on the public URLs", async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
-    await page.goto("/");
+    expect((await page.goto("/")).status()).toBe(200);
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
     const album = "Smoke test album";
@@ -39,8 +39,8 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await page.getByLabel("Sprache").selectOption("en");
     await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
 
-    await page.goto(`${detail}/edit`);
-    await page.reload();
+    expect((await page.goto(`${detail}/edit`)).status()).toBe(200);
+    expect((await page.reload()).status()).toBe(200);
     await expect(page.getByLabel("Album")).toHaveValue(album);
     await page.getByLabel("Album").fill("Edited smoke test album");
     await page.getByLabel("Shop").clear();
@@ -61,6 +61,25 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page.locator("#spa-page-notice")).toHaveText("Preorder deleted.");
     await page.goto(detail);
     await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
+});
+
+test("serves known routes and distinguishes unknown pages from missing assets", async ({page, request}) => {
+    for (const path of ["/preorders", "/preorders?q=Test&sort=artist", "/preorders/new",
+        "/preorders/-42", "/preorders/42/delete", "/Preorders/42/Edit/"]) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        expect(response.headers()["cache-control"]).toBe("no-cache");
+        expect(await response.text()).toContain('<div id="app"></div>');
+    }
+
+    for (const path of ["/unknown", "/preorders/new/edit", "/preorders/42/status"]) {
+        expect((await page.goto(path)).status(), path).toBe(404);
+        await expect(page.getByRole("heading", {name: "Page not found"})).toBeVisible();
+    }
+
+    const asset = await request.get("/assets/missing.js", {headers: {Accept: "text/html"}});
+    expect(asset.status()).toBe(404);
+    expect(await asset.text()).not.toContain('<div id="app"></div>');
 });
 
 test("keeps unsaved form input when switching the language", async ({page}) => {

@@ -1,6 +1,6 @@
 # Presswerk
 
-Personal web app for tracking vinyl preorders (single user, no login). The Java app uses Micronaut, GraphQL, and SQLite. Micronaut serves the Vue 3, Vite, and Vue Router SPA in the same deployment. UI supports English (default) and German; everything written to files is English, except localizations.
+Personal web app for tracking vinyl preorders (single user, no login). The Java backend uses Micronaut, GraphQL, and SQLite. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
 
 ## Project-specific
 
@@ -13,7 +13,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
 - **Commits & PRs:** Conventional Commits. No commit body; concise PR descriptions.
 - **Renovate branches:** When working on a Renovate branch, add the `stop-updating` label to its pull request.
-- **Frontend:** Reuse Vue components and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts. Serve the SPA shell on known navigation routes only.
+- **Frontend:** Reuse Vue components and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts. Keep the Caddy page matcher in sync with Vue Router. Serve the SPA with HTTP 200 on known navigation routes and with HTTP 404 on unknown pages. Missing assets return HTTP 404 without the SPA.
 
 ## Review guidelines
 
