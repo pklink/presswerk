@@ -1,8 +1,8 @@
 ---
-description: Update main and clean up verified merged Git branches
+description: Update main and clean up merged Git branches and worktrees
 ---
 
-# Clean up Git branches
+# Clean up Git branches and worktrees
 
 Requested scope (if any): $ARGUMENTS
 
@@ -18,10 +18,13 @@ Requested scope (if any): $ARGUMENTS
 - Inspect local branches and the actual heads on the selected remote. Verify remote tips against `git ls-remote --heads`; don't infer a deletion candidate from a stale or missing tracking ref. Record each candidate's full ref and current commit ID.
 - Keep `main`, default and protected branches, branches reserved by repository instructions, branches checked out in any worktree, and branches involved in open pull or merge requests. If branch ownership, eligibility, or any of these exclusions cannot be checked, skip the affected branch.
 - Consider each tip independently. A tip is eligible if `git merge-base --is-ancestor <tip> refs/heads/main` succeeds. For squash merges, use verified hosting metadata: a merged PR or MR into this repository's `main`, the matching source repository and branch, an exact match between the recorded head at merge time and the candidate tip, and a resulting merge commit reachable from updated `main`. On GitHub, use `gh` to identify and inspect the PR. Skip the branch if any of this evidence is missing; a reused branch name, a closed PR, or a gone upstream is insufficient.
-- Report verified local branch candidates without deleting them. A request to run cleanup authorizes deleting verified remote candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, report that and stop.
+- Use `git worktree list --porcelain -z` to inspect worktrees. Keep the primary and current worktrees, and skip locked, prunable, missing, or active worktrees. For each other worktree, record its absolute path, full HEAD commit ID, and branch ref or detached state. Apply the same merge checks to its exact HEAD commit. For a detached HEAD, require ancestry because there is no checked-out source branch to verify against squash-merge metadata.
+- A worktree is eligible only if it belongs to this repository, no Git operation is in progress there, and `git -C <path> status --porcelain=v1 --untracked-files=all --ignored=matching --ignore-submodules=none` succeeds with no output. Check operation state for that worktree, including merge, rebase, cherry-pick, revert, bisect, and sequencer state. Skip the worktree if any check fails or cannot be verified.
+- Report verified local branch candidates without deleting them. A request to run cleanup authorizes removing eligible worktrees and deleting verified remote branch candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, report that and stop.
 
-## Delete verified remote branches
+## Remove verified worktrees and remote branches
 
-- Before deleting, confirm that the worktree is still clean and on `main` and that local `main`, its fetched upstream, and the live remote `main` still point to the inspected commit. Stop if these checks fail. Recheck each candidate's exact tip and exclusions immediately before deleting it. Skip changed candidates and do not add new ones during deletion.
+- Before removing anything, confirm that the current worktree is still clean and on `main` and that local `main`, its fetched upstream, and the live remote `main` still point to the inspected commit. Stop if these checks fail. Recheck each candidate's exact tip and exclusions immediately before removing it. Skip changed candidates and do not add new ones during removal.
+- For each eligible worktree, re-read `git worktree list --porcelain -z`, confirm the same path, HEAD, and branch or detached state, and repeat the worktree status and operation checks. Remove it with `git worktree remove -- <absolute-path>`. If Git refuses, report the reason and skip it. Never use `--force` or delete the directory directly. Keep its local branch.
 - For each verified remote branch, use an explicit expected tip so Git rejects the deletion if the branch has moved: `git push --no-follow-tags --force-with-lease=refs/heads/<branch>:<verified-tip> <remote> :refs/heads/<branch>`. Do not bypass server protections.
-- Summarize verified local branch candidates, remote deletions (naming the remote), and relevant skips or failures with reasons. Leave the current worktree on `main` after a successful switch.
+- Summarize removed worktrees, verified local branch candidates, remote deletions (naming the remote), and relevant skips or failures with reasons. Leave the current worktree on `main` after a successful switch.
