@@ -32,7 +32,7 @@ class SpaHttpTest {
     void start() throws Exception {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
                 "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("spa.db").toString(),
-                "presswerk.spa-directory", Path.of(getClass().getResource("/test-spa").toURI()).toString(),
+                "presswerk.frontend-dist-directory", Path.of(getClass().getResource("/test-spa").toURI()).toString(),
                 "presswerk.default-locale", "de", "presswerk.currency", "USD"));
         client = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
