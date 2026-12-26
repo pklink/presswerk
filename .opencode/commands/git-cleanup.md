@@ -1,5 +1,5 @@
 ---
-description: Update main and delete verified merged Git branches
+description: Update main and clean up verified merged Git branches
 ---
 
 # Clean up Git branches
@@ -18,12 +18,10 @@ Requested scope (if any): $ARGUMENTS
 - Inspect local branches and the actual heads on the selected remote. Verify remote tips against `git ls-remote --heads`; don't infer a deletion candidate from a stale or missing tracking ref. Record each candidate's full ref and current commit ID.
 - Keep `main`, default and protected branches, branches reserved by repository instructions, branches checked out in any worktree, and branches involved in open pull or merge requests. If branch ownership, eligibility, or any of these exclusions cannot be checked, skip the affected branch.
 - Consider each tip independently. A tip is eligible if `git merge-base --is-ancestor <tip> refs/heads/main` succeeds. For squash merges, use verified hosting metadata: a merged PR or MR into this repository's `main`, the matching source repository and branch, an exact match between the recorded head at merge time and the candidate tip, and a resulting merge commit reachable from updated `main`. On GitHub, use `gh` to identify and inspect the PR. Skip the branch if any of this evidence is missing; a reused branch name, a closed PR, or a gone upstream is insufficient.
-- A request to run cleanup authorizes deleting branches that pass these checks. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, report that and stop.
+- Report verified local branch candidates without deleting them. A request to run cleanup authorizes deleting verified remote candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, report that and stop.
 
-## Delete verified branches
+## Delete verified remote branches
 
 - Before deleting, confirm that the worktree is still clean and on `main` and that local `main`, its fetched upstream, and the live remote `main` still point to the inspected commit. Stop if these checks fail. Recheck each candidate's exact tip and exclusions immediately before deleting it. Skip changed candidates and do not add new ones during deletion.
-- For each verified local branch, use a separate `git update-ref --no-deref --stdin` transaction. Send `start`, `delete <full-ref> <verified-tip>`, and `prepare` on separate lines. Wait for `prepare: ok`; Git locks the ref and rejects a changed tip. Skip symbolic branch refs and never fall back to deletion by branch name.
-- While the transaction is prepared, check the exact ref again with `git for-each-ref --format='%(refname)%09%(symref)%09%(worktreepath)' <full-ref>`. Only send `commit` if the exact ref is still a direct branch ref, its worktree path is empty, the worktree checks agree, and no worktree change is in progress. Otherwise send `abort`. If the transaction cannot stay open through this check, skip the branch. Leave branch configuration alone so a later recreation of the branch cannot lose its settings.
 - For each verified remote branch, use an explicit expected tip so Git rejects the deletion if the branch has moved: `git push --no-follow-tags --force-with-lease=refs/heads/<branch>:<verified-tip> <remote> :refs/heads/<branch>`. Do not bypass server protections.
-- Summarize local deletions, remote deletions (naming the remote), and relevant skips or failures with reasons. Leave the current worktree on `main` after a successful switch.
+- Summarize verified local branch candidates, remote deletions (naming the remote), and relevant skips or failures with reasons. Leave the current worktree on `main` after a successful switch.
