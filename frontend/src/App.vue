@@ -7,48 +7,44 @@ import ReadState from "./ReadState.vue";
 
 const route = useRoute();
 const main = ref(null);
-const config = shallowRef(null);
+const ready = ref(false);
 const display = shallowRef({language: "en", currency: ""});
 const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
-const selectedLanguage = ref("en");
-const switching = ref(false);
 const t = key => messages[display.value.language][key] ?? key;
 const version = import.meta.env.PRESSWERK_VERSION;
+const languageKey = "presswerk.language";
 
-async function changeLanguage() {
-    if (switching.value) {
-        return;
-    }
-    switching.value = true;
-    const language = selectedLanguage.value;
+function changeLanguage(event) {
+    const language = event.target.value;
+    display.value = {...display.value, language};
     try {
-        const response = await fetch("/locale", {
-            method: "POST",
-            headers: {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
-            body: new URLSearchParams({_csrf: config.value.csrfToken, locale: language})
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        display.value = {...display.value, language};
-        document.documentElement.lang = language;
+        localStorage.setItem(languageKey, language);
     } catch {
-        selectedLanguage.value = display.value.language;
-    } finally {
-        switching.value = false;
+        // The current page can still switch languages if storage is blocked.
     }
+}
+
+function preferredLanguage(defaultLanguage) {
+    try {
+        const stored = localStorage.getItem(languageKey);
+        if (Object.hasOwn(messages, stored)) {
+            return stored;
+        }
+    } catch {
+        // Use the installation default if storage is blocked.
+    }
+    return defaultLanguage;
 }
 
 async function load() {
     loading.value = true;
     failed.value = false;
     try {
-        config.value = await loadClientConfig();
-        display.value = {language: config.value.language, currency: config.value.currency};
-        selectedLanguage.value = display.value.language;
-        document.documentElement.lang = display.value.language;
+        const {language, currency} = await loadClientConfig();
+        display.value = {language: preferredLanguage(language), currency};
+        ready.value = true;
     } catch {
         failed.value = true;
     } finally {
@@ -56,13 +52,14 @@ async function load() {
     }
 }
 
-provide("client", {config, display, load, notice, t});
+provide("client", {display, notice, t});
 watch(() => [route.meta.title, display.value], ([title]) => {
     document.title = title ? `${t(title)} · Presswerk` : "Presswerk";
+    document.documentElement.lang = display.value.language;
 }, {immediate: true});
 watch(() => route.path, async () => {
     notice.value = null;
-    if (config.value) {
+    if (ready.value) {
         await nextTick();
         main.value?.focus();
     }
@@ -105,9 +102,9 @@ onMounted(load);
           <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>
           <span id="spa-version">{{ t("version") }} {{ version }}</span>
         </div>
-        <div v-if="config" class="flex flex-wrap items-center gap-2">
+        <div v-if="ready" class="flex flex-wrap items-center gap-2">
           <label for="spa-locale" class="text-sm">{{ t("language") }}</label>
-          <select id="spa-locale" class="select select-sm" v-model="selectedLanguage" :disabled="switching"
+          <select id="spa-locale" class="select select-sm" :value="display.language"
                   @change="changeLanguage">
             <option value="en" lang="en">English</option>
             <option value="de" lang="de">Deutsch</option>

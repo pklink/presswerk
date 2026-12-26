@@ -10,11 +10,7 @@ class UiSettings {
 
     UiSettings(@Value("${presswerk.default-locale}") String defaultLocale,
                @Value("${presswerk.currency}") String displayCurrency) {
-        language = supports(defaultLocale) ? defaultLocale : "en";
+        language = "de".equals(defaultLocale) ? "de" : "en";
         currency = displayCurrency.isBlank() ? "EUR" : displayCurrency;
-    }
-
-    static boolean supports(String language) {
-        return "en".equals(language) || "de".equals(language);
     }
 }

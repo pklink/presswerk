@@ -20,8 +20,7 @@ export default defineConfig({
         fs: {allow: [".", "../src/main/resources"]},
         proxy: {
             "/client-config": backend,
-            "/graphql": backend,
-            "/locale": backend
+            "/graphql": backend
         }
     }
 });

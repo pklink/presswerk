@@ -10,7 +10,7 @@ import WriteErrors from "./WriteErrors.vue";
 
 const props = defineProps({id: String});
 const router = useRouter();
-const {config, display, notice, t} = inject("client");
+const {display, notice, t} = inject("client");
 const {pending, errors, write} = useWrite();
 const fields = {
     artist: "text", album: "text", shop: "text", orderedAt: "date", releaseDate: "date",
@@ -76,7 +76,7 @@ function validate() {
     validation = request;
     timer = setTimeout(async () => {
         try {
-            const result = await graphql(config.value, `
+            const result = await graphql(`
                 query ValidatePreorder($id: ID, $input: PreorderInput!) {
                     validatePreorder(id: $id, input: $input) { field code }
                 }

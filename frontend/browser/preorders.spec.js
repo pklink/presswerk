@@ -100,13 +100,21 @@ test("keeps unsaved form input when switching the language", async ({page}) => {
     await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
 });
 
-test("applies rapid language switches in order", async ({page}) => {
+test("switches language offline and remembers it after reload", async ({page, context}) => {
     await page.goto("/");
     const selector = page.locator("#spa-locale");
+    await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
+    await context.setOffline(true);
+    await selector.selectOption("de");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    await expect(page.getByRole("navigation").getByRole("link", {name: "Vorbestellungen", exact: true})).toBeVisible();
+    await context.setOffline(false);
+    await page.reload();
+    await expect(selector).toHaveValue("de");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    await selector.selectOption("en");
     await selector.selectOption("de");
     await selector.selectOption("en");
-    await expect(selector).toHaveValue("en");
-    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
     await page.reload();
     await expect(selector).toHaveValue("en");
     await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
