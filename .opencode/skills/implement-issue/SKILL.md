@@ -34,9 +34,13 @@ Ask for explicit approval to commit the reviewed changes and push the issue bran
 
 After approval, recheck the issue, worktree, branch, and existing PR. Commit only the approved changes using Conventional Commits and push only the issue branch. If committing or pushing fails midway, report what succeeded and check existing state before retrying.
 
-## 4. Verify all acceptance criteria
+## 4. Verify and check off acceptance criteria
 
-Read the current issue and verify each acceptance criterion against the pushed revision. Use test results, a manual check, or concrete evidence from the diff as appropriate. If there are no explicit criteria, verify the expected behavior described in the issue. Report the result for each criterion. If a criterion cannot be verified or is unmet, pause before requesting PR approval. Fix issues within scope and return to phase 2 for any changes that need another push.
+Read the current issue and verify each acceptance criterion against the pushed revision. Use test results, a manual check, or concrete evidence from the diff as appropriate. If there are no explicit criteria, verify the expected behavior described in the issue.
+
+Check off verified criteria in the GitHub issue by changing only their existing `[ ]` markers to `[x]`. Leave unmet or unverified criteria and unrelated checkboxes untouched. Do not add checkboxes to criteria written as plain text. Re-read the issue body immediately before editing. If it changed during verification, use the latest body and verify any changed criteria again. Preserve all other text and formatting. If there are markers to update, pass the updated body as data to `gh issue edit <number> --repo pklink/presswerk --body-file -` over standard input.
+
+Report the result for each criterion and whether the checkboxes were updated. If a criterion cannot be verified or is unmet, pause before requesting PR approval. Fix issues within scope and return to phase 2 for any changes that need another push.
 
 ## 5. Ask before creating a pull request
 
