@@ -40,7 +40,13 @@ Vue and CSS changes update as you save; Vite forwards API requests to Micronaut.
 
 The backend creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` on the backend task to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
 
-To try the built UI without Vite's development server, run `mise exec -- npm --prefix frontend run build:spa` and open <http://127.0.0.1:4000>. npm writes the SPA to `frontend/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
+To try the built UI without Vite's development server:
+
+1. Build the SPA with `mise exec -- npm --prefix frontend run build:spa`.
+2. Start the backend with `mise run dev:backend`. If the backend was already running before the first SPA build, restart it after the build. Micronaut can remember a missing asset directory and keep returning `404` for JavaScript and CSS until it restarts.
+3. Open <http://127.0.0.1:4000>.
+
+npm writes the SPA to `frontend/dist/`, which Micronaut serves separately from the Gradle distribution in `build/install/presswerk/`. Docker includes both builds in one image.
 
 ## Configuration
 
