@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0](https://github.com/pklink/presswerk/releases/tag/v0.8.0) - 2026-12-26
+
+- Split the Docker deployment into `presswerk-frontend` and `presswerk-backend` images with matching GHCR tags. Caddy serves the Vue build on port `4000` and proxies `/graphql`, `/client-config`, and `/locale` to Micronaut.
+- Serve known Vue routes on direct navigation and reload. Unknown page URLs return HTTP `404` and render a localized not-found page; missing assets return HTTP `404` without loading the app.
+- Run the Playwright smoke tests against the Docker Compose stack to cover routing and API forwarding through Caddy.
+
 ## [0.7.0](https://github.com/pklink/presswerk/releases/tag/v0.7.0) - 2026-12-26
 
 - Replaced the Thymeleaf UI with a Vue 3 single-page app served by Micronaut. The web UI now requires JavaScript.
