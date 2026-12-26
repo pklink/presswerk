@@ -13,10 +13,10 @@ import io.micronaut.session.http.HttpSessionFilter;
 
 @ServerFilter("${graphql.path:/graphql}")
 class GraphQLRequestFilter implements Ordered {
-    private final UiPages pages;
+    private final UiSession sessions;
 
-    GraphQLRequestFilter(UiPages pages) {
-        this.pages = pages;
+    GraphQLRequestFilter(UiSession sessions) {
+        this.sessions = sessions;
     }
 
     @Override
@@ -36,7 +36,7 @@ class GraphQLRequestFilter implements Ordered {
         if (fetchSite != null && !fetchSite.equals("same-origin") && !fetchSite.equals("none")) {
             return HttpResponse.status(HttpStatus.FORBIDDEN);
         }
-        pages.checkCsrf(request, request.getHeaders().get("X-CSRF-Token"));
+        sessions.checkCsrf(request, request.getHeaders().get("X-CSRF-Token"));
         return null;
     }
 }

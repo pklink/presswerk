@@ -5,11 +5,17 @@ node = "24"
 
 [tasks.setup]
 description = "Set up the local development environment"
-run = "./gradlew classes && git config core.hooksPath .githooks"
+run = ["./gradlew classes", "npm --prefix frontend ci --no-audit --no-fund", "git config core.hooksPath .githooks"]
 
-[tasks.dev]
-description = "Start Presswerk"
-run = "./gradlew run"
+[tasks."dev:backend"]
+alias = "dev"
+description = "Build and start the Micronaut backend"
+run = ["./gradlew installDist", "./build/install/presswerk/bin/presswerk"]
+
+[tasks."dev:frontend"]
+description = "Start Vite with frontend hot reload"
+dir = "frontend"
+run = "npm run dev"
 
 [tasks.opencode]
 description = "Start OpenCode"
@@ -22,6 +28,10 @@ run = "./gradlew test"
 [tasks.check]
 description = "Run precommit checks"
 run = "./gradlew check"
+
+[tasks.browser]
+description = "Run browser smoke tests against the backend and built SPA"
+run = ["./gradlew installDist", "npm --prefix frontend run build:spa", "npm --prefix frontend run test:browser"]
 
 [tasks.release]
 description = "Commit and tag a release, then start the next -dev version locally"

@@ -1,6 +1,6 @@
 # Presswerk
 
-Personal web app for tracking vinyl preorders (single user, no login). The Java app uses Micronaut, Thymeleaf, GraphQL, and SQLite. UI supports English (default) and German; everything written to files is English, except localizations.
+Personal web app for tracking vinyl preorders (single user, no login). The Java app uses Micronaut, GraphQL, and SQLite. Micronaut serves the Vue 3, Vite, and Vue Router SPA in the same deployment. UI supports English (default) and German; everything written to files is English, except localizations.
 
 ## Project-specific
 
@@ -8,12 +8,12 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Status:** Define statuses in `Preorder.Status`, translate labels in the message bundles. "Open" = `PREORDERED` or `SHIPPED`.
 - **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.
 - **Index page:** Keep search, status and sorting in the URL (`q`, `status`, `sort`). The data set is small.
-- **UI:** Use the dedicated delete confirmation page. Keep HTML forms usable without JavaScript and on mobile and desktop. daisyUI for basic components (`btn`, `badge`, `table`, `input`), Tailwind for the rest. Amber accent color, subtle vinyl motif (`.vinyl` in `assets/css/app.css`), no kitschy retro look.
-- **Tests:** Run integration tests against temporary SQLite databases. Give new templates unique DOM IDs for HTTP and browser checks.
+- **UI:** Use the dedicated delete confirmation page. JavaScript is required for the SPA; keep the UI usable on mobile and desktop. Use the existing GraphQL API and initialize the client with `GET /client-config`. daisyUI for basic components (`btn`, `badge`, `table`, `input`), Tailwind for the rest. Amber accent color, subtle vinyl motif (`.vinyl` in `frontend/css/app.css`), no kitschy retro look.
+- **Tests:** Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
 - **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
 - **Commits & PRs:** Conventional Commits. No commit body; concise PR descriptions.
 - **Renovate branches:** When working on a Renovate branch, add the `stop-updating` label to its pull request.
-- **Templates:** Reuse Thymeleaf fragments and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts.
+- **Frontend:** Reuse Vue components and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts. Serve the SPA shell on known navigation routes only.
 
 ## Review guidelines
 

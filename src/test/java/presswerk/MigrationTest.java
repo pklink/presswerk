@@ -3,7 +3,6 @@ package presswerk;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import io.micronaut.runtime.server.EmbeddedServer;
-import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -76,32 +75,51 @@ class MigrationTest {
     }
 
     @Test
-    void initializesFreshDatabaseAndServesPackagedAssets() throws Exception {
+    void initializesFreshDatabase() throws Exception {
         try (var server = start(temp.resolve("new.db")); var client = browser()) {
-            URI base = server.getURI();
-            var page = send(client, HttpRequest.newBuilder(base.resolve("/")).GET().build());
-            assertEquals(200, page.statusCode());
-            assertTrue(page.body().contains("btn btn-ghost"));
-            assertTrue(page.body().contains("hero-chart-bar-micro"));
-            var css = send(client, HttpRequest.newBuilder(base.resolve("/assets/app.css")).GET().build());
-            assertEquals(200, css.statusCode());
-            assertTrue(css.body().contains(".btn{"));
-            assertTrue(css.body().contains("--hero-chart-bar-micro:url("));
-            assertEquals(200, send(client, HttpRequest.newBuilder(base.resolve("/assets/app.js")).GET().build())
-                    .statusCode());
-            assertEquals(405, send(client, HttpRequest.newBuilder(base.resolve("/graphql")).GET().build()).statusCode());
-            String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
-            assertEquals(403, send(client, graphqlRequest(server, mutation).build()).statusCode());
-            assertEquals(403, send(client, graphqlRequest(server, mutation)
-                    .header("X-CSRF-Token", "wrong").build()).statusCode());
-            String token = csrfToken(page);
-            assertEquals(403, send(client, graphqlRequest(server, mutation)
-                    .header("X-CSRF-Token", token).header("Sec-Fetch-Site", "cross-site").build()).statusCode());
-            try (var other = browser()) {
-                assertEquals(403, send(other, graphqlRequest(server, mutation)
-                        .header("X-CSRF-Token", token).build()).statusCode());
-            }
             assertEquals("1", insert(client, server, "New installation").path("id").asString());
+        }
+    }
+
+    @Test
+    void bootstrapsGraphQLWithoutAnHtmlPage() throws Exception {
+        try (var server = ApplicationContext.run(EmbeddedServer.class, Map.of(
+                "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
+                "graphql.path", "/api/graphql", "presswerk.default-locale", "de", "presswerk.currency", "USD"));
+             var client = browser(); var other = browser()) {
+            var bootstrap = send(client, HttpRequest.newBuilder(server.getURI().resolve("/client-config")).GET().build());
+            assertEquals(200, bootstrap.statusCode(), bootstrap::body);
+            assertEquals("no-store", bootstrap.headers().firstValue("Cache-Control").orElseThrow());
+            assertTrue(bootstrap.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+            assertTrue(bootstrap.headers().allValues("Set-Cookie").stream()
+                    .anyMatch(cookie -> cookie.startsWith("PRESSWERK_SESSION=")));
+            var config = json.readTree(bootstrap.body());
+            assertEquals("/api/graphql", config.path("graphqlPath").asString());
+            assertEquals("de", config.path("language").asString());
+            assertEquals("USD", config.path("currency").asString());
+            String token = config.path("csrfToken").asString();
+            assertFalse(token.isBlank());
+
+            URI endpoint = server.getURI().resolve(config.path("graphqlPath").asString());
+            String query = "{ preorders { id } }";
+            var response = send(client, graphqlRequest(endpoint, query)
+                    .header("X-CSRF-Token", token).header("Sec-Fetch-Site", "same-origin").build());
+            assertEquals(200, response.statusCode(), response::body);
+            assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(response.body()));
+            assertEquals(token, clientConfig(client, server).path("csrfToken").asString());
+
+            assertEquals(405, send(client, HttpRequest.newBuilder(endpoint).GET().build()).statusCode());
+            assertEquals(415, send(client, HttpRequest.newBuilder(endpoint).header("X-CSRF-Token", token)
+                    .POST(HttpRequest.BodyPublishers.ofString(query)).build()).statusCode());
+            assertEquals(403, send(client, graphqlRequest(endpoint, query).build()).statusCode());
+            assertEquals(403, send(client, graphqlRequest(endpoint, query)
+                    .header("X-CSRF-Token", "wrong").build()).statusCode());
+            assertEquals(403, send(client, graphqlRequest(endpoint, query)
+                    .header("X-CSRF-Token", token).header("Sec-Fetch-Site", "cross-site").build()).statusCode());
+            var withToken = graphqlRequest(endpoint, query).header("X-CSRF-Token", token).build();
+            assertEquals(403, send(other, withToken).statusCode());
+            assertNotEquals(token, clientConfig(other, server).path("csrfToken").asString());
+            assertEquals(403, send(other, withToken).statusCode());
         }
     }
 
@@ -141,7 +159,7 @@ class MigrationTest {
             var existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
             assertEquals(existingId, existing.path("preorder").path("id").asString());
             update(client, server, existingId);
-            newId = insert(client, server, "Phase 1 compatibility check " + temp.getFileName()).path("id").asString();
+            newId = insert(client, server, "Phoenix compatibility check " + temp.getFileName()).path("id").asString();
         }
         try (var server = start(copy); var client = browser()) {
             assertPersisted(client, server, existingId, newId);
@@ -198,23 +216,26 @@ class MigrationTest {
     }
 
     private JsonNode query(HttpClient client, EmbeddedServer server, String query) throws Exception {
-        var page = send(client, HttpRequest.newBuilder(server.getURI().resolve("/")).GET().build());
-        var response = send(client, graphqlRequest(server, query).header("X-CSRF-Token", csrfToken(page)).build());
+        var config = clientConfig(client, server);
+        URI endpoint = server.getURI().resolve(config.path("graphqlPath").asString());
+        var response = send(client, graphqlRequest(endpoint, query)
+                .header("X-CSRF-Token", config.path("csrfToken").asString()).build());
         assertEquals(200, response.statusCode(), response::body);
         var payload = json.readTree(response.body());
         assertFalse(payload.has("errors"), payload::toString);
         return payload.path("data");
     }
 
-    private HttpRequest.Builder graphqlRequest(EmbeddedServer server, String query) {
-        return HttpRequest.newBuilder(server.getURI().resolve("/graphql"))
+    private HttpRequest.Builder graphqlRequest(URI endpoint, String query) {
+        return HttpRequest.newBuilder(endpoint)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query))));
     }
 
-    private String csrfToken(HttpResponse<String> page) {
-        assertEquals(200, page.statusCode(), page::body);
-        return Jsoup.parse(page.body()).selectFirst("meta[name=csrf-token]").attr("content");
+    private JsonNode clientConfig(HttpClient client, EmbeddedServer server) throws Exception {
+        var response = send(client, HttpRequest.newBuilder(server.getURI().resolve("/client-config")).GET().build());
+        assertEquals(200, response.statusCode(), response::body);
+        return json.readTree(response.body());
     }
 
     private HttpClient browser() {

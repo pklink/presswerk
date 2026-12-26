@@ -86,6 +86,8 @@ type Preorder {
   orderedAt: String
   releaseDate: String
   status: Status!
+  """Status changes available as quick actions for this preorder."""
+  quickTargets: [Status!]!
   coverUrl: String
   articleUrl: String
   orderUrl: String
