@@ -1,5 +1,5 @@
 ---
-description: Update main and clean up merged Git branches and worktrees
+description: Update main, clean up merged branches and worktrees, and report deletion eligibility
 ---
 
 # Clean up Git branches and worktrees
@@ -23,11 +23,20 @@ Requested scope (if any): $ARGUMENTS
 - A worktree is eligible only if it belongs to this repository, no Git operation is in progress there, and `git -C <path> status --porcelain=v1 --untracked-files=all --ignored=matching --ignore-submodules=none` succeeds with no output. Check operation state for that worktree, including merge, rebase, cherry-pick, revert, bisect, and sequencer state. Skip the worktree if any check fails or cannot be verified.
 - Check the worktree index with `git -C <path> ls-files -v -z --cached`. Skip the worktree if any record starts with a lowercase flag (`assume-unchanged`) or `S` (`skip-worktree`), or if the index cannot be checked. These flags can hide edits from `git status`.
 - Verify that removing the worktree will not discard the only record of a commit in its `HEAD` reflog. For the `files` ref format (`git -C <path> rev-parse --show-ref-format`), locate the log with `git -C <path> rev-parse --path-format=absolute --git-path logs/HEAD`. Read both the old and new object IDs from every entry, ignoring all-zero IDs. For each distinct ID, require `git -C <path> for-each-ref --contains=<id> --count=1 --format='%(refname)' refs/heads refs/tags` to succeed and return a retained local branch or tag. Skip the worktree if any commit has no such ref or if the complete log cannot be verified.
-- Report verified local branch candidates without deleting them. A request to run cleanup authorizes removing eligible worktrees and deleting verified remote branch candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, report that and stop.
+- Report verified local branch candidates without deleting them. A request to run cleanup authorizes removing eligible worktrees and deleting verified remote branch candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, skip removal and produce the report below.
 
 ## Remove verified worktrees and remote branches
 
 - Before removing anything, confirm that the current worktree is still clean and on `main` and that local `main`, its fetched upstream, and the live remote `main` still point to the inspected commit. Stop if these checks fail. Recheck each candidate's exact tip and exclusions immediately before removing it. Skip changed candidates and do not add new ones during removal.
 - For each eligible worktree, re-read `git worktree list --porcelain -z`, confirm the same path, HEAD, and branch or detached state, and repeat all worktree safety checks. Remove it with `git worktree remove -- <absolute-path>`. If Git refuses, report the reason and skip it. Never use `--force` or delete the directory directly. Keep its local branch.
 - For each verified remote branch, use an explicit expected tip so Git rejects the deletion if the branch has moved: `git push --no-follow-tags --force-with-lease=refs/heads/<branch>:<verified-tip> <remote> :refs/heads/<branch>`. Do not bypass server protections.
-- Summarize removed worktrees, verified local branch candidates, remote deletions (naming the remote), and relevant skips or failures with reasons. Leave the current worktree on `main` after a successful switch.
+- Leave the current worktree on `main` after a successful switch.
+
+## Report deletion eligibility
+
+Report every inspected local branch, live remote branch, and worktree in one Markdown table, even if nothing was removed. Use full refs (with remote name for remote branches), absolute worktree paths (with branch or detached state), and full commit IDs when available.
+
+| Type | Ref or path | Inspected commit | Eligible for deletion? | Reason | Outcome |
+| --- | --- | --- | --- | --- | --- |
+
+Use **Yes**, **No**, or **Unverified** based on the latest checks and give the reason. Report what actually happened separately, including errors; eligible local branches are **Candidate only**. If the run stops early, say why and only report items already inspected.
