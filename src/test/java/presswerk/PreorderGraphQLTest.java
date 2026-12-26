@@ -36,6 +36,24 @@ class PreorderGraphQLTest {
     }
 
     @Test
+    void usesClientDefaultsOnlyForTheRequestedFields() {
+        assertEquals(json.readTree("""
+                {"clientConfig":{"preferredLanguages":["fr","de"],"currency":"CAD","otherCurrency":"EUR"}}
+                """), query("""
+                {
+                  clientConfig {
+                    preferredLanguages(default: ["fr", "de"])
+                    currency(default: "CAD")
+                    otherCurrency: currency(default: "EUR")
+                  }
+                }
+                """));
+        assertEquals(json.readTree("""
+                {"clientConfig":{"preferredLanguages":null,"currency":null}}
+                """), query("{ clientConfig { preferredLanguages currency } }"));
+    }
+
+    @Test
     void listsAndGroupsPreordersLikePhoenix() {
         create("{artist: \"Zebra\", album: \"First\", releaseDate: \"2025-01-03\"}");
         create("{artist: \"a Band\", album: \"100%_ Hits\", releaseDate: \"2025-01-02\", status: \"shipped\"}");

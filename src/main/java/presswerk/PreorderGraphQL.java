@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -28,6 +29,7 @@ class PreorderGraphQL {
                 .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.Sort.class)))
                 .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.ErrorCode.class)))
                 .type("Query", type -> type
+                        .dataFetcher("clientConfig", env -> Map.of())
                         .dataFetcher("preorder", AsyncDataFetcher.async(
                                 env -> preorders.find(id(env.getArgument("id"))), executor))
                         .dataFetcher("preorders", AsyncDataFetcher.async(
@@ -39,6 +41,9 @@ class PreorderGraphQL {
                             return preorders.validate(existingId == null ? null : id(existingId),
                                     env.getArgument("input"));
                         }, executor)))
+                .type("ClientConfig", type -> type
+                        .dataFetcher("preferredLanguages", env -> env.getArgument("default"))
+                        .dataFetcher("currency", env -> env.getArgument("default")))
                 .type("Mutation", type -> type
                         .dataFetcher("createPreorder", AsyncDataFetcher.async(
                                 env -> preorders.create(env.getArgument("input")), executor))

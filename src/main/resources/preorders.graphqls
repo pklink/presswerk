@@ -1,9 +1,16 @@
 type Query {
+  clientConfig: ClientConfig!
   preorder(id: ID!): Preorder
   preorders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Preorder!]!
   dashboard: Dashboard!
   """Validate without saving. Pass an ID to validate changes to an existing preorder."""
   validatePreorder(id: ID, input: PreorderInput!): [FieldError!]!
+}
+
+"""Client settings supplied by the caller for this query."""
+type ClientConfig {
+  preferredLanguages(default: [String!]): [String!]
+  currency(default: String): String
 }
 
 enum Sort {
