@@ -27,7 +27,7 @@ class ClientHttpTest {
     void start() {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
                 "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
-                "graphql.path", "/api/graphql", "presswerk.default-locale", "de", "presswerk.currency", "USD"));
+                "graphql.path", "/api/graphql"));
         client = HttpClient.newHttpClient();
     }
 
@@ -49,15 +49,16 @@ class ClientHttpTest {
     }
 
     @Test
-    void servesInstallationSettingsWithoutSettingCookies() throws Exception {
-        var bootstrap = get("/client-config");
-        assertEquals(200, bootstrap.statusCode());
-        assertEquals("no-store", bootstrap.headers().firstValue("Cache-Control").orElseThrow());
-        assertTrue(bootstrap.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+    void returnsClientConfigWithoutSettingCookies() throws Exception {
+        var bootstrap = send(graphql("/graphql", """
+                { clientConfig { preferredLanguages(default: ["fr"]) currency(default: "EUR") } }
+                """));
+        assertEquals(200, bootstrap.statusCode(), bootstrap::body);
         assertTrue(bootstrap.headers().allValues("Set-Cookie").isEmpty());
         assertEquals(json.readTree("""
-                {"language":"de","currency":"USD"}
+                {"data":{"clientConfig":{"preferredLanguages":["fr"],"currency":"EUR"}}}
                 """), json.readTree(bootstrap.body()));
+        assertEquals(404, get("/client-config").statusCode());
         assertEquals(404, send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("locale=en"))).statusCode());
     }

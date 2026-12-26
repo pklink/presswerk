@@ -4,6 +4,9 @@ services:
     build:
       context: .
       target: frontend
+      args:
+        VITE_DEFAULT_LANGUAGES: ${VITE_DEFAULT_LANGUAGES:-}
+        VITE_DEFAULT_CURRENCY: ${VITE_DEFAULT_CURRENCY:-}
     ports:
       - "${PRESSWERK_BIND:-4000}:80"
     depends_on:
@@ -15,9 +18,6 @@ services:
     build:
       context: .
       target: backend
-    environment:
-      PRESSWERK_DEFAULT_LOCALE: ${PRESSWERK_DEFAULT_LOCALE:-en}
-      PRESSWERK_CURRENCY: ${PRESSWERK_CURRENCY:-EUR}
     volumes:
       - presswerk-data:/data
     restart: unless-stopped

@@ -14,8 +14,19 @@ async function requestJson(path, options) {
     return response.json();
 }
 
-export function loadClientConfig() {
-    return requestJson("/client-config");
+export async function loadClientConfig() {
+    const languages = import.meta.env.VITE_DEFAULT_LANGUAGES?.split(",")
+        .map(language => language.trim()).filter(Boolean);
+    const currency = import.meta.env.VITE_DEFAULT_CURRENCY?.trim() || "EUR";
+    const {clientConfig} = await graphql(`
+        query ClientConfig($languages: [String!], $currency: String) {
+            clientConfig {
+                preferredLanguages(default: $languages)
+                currency(default: $currency)
+            }
+        }
+    `, {languages: languages?.length ? languages : ["en"], currency});
+    return clientConfig;
 }
 
 export async function graphql(query, variables, {mutationField, signal} = {}) {

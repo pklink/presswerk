@@ -8,12 +8,12 @@ export default defineConfig({
     use: {baseURL, trace: "retain-on-failure"},
     webServer: {
         command: "node browser/start-app.js",
-        url: `${baseURL}/client-config`,
+        url: baseURL,
         timeout: 300_000,
         env: {
             PRESSWERK_BIND: new URL(baseURL).host,
-            PRESSWERK_DEFAULT_LOCALE: "en",
-            PRESSWERK_CURRENCY: "USD"
+            VITE_DEFAULT_LANGUAGES: "fr, en, de",
+            VITE_DEFAULT_CURRENCY: "USD"
         },
         gracefulShutdown: {signal: "SIGTERM", timeout: 30_000}
     }
