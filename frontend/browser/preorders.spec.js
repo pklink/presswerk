@@ -80,7 +80,7 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL("/");
 });
 
-test("restores the list scroll position after going back and reloading the rows", async ({page}) => {
+test("restores the list scroll position after a failed load and retry", async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     const album = "Scroll restoration album";
     const detail = await createPreorder(page, album);
@@ -101,7 +101,10 @@ test("restores the list scroll position after going back and reloading the rows"
         if (!route.request().postDataJSON().query.includes("query PreorderList")) {
             return route.fallback();
         }
-        if (++listRequests === 2) await returnResponse.promise;
+        if (++listRequests === 2) {
+            await returnResponse.promise;
+            return route.fulfill({status: 500});
+        }
         await route.fulfill({json: {data: {preorders}}});
     });
 
@@ -120,6 +123,8 @@ test("restores the list scroll position after going back and reloading the rows"
     } finally {
         returnResponse.resolve();
     }
+    await expect(page.getByRole("alert")).toHaveText("Could not load data.");
+    await page.getByRole("button", {name: "Try again"}).click();
     await expect(row).toBeInViewport();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
 });

@@ -58,7 +58,7 @@ const {data, loading, error, retry} = useRead(`
 }));
 
 watchPostEffect(() => {
-    if (!loading.value) renderedListRoute.value = router.currentRoute.value;
+    if (!loading.value && !error.value) renderedListRoute.value = router.currentRoute.value;
 });
 </script>
 
