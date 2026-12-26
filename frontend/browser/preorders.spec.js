@@ -74,6 +74,18 @@ test("keeps unsaved form input when switching the language", async ({page}) => {
     await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
 });
 
+test("applies rapid language switches in order", async ({page}) => {
+    await page.goto("/");
+    const selector = page.locator("#spa-locale");
+    await selector.selectOption("de");
+    await selector.selectOption("en");
+    await expect(selector).toHaveValue("en");
+    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
+    await page.reload();
+    await expect(selector).toHaveValue("en");
+    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
+});
+
 test("keeps live search out of the browser history", async ({page}) => {
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true}).click();

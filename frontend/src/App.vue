@@ -13,9 +13,14 @@ const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
 const selectedLanguage = ref("en");
+const switching = ref(false);
 const t = key => messages[display.value.language][key] ?? key;
 
 async function changeLanguage() {
+    if (switching.value) {
+        return;
+    }
+    switching.value = true;
     const language = selectedLanguage.value;
     try {
         const response = await fetch("/locale", {
@@ -26,12 +31,13 @@ async function changeLanguage() {
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
+        display.value = {...display.value, language};
+        document.documentElement.lang = language;
     } catch {
         selectedLanguage.value = display.value.language;
-        return;
+    } finally {
+        switching.value = false;
     }
-    display.value = {...display.value, language};
-    document.documentElement.lang = language;
 }
 
 async function load() {
@@ -97,7 +103,8 @@ onMounted(load);
         <a href="https://github.com/pklink/presswerk" class="link text-sm">{{ t("github") }}</a>
         <div v-if="config" class="flex flex-wrap items-center gap-2">
           <label for="spa-locale" class="text-sm">{{ t("language") }}</label>
-          <select id="spa-locale" class="select select-sm" v-model="selectedLanguage" @change="changeLanguage">
+          <select id="spa-locale" class="select select-sm" v-model="selectedLanguage" :disabled="switching"
+                  @change="changeLanguage">
             <option value="en" lang="en">English</option>
             <option value="de" lang="de">Deutsch</option>
           </select>
