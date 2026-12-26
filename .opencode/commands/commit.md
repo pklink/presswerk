@@ -1,0 +1,1 @@
+Review all staged, unstaged, and untracked changes. Stage related changes together and commit each group separately according to the commit rules in AGENTS.md. If it's unclear whether a change is ready to commit, leave it out and report it. If there are no changes, say so.
