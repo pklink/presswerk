@@ -9,7 +9,7 @@ import {useWrite} from "./useWrite.js";
 import WriteErrors from "./WriteErrors.vue";
 
 const route = useRoute();
-const {config, notice, t} = inject("client");
+const {display, notice, t} = inject("client");
 const {pending, errors, write} = useWrite();
 const detailFields = "id artist album status quickTargets shop orderedAt releaseDate price coverUrl articleUrl orderUrl notes";
 const {data, loading, error, retry} = useRead(`
@@ -75,9 +75,9 @@ async function updateStatus(targetStatus) {
             <dt class="text-base-content/70">{{ t("shop") }}</dt>
             <dd class="wrap-anywhere">{{ record.shop ?? "–" }}</dd>
             <dt class="text-base-content/70">{{ t("orderedAt") }}</dt>
-            <dd>{{ formatDate(record.orderedAt, config.language) }}</dd>
+            <dd>{{ formatDate(record.orderedAt, display.language) }}</dd>
             <dt class="text-base-content/70">{{ t("release") }}</dt>
-            <dd>{{ formatDate(record.releaseDate, config.language) }}</dd>
+            <dd>{{ formatDate(record.releaseDate, display.language) }}</dd>
             <template v-for="link in links" :key="link.field">
               <dt class="text-base-content/70">{{ t(link.field) }}</dt>
               <dd class="wrap-anywhere">
@@ -87,7 +87,7 @@ async function updateStatus(targetStatus) {
               </dd>
             </template>
             <dt class="text-base-content/70">{{ t("price") }}</dt>
-            <dd id="spa-preorder-price">{{ formatPrice(record.price, config.language, config.currency) }}</dd>
+            <dd id="spa-preorder-price">{{ formatPrice(record.price, display.language, display.currency) }}</dd>
           </dl>
           <div v-if="record.notes != null">
             <h2 class="text-sm text-base-content/70">{{ t("notes") }}</h2>

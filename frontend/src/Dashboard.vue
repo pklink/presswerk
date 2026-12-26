@@ -5,7 +5,7 @@ import ReadState from "./ReadState.vue";
 import StatusBadge from "./StatusBadge.vue";
 import {useRead} from "./useRead.js";
 
-const {config, t} = inject("client");
+const {display, t} = inject("client");
 const {data, loading, error, retry} = useRead(`
     query Dashboard {
         dashboard { open received cancelled months { month preorders { id artist album releaseDate status } } }
@@ -39,7 +39,7 @@ const {data, loading, error, retry} = useRead(`
         </div>
         <div v-for="group in data.dashboard.months" :id="`spa-month-${group.month}`" :key="group.month">
           <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">
-            {{ formatMonth(group.month, config.language) }}
+            {{ formatMonth(group.month, display.language) }}
           </h3>
           <ul class="divide-y divide-base-300 rounded-box border border-base-300 bg-base-200/40">
             <li v-for="record in group.preorders" :key="record.id">
@@ -49,7 +49,7 @@ const {data, loading, error, retry} = useRead(`
                   <strong v-if="record.artist">{{ record.artist }} – </strong>{{ record.album }}
                 </span>
                 <span class="flex flex-wrap items-center gap-3 text-sm sm:shrink-0">
-                  <time :datetime="record.releaseDate">{{ formatDate(record.releaseDate, config.language) }}</time>
+                  <time :datetime="record.releaseDate">{{ formatDate(record.releaseDate, display.language) }}</time>
                   <StatusBadge :status="record.status" />
                 </span>
               </RouterLink>

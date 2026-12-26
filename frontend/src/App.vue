@@ -8,11 +8,12 @@ import ReadState from "./ReadState.vue";
 const route = useRoute();
 const main = ref(null);
 const config = shallowRef(null);
+const display = shallowRef({language: "en", currency: ""});
 const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
 const selectedLanguage = ref("en");
-const t = key => messages[config.value?.language ?? "en"][key] ?? key;
+const t = key => messages[display.value.language][key] ?? key;
 
 async function changeLanguage() {
     const language = selectedLanguage.value;
@@ -26,10 +27,10 @@ async function changeLanguage() {
             throw new Error(`HTTP ${response.status}`);
         }
     } catch {
-        selectedLanguage.value = config.value.language;
+        selectedLanguage.value = display.value.language;
         return;
     }
-    config.value = {...config.value, language};
+    display.value = {...display.value, language};
     document.documentElement.lang = language;
 }
 
@@ -38,8 +39,9 @@ async function load() {
     failed.value = false;
     try {
         config.value = await loadClientConfig();
-        selectedLanguage.value = config.value.language;
-        document.documentElement.lang = config.value.language;
+        display.value = {language: config.value.language, currency: config.value.currency};
+        selectedLanguage.value = display.value.language;
+        document.documentElement.lang = display.value.language;
     } catch {
         failed.value = true;
     } finally {
@@ -47,8 +49,8 @@ async function load() {
     }
 }
 
-provide("client", {config, load, notice, t});
-watch(() => [route.meta.title, config.value], ([title]) => {
+provide("client", {config, display, load, notice, t});
+watch(() => [route.meta.title, display.value], ([title]) => {
     document.title = title ? `${t(title)} · Presswerk` : "Presswerk";
 }, {immediate: true});
 watch(() => route.path, async () => {

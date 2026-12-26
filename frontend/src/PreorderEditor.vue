@@ -10,7 +10,7 @@ import WriteErrors from "./WriteErrors.vue";
 
 const props = defineProps({id: String});
 const router = useRouter();
-const {config, notice, t} = inject("client");
+const {config, display, notice, t} = inject("client");
 const {pending, errors, write} = useWrite();
 const fields = {
     artist: "text", album: "text", shop: "text", orderedAt: "date", releaseDate: "date",
@@ -155,7 +155,7 @@ async function save() {
             <div v-for="(type, field) in fields" :key="field" class="grid content-start gap-1"
                  :class="{'sm:col-span-2': field === 'notes'}">
               <label :for="`spa-editor-${field}`" class="text-sm font-medium">
-                {{ t(field) }}{{ field === "album" ? " *" : "" }}{{ field === "price" ? ` (${config.currency})` : "" }}
+                {{ t(field) }}{{ field === "album" ? " *" : "" }}{{ field === "price" ? ` (${display.currency})` : "" }}
               </label>
               <select v-if="type === 'select'" v-bind="attributes(field)" v-model="draft[field]" class="select w-full">
                 <option v-for="status in statuses" :key="status" :value="status">{{ t(`status.${status}`) }}</option>
