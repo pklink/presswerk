@@ -25,7 +25,7 @@ Requested scope (if any): $ARGUMENTS
 - In both cases, verify repository ownership (`rev-parse --path-format=absolute --git-common-dir`), the listed HEAD and branch or detached state, and that no merge, rebase, cherry-pick, revert, bisect, or sequencer operation is in progress. Require `ls-files -v -z --cached` to succeed with no lowercase (`assume-unchanged`) or `S` (`skip-worktree`) index flags. Skip any worktree whose checks fail or cannot be verified.
 - With the Git invocation for that worktree, require the `files` ref format (`rev-parse --show-ref-format`) and locate the `HEAD` reflog with `rev-parse --path-format=absolute --git-path logs/HEAD`. Read both the old and new object IDs from every entry, ignoring all-zero IDs. For each distinct ID, require `for-each-ref --contains=<id> --count=1 --format='%(refname)' refs/heads refs/tags` to succeed. A retained local branch or tag satisfies the check for that ID.
 - If no retained ref contains a reflog commit, allow it only for a verified stale registration and only if a commit in the verified `main` history has the same root tree ID. Compare tree IDs with replacement objects disabled. Report the matching commit and that the original history may be lost. Skip the worktree if any check fails or the full reflog cannot be verified.
-- Report verified local branch candidates without deleting them. A request to run cleanup authorizes removing eligible worktrees, including verified stale registrations, and deleting verified remote branch candidates. Do not ask for confirmation. Respect any narrower scope requested by the user. If there are no candidates, skip removal and produce the report below.
+- Leave verified local branch candidates for the confirmation after the report. A request to run cleanup authorizes removing eligible worktrees, including verified stale registrations, and deleting verified remote branch candidates without confirmation. Respect any narrower scope requested by the user. If there are no candidates, skip removal and produce the report below.
 
 ## Remove verified worktrees and remote branches
 
@@ -42,3 +42,5 @@ Report every inspected local branch, live remote branch, and worktree in one Mar
 | --- | --- | --- | --- | --- | --- |
 
 Use **Yes**, **No**, or **Unverified** based on the latest checks and give the reason. Report what actually happened separately, including errors; eligible local branches are **Candidate only**. If the run stops early, say why and only report items already inspected.
+
+After a completed run, ask below the table whether to delete any **Candidate only** branches. On explicit confirmation, apply the removal rechecks above, delete only the still-eligible confirmed branches with `git branch -d -- <branch>`, and report the results.
