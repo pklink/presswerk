@@ -14,7 +14,7 @@
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is stored in your browser session. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
+The UI supports English (default) and German. Switch languages in the footer; your choice is saved locally in your browser. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
@@ -61,22 +61,19 @@ Set these environment variables to override the Micronaut defaults:
 
 | Environment variable | Default | Description |
 |:---------------------|:--------|:------------|
-| `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
+| `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`) when no language is saved in the browser. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 
 ## GraphQL clients
 
-1. Send `GET /client-config` on the same origin. Keep the `PRESSWERK_SESSION` cookie set by the server.
-   The JSON response contains `csrfToken`, `language` (`en` or `de`),
-   and `currency` (the configured display label). The response is session-specific and sent with `Cache-Control: no-store`.
-2. Send queries and mutations as `POST` requests to the fixed endpoint `/graphql` with `Content-Type: application/json`,
-   `X-CSRF-Token: <csrfToken>`, and the same session cookie. Use a JSON body with `query` and optional `variables`.
-   Browsers send the cookie with same-origin `fetch`; other clients should use a cookie jar.
+Send queries and mutations as `POST` requests to `/graphql` with `Content-Type: application/json`.
+Use a JSON body with `query` and optional `variables`. No session cookie or CSRF token is required.
+Browser requests must come from the same origin. If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`.
 
-If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`. A missing or mismatched
-session token returns `403`. Fetch `/client-config` again to initialize a new session if it has expired.
+The UI uses `GET /client-config` to read the installation's default `language` (`en` or `de`) and `currency`
+(the configured display label). GraphQL clients can call `/graphql` directly.
 
 ## Run with Docker
 
@@ -92,7 +89,7 @@ PRESSWERK_DEFAULT_LOCALE=en
 PRESSWERK_CURRENCY=EUR
 ```
 
-Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql`, `/client-config`, and `/locale` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
+Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql` and `/client-config` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
