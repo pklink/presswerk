@@ -63,6 +63,50 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
 });
 
+test("restores the list scroll position after going back and reloading the rows", async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    const album = "Scroll restoration album";
+    const detail = await createPreorder(page, album);
+    const id = detail.split("/").at(-1);
+    const preorders = Array.from({length: 30}, (_, index) => ({
+        id: `-${index + 1}`,
+        artist: "Smoke test artist",
+        album: `Record ${index + 1}`,
+        shop: "Record shop",
+        releaseDate: null,
+        status: "PREORDERED"
+    }));
+    preorders.push({...preorders[0], id, album});
+
+    const returnResponse = Promise.withResolvers();
+    let listRequests = 0;
+    await page.route("**/graphql", async route => {
+        if (!route.request().postDataJSON().query.includes("query PreorderList")) {
+            return route.fallback();
+        }
+        if (++listRequests === 2) await returnResponse.promise;
+        await route.fulfill({json: {data: {preorders}}});
+    });
+
+    const list = "/preorders?sort=artist";
+    await page.goto(list);
+    const row = page.getByRole("link", {name: album});
+    await row.scrollIntoViewIfNeeded();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    expect(scrollY).toBeGreaterThan(844);
+    await row.click();
+    await expect(page.getByRole("heading", {name: album})).toBeVisible();
+    try {
+        await page.goBack();
+        await expect(page).toHaveURL(list);
+        await expect(page.getByRole("status").filter({hasText: "Loading…"})).toBeVisible();
+    } finally {
+        returnResponse.resolve();
+    }
+    await expect(row).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
+});
+
 test("rejects duplicate records and stale writes without losing the draft", async ({page, context}) => {
     const album = "Conflicting smoke test album";
     const detail = await createPreorder(page, album);

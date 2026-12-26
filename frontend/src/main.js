@@ -6,11 +6,15 @@ import PreorderDelete from "./PreorderDelete.vue";
 import PreorderDetail from "./PreorderDetail.vue";
 import PreorderEditor from "./PreorderEditor.vue";
 import PreorderList from "./PreorderList.vue";
+import {restoreListScroll} from "./listScroll.js";
 import "../css/app.css";
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     scrollBehavior(to, from, savedPosition) {
+        if (savedPosition && to.name === "preorders") {
+            return restoreListScroll(router.currentRoute, to, savedPosition);
+        }
         return savedPosition ?? (to.path === from.path ? false : {top: 0});
     },
     routes: [

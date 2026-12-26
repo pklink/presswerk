@@ -1,7 +1,8 @@
 <script setup>
-import {computed, inject, onScopeDispose, ref, watch} from "vue";
+import {computed, inject, onScopeDispose, ref, watch, watchPostEffect} from "vue";
 import {useRoute, useRouter} from "vue-router";
 import {formatDate} from "./format.js";
+import {renderedListRoute} from "./listScroll.js";
 import ReadState from "./ReadState.vue";
 import {statuses} from "./statuses.js";
 import StatusBadge from "./StatusBadge.vue";
@@ -55,6 +56,10 @@ const {data, loading, error, retry} = useRead(`
     status: filters.value.status.toUpperCase() || null,
     sort: filters.value.sort.toUpperCase()
 }));
+
+watchPostEffect(() => {
+    if (!loading.value) renderedListRoute.value = router.currentRoute.value;
+});
 </script>
 
 <template>
