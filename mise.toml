@@ -30,8 +30,8 @@ description = "Run precommit checks"
 run = "./gradlew check"
 
 [tasks.browser]
-description = "Run browser smoke tests against the backend and built SPA"
-run = ["./gradlew installDist", "npm --prefix frontend run build:spa", "npm --prefix frontend run test:browser"]
+description = "Run browser smoke tests against the Docker Compose stack"
+run = "npm --prefix frontend run test:browser"
 
 [tasks.release]
 description = "Commit and tag a release, then start the next -dev version locally"

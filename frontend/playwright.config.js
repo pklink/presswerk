@@ -8,13 +8,14 @@ export default defineConfig({
     use: {baseURL, trace: "retain-on-failure"},
     webServer: {
         command: "node browser/start-app.js",
-        url: baseURL,
+        url: `${baseURL}/client-config`,
+        timeout: 300_000,
         env: {
-            PORT: new URL(baseURL).port,
-            MICRONAUT_SERVER_HOST: "127.0.0.1",
+            PRESSWERK_BIND: new URL(baseURL).host,
+            GRAPHQL_PATH: "/graphql",
             PRESSWERK_DEFAULT_LOCALE: "en",
             PRESSWERK_CURRENCY: "USD"
         },
-        gracefulShutdown: {signal: "SIGTERM", timeout: 5000}
+        gracefulShutdown: {signal: "SIGTERM", timeout: 30_000}
     }
 });

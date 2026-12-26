@@ -17,22 +17,19 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class SpaHttpTest {
+class ClientHttpTest {
     @TempDir Path temp;
     private EmbeddedServer server;
     private HttpClient client;
 
     @BeforeEach
-    void start() throws Exception {
+    void start() {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
-                "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("spa.db").toString(),
-                "presswerk.frontend-dist-directory", Path.of(getClass().getResource("/test-spa").toURI()).toString(),
+                "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
                 "presswerk.default-locale", "de", "presswerk.currency", "USD"));
         client = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
@@ -48,30 +45,10 @@ class SpaHttpTest {
     }
 
     @Test
-    void servesTheSpaOnlyOnKnownNavigationRoutesAndServesItsAssets() throws Exception {
-        var entry = get("/");
-        assertEquals(200, entry.statusCode());
-        assertEquals("no-cache", entry.headers().firstValue("Cache-Control").orElseThrow());
-        assertTrue(entry.headers().firstValue("Content-Type").orElseThrow().startsWith("text/html"));
-        assertTrue(entry.body().contains("<div id=\"app\"></div>"));
-        for (String path : new String[]{"/preorders", "/preorders?q=Artist%20Name&sort=artist", "/preorders/42",
-                "/preorders/-1", "/preorders/new", "/preorders/42/edit", "/preorders/42/delete"}) {
-            var deepLink = get(path);
-            assertEquals(200, deepLink.statusCode(), path);
-            assertEquals(entry.body(), deepLink.body(), path);
-        }
-
-        assertBundle(entry.body(), "src", "js", "javascript");
-        assertBundle(entry.body(), "href", "css", "text/css");
-        for (String path : new String[]{"/unknown", "/app", "/preorders/new/edit", "/preorders/42/status",
-                "/assets/missing.js", "/assets/app.js", "/assets/app.css"}) {
+    void doesNotServeFrontendRoutes() throws Exception {
+        for (String path : new String[]{"/", "/preorders", "/preorders/42/edit", "/assets/test.js"}) {
             assertEquals(404, get(path).statusCode(), path);
         }
-        assertEquals(405, get("/graphql").statusCode());
-        var oldForm = client.send(HttpRequest.newBuilder(server.getURI().resolve("/preorders"))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("album=Removed")).build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(405, oldForm.statusCode());
     }
 
     @Test
@@ -99,15 +76,6 @@ class SpaHttpTest {
         var jsonChange = switchLanguageJson(token);
         assertEquals(204, jsonChange.statusCode());
         assertEquals("de", json.readTree(get("/client-config").body()).path("language").asString());
-    }
-
-    private void assertBundle(String html, String attribute, String extension, String contentType) throws Exception {
-        var asset = Pattern.compile(attribute + "=\"(/assets/[^\"\\s]+\\." + extension + ")\"").matcher(html);
-        assertTrue(asset.find(), html);
-        var response = get(asset.group(1));
-        assertEquals(200, response.statusCode());
-        assertTrue(response.headers().firstValue("Content-Type").orElseThrow().contains(contentType));
-        assertFalse(response.body().isBlank());
     }
 
     private HttpResponse<String> get(String path) throws Exception {

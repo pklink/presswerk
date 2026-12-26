@@ -1,0 +1,35 @@
+:80 {
+	root * /srv
+
+	@api path /client-config /locale {$GRAPHQL_PATH:/graphql}
+	handle @api {
+		reverse_proxy backend:4000
+	}
+
+	@assets path /assets /assets/*
+	handle @assets {
+		file_server
+	}
+
+	# Keep these paths in sync with frontend/src/main.js.
+	@pages {
+		method GET HEAD
+		path_regexp (?i)^/(?:preorders(?:/new|/-?[0-9]+(?:/edit|/delete)?)?/?)?$
+	}
+	handle @pages {
+		header Cache-Control no-cache
+		rewrite * /index.html
+		file_server
+	}
+
+	@unknownPage method GET HEAD
+	handle @unknownPage {
+		header Cache-Control no-cache
+		rewrite * /index.html
+		file_server {
+			status 404
+		}
+	}
+
+	respond 404
+}
