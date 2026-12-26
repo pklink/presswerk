@@ -91,7 +91,7 @@ onMounted(load);
       </div>
     </header>
     <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
-      <ReadState :loading="loading" :failed="failed" @retry="load">
+      <ReadState :loading="loading && route.name !== 'not-found'" :failed="failed && route.name !== 'not-found'" @retry="load">
         <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
           <component :is="Component" :key="route.path" />
