@@ -7,7 +7,7 @@ export class GraphQLRequestError extends Error {
 }
 
 async function requestJson(path, options) {
-    const response = await fetch(path, {mode: "same-origin", credentials: "omit", ...options});
+    const response = await fetch(path, {mode: "same-origin", ...options});
     if (!response.ok) {
         throw new GraphQLRequestError("http", `HTTP ${response.status}`, response.status);
     }

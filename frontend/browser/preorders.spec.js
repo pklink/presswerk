@@ -17,9 +17,12 @@ async function createPreorder(page, album) {
     return new URL(page.url()).pathname;
 }
 
-test("reads and writes preorders on the public URLs", async ({page}) => {
+test("reads and writes preorders on the public URLs", async ({page, context, baseURL}) => {
     await page.setViewportSize({width: 390, height: 844});
+    await context.addCookies([{name: "proxy_auth", value: "test", url: baseURL, httpOnly: true}]);
+    const bootstrap = page.waitForRequest("**/client-config");
     expect((await page.goto("/")).status()).toBe(200);
+    expect(await (await bootstrap).headerValue("cookie")).toContain("proxy_auth=test");
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
     await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
