@@ -32,11 +32,11 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("link", {name: album})).toBeVisible();
     await page.getByLabel("Language").selectOption("de");
-    await page.locator("#spa-locale-form").getByRole("button", {name: "Save"}).click();
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
     await page.getByLabel("Sprache").selectOption("en");
-    await page.locator("#spa-locale-form").getByRole("button", {name: "Speichern"}).click();
     await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
 
     await page.goto(`${detail}/edit`);
@@ -61,6 +61,29 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page.locator("#spa-page-notice")).toHaveText("Preorder deleted.");
     await page.goto(detail);
     await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
+});
+
+test("keeps unsaved form input when switching the language", async ({page}) => {
+    await page.goto("/preorders/new");
+    await page.getByLabel("Album").fill("Unsaved album");
+    await page.getByLabel("Language").selectOption("de");
+    await expect(page.getByRole("heading", {name: "Neue Vorbestellung"})).toBeVisible();
+    await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
+    await page.getByLabel("Sprache").selectOption("en");
+    await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
+    await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
+});
+
+test("applies rapid language switches in order", async ({page}) => {
+    await page.goto("/");
+    const selector = page.locator("#spa-locale");
+    await selector.selectOption("de");
+    await selector.selectOption("en");
+    await expect(selector).toHaveValue("en");
+    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
+    await page.reload();
+    await expect(selector).toHaveValue("en");
+    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
 });
 
 test("keeps live search out of the browser history", async ({page}) => {

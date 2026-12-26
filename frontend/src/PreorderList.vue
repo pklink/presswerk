@@ -10,7 +10,7 @@ import {useRead} from "./useRead.js";
 
 const route = useRoute();
 const router = useRouter();
-const {config, t} = inject("client");
+const {display, t} = inject("client");
 
 function first(value) {
     return (Array.isArray(value) ? value[0] : value) ?? "";
@@ -113,7 +113,7 @@ watchPostEffect(() => {
               </td>
               <td class="hidden wrap-anywhere sm:table-cell">{{ record.shop }}</td>
               <td class="order-4 col-span-2 p-0 text-sm sm:p-3">
-                <span class="sm:hidden">{{ t("release") }}: </span>{{ formatDate(record.releaseDate, config.language) }}
+                <span class="sm:hidden">{{ t("release") }}: </span>{{ formatDate(record.releaseDate, display.language) }}
               </td>
               <td class="order-2 p-0 sm:p-3"><StatusBadge :status="record.status" /></td>
             </tr>

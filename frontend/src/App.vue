@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
+import {nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
@@ -8,20 +8,46 @@ import ReadState from "./ReadState.vue";
 const route = useRoute();
 const main = ref(null);
 const config = shallowRef(null);
+const display = shallowRef({language: "en", currency: ""});
 const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
 const selectedLanguage = ref("en");
-const t = key => messages[config.value?.language ?? "en"][key] ?? key;
-const returnTo = computed(() => route.fullPath.split("#", 1)[0]);
+const switching = ref(false);
+const t = key => messages[display.value.language][key] ?? key;
+
+async function changeLanguage() {
+    if (switching.value) {
+        return;
+    }
+    switching.value = true;
+    const language = selectedLanguage.value;
+    try {
+        const response = await fetch("/locale", {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+            body: new URLSearchParams({_csrf: config.value.csrfToken, locale: language})
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        display.value = {...display.value, language};
+        document.documentElement.lang = language;
+    } catch {
+        selectedLanguage.value = display.value.language;
+    } finally {
+        switching.value = false;
+    }
+}
 
 async function load() {
     loading.value = true;
     failed.value = false;
     try {
         config.value = await loadClientConfig();
-        selectedLanguage.value = config.value.language;
-        document.documentElement.lang = config.value.language;
+        display.value = {language: config.value.language, currency: config.value.currency};
+        selectedLanguage.value = display.value.language;
+        document.documentElement.lang = display.value.language;
     } catch {
         failed.value = true;
     } finally {
@@ -29,8 +55,8 @@ async function load() {
     }
 }
 
-provide("client", {config, load, notice, t});
-watch(() => [route.meta.title, config.value], ([title]) => {
+provide("client", {config, display, load, notice, t});
+watch(() => [route.meta.title, display.value], ([title]) => {
     document.title = title ? `${t(title)} · Presswerk` : "Presswerk";
 }, {immediate: true});
 watch(() => route.path, async () => {
@@ -75,16 +101,14 @@ onMounted(load);
     <footer class="border-t border-base-300">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <a href="https://github.com/pklink/presswerk" class="link text-sm">{{ t("github") }}</a>
-        <form v-if="config" id="spa-locale-form" action="/locale" method="post" class="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="_csrf" :value="config.csrfToken">
-          <input type="hidden" name="return_to" :value="returnTo">
+        <div v-if="config" class="flex flex-wrap items-center gap-2">
           <label for="spa-locale" class="text-sm">{{ t("language") }}</label>
-          <select id="spa-locale" name="locale" class="select select-sm" v-model="selectedLanguage">
+          <select id="spa-locale" class="select select-sm" v-model="selectedLanguage" :disabled="switching"
+                  @change="changeLanguage">
             <option value="en" lang="en">English</option>
             <option value="de" lang="de">Deutsch</option>
           </select>
-          <button type="submit" class="btn btn-sm">{{ t("save") }}</button>
-        </form>
+        </div>
       </div>
     </footer>
   </div>
