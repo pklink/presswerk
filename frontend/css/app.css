@@ -7,11 +7,11 @@
 @plugin "../vendor/heroicons.cjs";
 
 /* daisyUI Tailwind Plugin. */
-@plugin "../vendor/daisyui.cjs" {
+@plugin "daisyui" {
   themes: false;
 }
 
-@plugin "../vendor/daisyui-theme.cjs" {
+@plugin "daisyui/theme" {
   name: "dark";
   default: false;
   prefersdark: true;
@@ -46,7 +46,7 @@
   --noise: 0;
 }
 
-@plugin "../vendor/daisyui-theme.cjs" {
+@plugin "daisyui/theme" {
   name: "light";
   default: true;
   prefersdark: false;
