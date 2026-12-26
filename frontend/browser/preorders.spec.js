@@ -1,4 +1,8 @@
+import {readFileSync} from "node:fs";
+import {parseEnv} from "node:util";
 import {expect, test} from "@playwright/test";
+
+const {version} = parseEnv(readFileSync(new URL("../../gradle.properties", import.meta.url), "utf8"));
 
 async function createPreorder(page, album) {
     await page.goto("/preorders/new");
@@ -17,6 +21,7 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     expect((await page.goto("/")).status()).toBe(200);
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
     const album = "Smoke test album";
     const detail = await createPreorder(page, album);
@@ -36,6 +41,7 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await page.getByLabel("Sprache").selectOption("en");
     await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
 
@@ -75,6 +81,7 @@ test("serves known routes and distinguishes unknown pages from missing assets", 
     for (const path of ["/unknown", "/preorders/new/edit", "/preorders/42/status"]) {
         expect((await page.goto(path)).status(), path).toBe(404);
         await expect(page.getByRole("heading", {name: "Page not found"})).toBeVisible();
+        await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     }
 
     const asset = await request.get("/assets/missing.js", {headers: {Accept: "text/html"}});

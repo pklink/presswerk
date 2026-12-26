@@ -15,6 +15,7 @@ const failed = ref(false);
 const selectedLanguage = ref("en");
 const switching = ref(false);
 const t = key => messages[display.value.language][key] ?? key;
+const version = import.meta.env.PRESSWERK_VERSION;
 
 async function changeLanguage() {
     if (switching.value) {
@@ -100,7 +101,10 @@ onMounted(load);
     </main>
     <footer class="border-t border-base-300">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <a href="https://github.com/pklink/presswerk" class="link text-sm">{{ t("github") }}</a>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>
+          <span id="spa-version">{{ t("version") }} {{ version }}</span>
+        </div>
         <div v-if="config" class="flex flex-wrap items-center gap-2">
           <label for="spa-locale" class="text-sm">{{ t("language") }}</label>
           <select id="spa-locale" class="select select-sm" v-model="selectedLanguage" :disabled="switching"
