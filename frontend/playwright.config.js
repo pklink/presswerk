@@ -12,7 +12,6 @@ export default defineConfig({
         timeout: 300_000,
         env: {
             PRESSWERK_BIND: new URL(baseURL).host,
-            GRAPHQL_PATH: "/graphql",
             PRESSWERK_DEFAULT_LOCALE: "en",
             PRESSWERK_CURRENCY: "USD"
         },

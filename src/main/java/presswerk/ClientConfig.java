@@ -8,7 +8,7 @@ import io.micronaut.http.annotation.Get;
 
 @Controller("/client-config")
 class ClientConfig {
-    public record Config(String graphqlPath, String csrfToken, String language, String currency) {}
+    public record Config(String csrfToken, String language, String currency) {}
 
     private final UiSession sessions;
     private final UiSettings settings;
@@ -21,7 +21,7 @@ class ClientConfig {
     @Get(produces = MediaType.APPLICATION_JSON)
     HttpResponse<Config> config(HttpRequest<?> request) {
         var session = sessions.getOrCreate(request);
-        return HttpResponse.ok(new Config(settings.graphqlPath, sessions.csrfToken(session),
+        return HttpResponse.ok(new Config(sessions.csrfToken(session),
                 sessions.language(session), settings.currency)).header("Cache-Control", "no-store");
     }
 }

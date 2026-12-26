@@ -94,19 +94,21 @@ class MigrationTest {
             assertTrue(bootstrap.headers().allValues("Set-Cookie").stream()
                     .anyMatch(cookie -> cookie.startsWith("PRESSWERK_SESSION=")));
             var config = json.readTree(bootstrap.body());
-            assertEquals("/api/graphql", config.path("graphqlPath").asString());
+            assertFalse(config.has("graphqlPath"));
             assertEquals("de", config.path("language").asString());
             assertEquals("USD", config.path("currency").asString());
             String token = config.path("csrfToken").asString();
             assertFalse(token.isBlank());
 
-            URI endpoint = server.getURI().resolve(config.path("graphqlPath").asString());
+            URI endpoint = server.getURI().resolve("/graphql");
             String query = "{ preorders { id } }";
             var response = send(client, graphqlRequest(endpoint, query)
                     .header("X-CSRF-Token", token).header("Sec-Fetch-Site", "same-origin").build());
             assertEquals(200, response.statusCode(), response::body);
             assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(response.body()));
             assertEquals(token, clientConfig(client, server).path("csrfToken").asString());
+            assertEquals(404, send(client, graphqlRequest(server.getURI().resolve("/api/graphql"), query)
+                    .header("X-CSRF-Token", token).build()).statusCode());
 
             assertEquals(405, send(client, HttpRequest.newBuilder(endpoint).GET().build()).statusCode());
             assertEquals(415, send(client, HttpRequest.newBuilder(endpoint).header("X-CSRF-Token", token)
@@ -217,7 +219,7 @@ class MigrationTest {
 
     private JsonNode query(HttpClient client, EmbeddedServer server, String query) throws Exception {
         var config = clientConfig(client, server);
-        URI endpoint = server.getURI().resolve(config.path("graphqlPath").asString());
+        URI endpoint = server.getURI().resolve("/graphql");
         var response = send(client, graphqlRequest(endpoint, query)
                 .header("X-CSRF-Token", config.path("csrfToken").asString()).build());
         assertEquals(200, response.statusCode(), response::body);

@@ -19,7 +19,7 @@ export function loadClientConfig() {
 }
 
 export async function graphql(config, query, variables, {mutationField, signal} = {}) {
-    const {data, errors} = await requestJson(config.graphqlPath, {
+    const {data, errors} = await requestJson("/graphql", {
         method: "POST",
         signal,
         headers: {

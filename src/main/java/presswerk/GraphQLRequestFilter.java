@@ -11,7 +11,7 @@ import io.micronaut.http.annotation.RequestFilter;
 import io.micronaut.http.annotation.ServerFilter;
 import io.micronaut.session.http.HttpSessionFilter;
 
-@ServerFilter("${graphql.path:/graphql}")
+@ServerFilter(GraphQLEndpoint.PATH)
 class GraphQLRequestFilter implements Ordered {
     private final UiSession sessions;
 
