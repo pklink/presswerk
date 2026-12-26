@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/pklink/presswerk/releases/tag/v0.7.0) - 2026-12-26
+
+- Replaced the Thymeleaf UI with a Vue 3 single-page app served by Micronaut. The web UI now requires JavaScript.
+- Switch between English and German without reloading the page or losing unsaved form edits.
+- Keep list search, filters, and sorting in the URL, avoid adding history entries while typing, and restore the list scroll position when navigating back.
+- Added `GET /client-config` for GraphQL client setup and `validatePreorder` for validation without saving.
+- Split frontend and backend development tasks, added Playwright smoke tests in CI, and updated Node.js to 26, Vue Router to 5, and Gradle to 9.9.4.
+
 ## [0.6.0](https://github.com/pklink/presswerk/releases/tag/v0.6.0) - 2026-12-24
 
 - Replaced the Phoenix application with Java 25, Micronaut, Thymeleaf, and GraphQL, keeping the same pages, URLs, English and German UI, and HTML forms that work without JavaScript.
