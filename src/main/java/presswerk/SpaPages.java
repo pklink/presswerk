@@ -23,9 +23,9 @@ class SpaPages {
     private final UiSession sessions;
     private final Path indexFile;
 
-    SpaPages(UiSession sessions, @Value("${presswerk.spa-directory}") String spaDirectory) {
+    SpaPages(UiSession sessions, @Value("${presswerk.frontend-dist-directory}") String frontendDistDirectory) {
         this.sessions = sessions;
-        this.indexFile = Path.of(spaDirectory, "index.html");
+        this.indexFile = Path.of(frontendDistDirectory, "index.html");
     }
 
     @Get(uris = {"/", "/preorders", "/preorders/{id:-?[0-9]+}", "/preorders/new",

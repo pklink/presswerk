@@ -24,7 +24,7 @@ COPY --from=frontend /workspace/frontend/dist ./spa
 
 ENV MICRONAUT_SERVER_HOST=0.0.0.0 \
     DATABASE_PATH=/data/presswerk.db \
-    PRESSWERK_SPA_DIRECTORY=/app/spa
+    PRESSWERK_FRONTEND_DIST_DIRECTORY=/app/spa
 USER 65534:65534
 EXPOSE 4000
 CMD ["/app/bin/presswerk"]

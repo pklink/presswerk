@@ -56,7 +56,7 @@ Set these environment variables to override the Micronaut defaults:
 |:---------------------|:--------|:------------|
 | `PRESSWERK_DEFAULT_LOCALE` | `en` | Default UI language (`en` or `de`). The footer language switcher still overrides it for the browser session. |
 | `PRESSWERK_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
-| `PRESSWERK_SPA_DIRECTORY` | `frontend/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
+| `PRESSWERK_FRONTEND_DIST_DIRECTORY` | `frontend/dist` in the working directory | Directory containing the built SPA. The Docker image sets this to `/app/spa`. |
 
 For example, run `PRESSWERK_DEFAULT_LOCALE=de PRESSWERK_CURRENCY=USD mise run dev:backend`.
 

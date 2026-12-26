@@ -9,7 +9,7 @@ const executable = fileURLToPath(new URL("../../build/install/presswerk/bin/pres
 const app = spawn(executable, [`--presswerk.database-path=${join(temp, "presswerk.db")}`], {
     env: {
         ...process.env,
-        PRESSWERK_SPA_DIRECTORY: fileURLToPath(new URL("../dist", import.meta.url))
+        PRESSWERK_FRONTEND_DIST_DIRECTORY: fileURLToPath(new URL("../dist", import.meta.url))
     },
     stdio: "inherit"
 });
