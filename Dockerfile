@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS frontend
 WORKDIR /workspace
 COPY frontend/package*.json frontend/
 RUN npm --prefix frontend ci --no-audit --no-fund

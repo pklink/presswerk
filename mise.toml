@@ -1,7 +1,7 @@
 [tools]
 opencode = "2"
 java = "25"
-node = "24"
+node = "26"
 
 [tasks.setup]
 description = "Set up the local development environment"
