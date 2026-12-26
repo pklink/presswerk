@@ -1,7 +1,7 @@
 :80 {
 	root * /srv
 
-	@api path /client-config /locale /graphql
+	@api path /client-config /graphql
 	handle @api {
 		reverse_proxy backend:4000
 	}

@@ -1,7 +1,6 @@
 package presswerk;
 
 import io.micronaut.core.annotation.Nullable;
-import io.micronaut.core.order.Ordered;
 import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -9,19 +8,14 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.RequestFilter;
 import io.micronaut.http.annotation.ServerFilter;
-import io.micronaut.session.http.HttpSessionFilter;
+import io.micronaut.http.server.util.HttpHostResolver;
 
 @ServerFilter(GraphQLEndpoint.PATH)
-class GraphQLRequestFilter implements Ordered {
-    private final UiSession sessions;
+class GraphQLRequestFilter {
+    private final HttpHostResolver hosts;
 
-    GraphQLRequestFilter(UiSession sessions) {
-        this.sessions = sessions;
-    }
-
-    @Override
-    public int getOrder() {
-        return HttpSessionFilter.ORDER + 1;
+    GraphQLRequestFilter(HttpHostResolver hosts) {
+        this.hosts = hosts;
     }
 
     @RequestFilter
@@ -36,7 +30,9 @@ class GraphQLRequestFilter implements Ordered {
         if (fetchSite != null && !fetchSite.equals("same-origin") && !fetchSite.equals("none")) {
             return HttpResponse.status(HttpStatus.FORBIDDEN);
         }
-        sessions.checkCsrf(request, request.getHeaders().get("X-CSRF-Token"));
+        if (request.getOrigin().filter(origin -> !origin.equalsIgnoreCase(hosts.resolve(request))).isPresent()) {
+            return HttpResponse.status(HttpStatus.FORBIDDEN);
+        }
         return null;
     }
 }

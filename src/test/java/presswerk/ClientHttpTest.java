@@ -8,13 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
 
-import java.net.CookieManager;
-import java.net.CookiePolicy;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -23,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClientHttpTest {
     @TempDir Path temp;
+    private final ObjectMapper json = new ObjectMapper();
     private EmbeddedServer server;
     private HttpClient client;
 
@@ -30,8 +27,8 @@ class ClientHttpTest {
     void start() {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
                 "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
-                "presswerk.default-locale", "de", "presswerk.currency", "USD"));
-        client = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
+                "graphql.path", "/api/graphql", "presswerk.default-locale", "de", "presswerk.currency", "USD"));
+        client = HttpClient.newHttpClient();
     }
 
     @AfterEach
@@ -52,51 +49,72 @@ class ClientHttpTest {
     }
 
     @Test
-    void bootstrapsAndSwitchesLanguageWithoutLosingFilters() throws Exception {
-        var json = new ObjectMapper();
+    void servesInstallationSettingsWithoutSettingCookies() throws Exception {
         var bootstrap = get("/client-config");
         assertEquals(200, bootstrap.statusCode());
         assertEquals("no-store", bootstrap.headers().firstValue("Cache-Control").orElseThrow());
         assertTrue(bootstrap.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
-        var config = json.readTree(bootstrap.body());
-        assertEquals("de", config.path("language").asString());
-        assertEquals("USD", config.path("currency").asString());
-        String token = config.path("csrfToken").asString();
-        String path = "/preorders?q=Artist%20Name&status=shipped&sort=artist";
-        assertEquals(403, switchLanguage("wrong", path).statusCode());
-        assertEquals("de", json.readTree(get("/client-config").body()).path("language").asString());
-        var change = switchLanguage(token, path);
-        assertEquals(303, change.statusCode());
-        assertEquals(path, change.headers().firstValue("location").orElseThrow());
-        var updated = json.readTree(get("/client-config").body());
-        assertEquals("en", updated.path("language").asString());
-        assertEquals(token, updated.path("csrfToken").asString());
-        assertEquals("/", switchLanguage(token, "///preorders").headers().firstValue("location").orElseThrow());
-        var jsonChange = switchLanguageJson(token);
-        assertEquals(204, jsonChange.statusCode());
-        assertEquals("de", json.readTree(get("/client-config").body()).path("language").asString());
+        assertTrue(bootstrap.headers().allValues("Set-Cookie").isEmpty());
+        assertEquals(json.readTree("""
+                {"language":"de","currency":"USD"}
+                """), json.readTree(bootstrap.body()));
+        assertEquals(404, send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("locale=en"))).statusCode());
+    }
+
+    @Test
+    void acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens() throws Exception {
+        var write = send(graphql("/graphql", """
+                mutation { createPreorder(input: {album: "New album"}) { preorder { album } } }
+                """).header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
+        assertEquals(200, write.statusCode(), write::body);
+        assertTrue(write.headers().allValues("Set-Cookie").isEmpty());
+        assertEquals("New album", json.readTree(write.body()).at("/data/createPreorder/preorder/album").asString());
+
+        String query = "{ preorders { album } }";
+        var read = send(graphql("/graphql", query));
+        assertEquals(200, read.statusCode(), read::body);
+        assertEquals("New album", json.readTree(read.body()).at("/data/preorders/0/album").asString());
+        assertEquals(404, send(graphql("/api/graphql", query)).statusCode());
+    }
+
+    @Test
+    void requiresJsonPostForGraphQL() throws Exception {
+        var get = get("/graphql");
+        assertEquals(405, get.statusCode());
+        assertEquals("POST", get.headers().firstValue("Allow").orElseThrow());
+        assertEquals(415, send(request("/graphql").header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"{ preorders { id } }\"}"))).statusCode());
+    }
+
+    @Test
+    void rejectsCrossOriginWrites() throws Exception {
+        String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
+        for (String site : new String[]{"cross-site", "same-site"}) {
+            assertEquals(403, send(graphql("/graphql", mutation).header("Sec-Fetch-Site", site)).statusCode(), site);
+        }
+        for (String origin : new String[]{"http://127.0.0.1:1", "null"}) {
+            assertEquals(403, send(graphql("/graphql", mutation).header("Origin", origin)).statusCode(), origin);
+        }
+        var read = send(graphql("/graphql", "{ preorders { id } }"));
+        assertEquals(200, read.statusCode(), read::body);
+        assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(read.body()));
     }
 
     private HttpResponse<String> get(String path) throws Exception {
-        return client.send(HttpRequest.newBuilder(server.getURI().resolve(path)).GET().build(),
-                HttpResponse.BodyHandlers.ofString());
+        return send(request(path).GET());
     }
 
-    private HttpResponse<String> switchLanguageJson(String token) throws Exception {
-        String body = "_csrf=" + URLEncoder.encode(token, StandardCharsets.UTF_8) + "&locale=de";
-        var request = HttpRequest.newBuilder(server.getURI().resolve("/locale"))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(server.getURI().resolve(path));
     }
 
-    private HttpResponse<String> switchLanguage(String token, String path) throws Exception {
-        String body = "_csrf=" + URLEncoder.encode(token, StandardCharsets.UTF_8)
-                + "&locale=en&return_to=" + URLEncoder.encode(path, StandardCharsets.UTF_8);
-        var request = HttpRequest.newBuilder(server.getURI().resolve("/locale"))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    private HttpRequest.Builder graphql(String path, String query) {
+        return request(path).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query))));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

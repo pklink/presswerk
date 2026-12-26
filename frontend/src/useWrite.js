@@ -1,8 +1,7 @@
-import {inject, onScopeDispose, ref, shallowRef} from "vue";
+import {onScopeDispose, ref, shallowRef} from "vue";
 import {graphql} from "./graphql.js";
 
 export function useWrite() {
-    const {config} = inject("client");
     const pending = ref(false);
     const errors = shallowRef([]);
     let active = true;
@@ -15,7 +14,7 @@ export function useWrite() {
         pending.value = true;
         errors.value = [];
         try {
-            const result = await graphql(config.value, query, variables, {mutationField});
+            const result = await graphql(query, variables, {mutationField});
             const preorder = result[mutationField]?.preorder;
             if (!preorder) {
                 throw new Error("The mutation did not return a preorder");

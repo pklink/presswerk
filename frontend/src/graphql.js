@@ -18,14 +18,11 @@ export function loadClientConfig() {
     return requestJson("/client-config");
 }
 
-export async function graphql(config, query, variables, {mutationField, signal} = {}) {
+export async function graphql(query, variables, {mutationField, signal} = {}) {
     const {data, errors} = await requestJson("/graphql", {
         method: "POST",
         signal,
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": config.csrfToken
-        },
+        headers: {"Content-Type": "application/json"},
         body: JSON.stringify({query, variables})
     });
     if (!data || errors?.length) {

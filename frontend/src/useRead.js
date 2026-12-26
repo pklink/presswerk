@@ -1,20 +1,19 @@
-import {inject, ref, shallowRef, watch} from "vue";
+import {ref, shallowRef, watch} from "vue";
 import {graphql} from "./graphql.js";
 
 export function useRead(query, variables = () => undefined) {
-    const {config, load} = inject("client");
     const data = shallowRef(null);
     const loading = ref(true);
     const error = shallowRef(null);
     const revision = ref(0);
 
-    watch([config, variables, revision], async ([client, input], previous, onCleanup) => {
+    watch([variables, revision], async ([input], previous, onCleanup) => {
         const request = new AbortController();
         onCleanup(() => request.abort());
         loading.value = true;
         error.value = null;
         try {
-            const result = await graphql(client, query, input, {signal: request.signal});
+            const result = await graphql(query, input, {signal: request.signal});
             if (!request.signal.aborted) {
                 data.value = result;
             }
@@ -30,11 +29,7 @@ export function useRead(query, variables = () => undefined) {
     }, {immediate: true});
 
     function retry() {
-        if (error.value?.kind === "http" && error.value.details === 403) {
-            load();
-        } else {
-            revision.value++;
-        }
+        revision.value++;
     }
 
     return {data, loading, error, retry};
