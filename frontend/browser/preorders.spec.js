@@ -63,6 +63,23 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
 });
 
+test("keeps live search out of the browser history", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true}).click();
+    const search = page.getByRole("searchbox");
+    await search.fill("Abb");
+    await expect(page).toHaveURL("/preorders?q=Abb");
+    await search.fill("Abbey Road");
+    const searchUrl = "/preorders?q=Abbey+Road";
+    await expect(page).toHaveURL(searchUrl);
+    await page.locator("#spa-status-filter").selectOption("preordered");
+    await expect(page).toHaveURL(`${searchUrl}&status=preordered`);
+    await page.goBack();
+    await expect(page).toHaveURL(searchUrl);
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+});
+
 test("restores the list scroll position after going back and reloading the rows", async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     const album = "Scroll restoration album";

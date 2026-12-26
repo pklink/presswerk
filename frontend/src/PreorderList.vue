@@ -33,18 +33,18 @@ watch(() => route.query, () => {
 });
 onScopeDispose(() => clearTimeout(timer));
 
-function applyFilters(status = filters.value.status, sort = filters.value.sort) {
+function applyFilters({status = filters.value.status, sort = filters.value.sort, replace = false} = {}) {
     clearTimeout(timer);
     const query = {};
     if (search.value) query.q = search.value;
     if (status) query.status = status;
     if (sort === "artist") query.sort = sort;
-    return router.push({name: "preorders", query});
+    return router.push({name: "preorders", query, replace});
 }
 
 function liveSearch() {
     clearTimeout(timer);
-    timer = setTimeout(() => applyFilters(), 200);
+    timer = setTimeout(() => applyFilters({replace: true}), 200);
 }
 
 const {data, loading, error, retry} = useRead(`
@@ -75,12 +75,12 @@ watchPostEffect(() => {
       <input id="spa-q" v-model="search" name="q" type="search" class="input w-full" :aria-label="t('search')"
              :placeholder="t('searchPlaceholder')" @input="liveSearch">
       <select id="spa-status-filter" name="status" class="select w-full" :aria-label="t('status')"
-              :value="filters.status" @change="applyFilters($event.target.value)">
+              :value="filters.status" @change="applyFilters({status: $event.target.value})">
         <option value="">{{ t("allStatuses") }}</option>
         <option v-for="status in statuses" :key="status" :value="status.toLowerCase()">{{ t(`status.${status}`) }}</option>
       </select>
       <select id="spa-sort" name="sort" class="select w-full" :aria-label="t('sort')" :value="filters.sort"
-              @change="applyFilters(filters.status, $event.target.value)">
+              @change="applyFilters({sort: $event.target.value})">
         <option value="release_date">{{ t("byDate") }}</option>
         <option value="artist">{{ t("byArtist") }}</option>
       </select>
