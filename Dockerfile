@@ -4,7 +4,7 @@ COPY frontend/package*.json frontend/
 RUN npm --prefix frontend ci --no-audit --no-fund
 COPY frontend/css frontend/css
 COPY frontend/vendor frontend/vendor
-COPY frontend/index.html frontend/vite.config.js frontend/
+COPY frontend/index.html frontend/graphiql.html frontend/vite.config.js frontend/
 COPY frontend/src frontend/src
 COPY src/main/resources/messages*.properties src/main/resources/
 COPY gradle.properties ./

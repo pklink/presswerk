@@ -13,13 +13,25 @@ if (!version) {
 export default defineConfig({
     plugins: [vue(), tailwindcss()],
     define: {"import.meta.env.PRESSWERK_VERSION": JSON.stringify(version)},
+    optimizeDeps: {
+        // Vite must transform the Monaco worker imports instead of prebundling them.
+        exclude: ["@graphiql/react/setup-workers/vite"]
+    },
+    build: {
+        rolldownOptions: {
+            input: ["index.html", "graphiql.html"]
+        }
+    },
     server: {
         host: "127.0.0.1",
         port: Number(process.env.VITE_PORT || 5173),
         strictPort: true,
         fs: {allow: [".", "../src/main/resources"]},
         proxy: {
-            "/graphql": backend
+            "/graphql": {
+                target: backend,
+                headers: {"X-Forwarded-Proto": "http"}
+            }
         }
     }
 });
