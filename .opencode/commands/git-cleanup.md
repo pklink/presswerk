@@ -43,4 +43,4 @@ Report every inspected local branch, live remote branch, and worktree in one Mar
 
 Use **Yes**, **No**, or **Unverified** based on the latest checks and give the reason. Report what actually happened separately, including errors; eligible local branches are **Candidate only**. If the run stops early, say why and only report items already inspected.
 
-After a completed run, ask below the table whether to delete any **Candidate only** branches. Flag branches that qualify only under the one-commit exception: their original commit may become unreachable. On explicit confirmation, apply the removal rechecks above and use `git branch -d -- <branch>`, or `git branch -D -- <branch>` only if the branch still qualifies solely under that exception. Report the results.
+After a completed run, ask below the table whether to delete any **Candidate only** branches. Flag branches that qualify only under the one-commit exception: their original commit may become unreachable. On explicit confirmation, apply the removal rechecks above and delete only still-eligible confirmed branches with `git branch -D -- <branch>`. Report the results.
