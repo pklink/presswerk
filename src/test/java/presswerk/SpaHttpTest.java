@@ -96,6 +96,9 @@ class SpaHttpTest {
         assertEquals("en", updated.path("language").asString());
         assertEquals(token, updated.path("csrfToken").asString());
         assertEquals("/", switchLanguage(token, "///preorders").headers().firstValue("location").orElseThrow());
+        var jsonChange = switchLanguageJson(token);
+        assertEquals(204, jsonChange.statusCode());
+        assertEquals("de", json.readTree(get("/client-config").body()).path("language").asString());
     }
 
     private void assertBundle(String html, String attribute, String extension, String contentType) throws Exception {
@@ -110,6 +113,15 @@ class SpaHttpTest {
     private HttpResponse<String> get(String path) throws Exception {
         return client.send(HttpRequest.newBuilder(server.getURI().resolve(path)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> switchLanguageJson(String token) throws Exception {
+        String body = "_csrf=" + URLEncoder.encode(token, StandardCharsets.UTF_8) + "&locale=de";
+        var request = HttpRequest.newBuilder(server.getURI().resolve("/locale"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> switchLanguage(String token, String path) throws Exception {

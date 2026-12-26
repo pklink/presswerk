@@ -32,11 +32,11 @@ test("reads and writes preorders on the public URLs", async ({page}) => {
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("link", {name: album})).toBeVisible();
     await page.getByLabel("Language").selectOption("de");
-    await page.locator("#spa-locale-form").getByRole("button", {name: "Save"}).click();
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
     await page.getByLabel("Sprache").selectOption("en");
-    await page.locator("#spa-locale-form").getByRole("button", {name: "Speichern"}).click();
     await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
 
     await page.goto(`${detail}/edit`);

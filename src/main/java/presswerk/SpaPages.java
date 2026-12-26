@@ -43,6 +43,10 @@ class SpaPages {
     HttpResponse<?> locale(HttpRequest<?> request, @Body Map<String, String> form) {
         var session = sessions.checkCsrf(request, form.get("_csrf"));
         sessions.setLanguage(session, form.get("locale"));
+        String accept = request.getHeaders().get(HttpHeaders.ACCEPT);
+        if (accept != null && accept.contains(MediaType.APPLICATION_JSON)) {
+            return HttpResponse.noContent();
+        }
         String returnTo = form.getOrDefault("return_to", "/");
         try {
             URI uri = URI.create(returnTo);
