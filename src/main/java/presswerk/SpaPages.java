@@ -1,6 +1,6 @@
 package presswerk;
 
-import io.micronaut.context.annotation.Property;
+import io.micronaut.context.annotation.Value;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -23,7 +23,7 @@ class SpaPages {
     private final UiSession sessions;
     private final Path indexFile;
 
-    SpaPages(UiSession sessions, @Property(name = "presswerk.spa-directory") String spaDirectory) {
+    SpaPages(UiSession sessions, @Value("${presswerk.spa-directory}") String spaDirectory) {
         this.sessions = sessions;
         this.indexFile = Path.of(spaDirectory, "index.html");
     }
