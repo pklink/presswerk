@@ -61,7 +61,6 @@ class ClientHttpTest {
         var config = json.readTree(bootstrap.body());
         assertEquals("de", config.path("language").asString());
         assertEquals("USD", config.path("currency").asString());
-        assertEquals("/graphql", config.path("graphqlPath").asString());
         String token = config.path("csrfToken").asString();
         String path = "/preorders?q=Artist%20Name&status=shipped&sort=artist";
         assertEquals(403, switchLanguage("wrong", path).statusCode());

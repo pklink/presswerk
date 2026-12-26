@@ -4,8 +4,6 @@ services:
     build:
       context: .
       target: frontend
-    environment:
-      GRAPHQL_PATH: ${GRAPHQL_PATH:-/graphql}
     ports:
       - "${PRESSWERK_BIND:-4000}:80"
     depends_on:
@@ -18,7 +16,6 @@ services:
       context: .
       target: backend
     environment:
-      GRAPHQL_PATH: ${GRAPHQL_PATH:-/graphql}
       PRESSWERK_DEFAULT_LOCALE: ${PRESSWERK_DEFAULT_LOCALE:-en}
       PRESSWERK_CURRENCY: ${PRESSWERK_CURRENCY:-EUR}
     volumes:
