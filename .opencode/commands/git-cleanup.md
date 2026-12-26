@@ -11,7 +11,7 @@ Requested scope (if any): $ARGUMENTS
 1. Work in the current repository. Check `git status --porcelain`, including untracked files, and stop if there are changes or a Git operation is in progress. Do not stash or discard work.
 2. Identify the remote tracked by local `main`. If that upstream is missing or does not track the remote's `main`, stop and report why. Only consider deleting remote branches from this remote. Skip remote deletions unless there is exactly one push destination and it is the same repository as the fetch destination.
 3. Before switching or pulling, inspect all effective `remote.<remote>.fetch` refspecs. Stop and report any destination outside `refs/remotes/<remote>/`, or if the mappings cannot be verified. Negative refspecs and refspecs without a destination do not write refs. Disabling pruning alone does not prevent a fetch from overwriting refs.
-4. Run `git switch main`, then `git -c fetch.pruneTags=false pull --ff-only --prune` from the configured upstream. Stop if either command fails or if local `main` and its fetched upstream have different tips.
+4. Run `git switch main`, then `git -c fetch.pruneTags=false -c "remote.${remote}.pruneTags=false" pull --ff-only --prune` from the configured upstream, substituting the verified remote name. The remote-specific setting takes precedence over `fetch.pruneTags`. Stop if either command fails or if local `main` and its fetched upstream have different tips.
 
 ## Verify candidates
 
