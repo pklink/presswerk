@@ -24,17 +24,30 @@ These screenshots show the Phoenix release. The Java version has a different lay
 |:----------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
 | <img src="docs/screenshots/preorders.png" alt="Desktop preorder list with search, status filter, and release-date sorting" width="800"> | <img src="docs/screenshots/preorders-mobile.png" alt="Mobile preorder list with stacked filters and compact record cards" width="260"> |
 
-## Quick start
+## Local development
 
 Install [mise](https://mise.jdx.dev) and Git, then run from the project directory:
 
 ```sh
 mise install
 mise run setup
+```
+
+`mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
+
+Start Micronaut in the first terminal:
+
+```sh
 mise run dev:backend
 ```
 
-With the backend running, start `mise run dev:frontend` in another terminal and open <http://127.0.0.1:5173>. `mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
+Start Vite in a second terminal:
+
+```sh
+mise run dev:frontend
+```
+
+Open <http://127.0.0.1:5173>.
 
 Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, or set `PORT` on both tasks to use a different backend port.
 
