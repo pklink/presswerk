@@ -68,6 +68,11 @@ With Docker Compose, these variables are build arguments for the frontend image;
 
 ## GraphQL clients
 
+Open GraphiQL at <http://127.0.0.1:5173/graphiql> with both local development servers running,
+or at <http://localhost:4000/graphiql> with the default Docker Compose configuration.
+If you use a different host or port, add `/graphiql` to the address you use for Presswerk.
+GraphiQL loads the running schema from the same-origin `/graphql` endpoint for documentation and autocomplete.
+
 Send queries and mutations as `POST` requests to `/graphql` with `Content-Type: application/json`.
 Use a JSON body with `query` and optional `variables`. No session cookie or CSRF token is required.
 Browser requests must come from the same origin. If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`.

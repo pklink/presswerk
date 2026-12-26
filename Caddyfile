@@ -11,6 +11,16 @@
 		file_server
 	}
 
+	@graphiql {
+		method GET HEAD
+		path /graphiql
+	}
+	handle @graphiql {
+		header Cache-Control no-cache
+		rewrite * /graphiql.html
+		file_server
+	}
+
 	# Keep these paths in sync with frontend/src/main.js.
 	@pages {
 		method GET HEAD
