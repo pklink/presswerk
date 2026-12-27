@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/pklink/presswerk/releases/tag/v0.10.0) - 2026-12-27
+
+- Add a Settings page for the installation-wide UI language and display currency. Flyway initializes SQLite settings to English and EUR without changing stored prices. Remove the footer language selector and the `VITE_DEFAULT_LANGUAGES` and `VITE_DEFAULT_CURRENCY` build settings.
+- Return saved settings from GraphQL `clientConfig` without `default` arguments, and add `saveClientConfig` with per-setting version checks.
+- Allow multiple preorder status filters in the list and preserve them in the URL. Default to Preordered and Shipped when no status is selected.
+- Return `NOT_FOUND` for non-numeric GraphQL preorder IDs instead of a parsing error.
+- Move UI translation bundles into the frontend, rename the GraphQL schema resource to `schema.graphqls`, use explicit Java types in application and test code, and organize tests with Arrange–Act–Assert.
+- Move the version bump to `mise-tasks/release` and update OpenCode `/release` to recommend a bump and ask before proceeding.
+
 ## [0.9.1](https://github.com/pklink/presswerk/releases/tag/v0.9.1) - 2026-12-27
 
 - Support HTTPS reverse proxies via `PRESSWERK_PUBLIC_ORIGIN` while retaining same-origin checks for browser requests to `/graphql`.
