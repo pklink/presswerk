@@ -4,9 +4,6 @@ services:
     build:
       context: .
       target: frontend
-      args:
-        VITE_DEFAULT_LANGUAGES: ${VITE_DEFAULT_LANGUAGES:-}
-        VITE_DEFAULT_CURRENCY: ${VITE_DEFAULT_CURRENCY:-}
     ports:
       - "${PRESSWERK_BIND:-4000}:80"
     depends_on:

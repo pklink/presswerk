@@ -17,7 +17,7 @@ final class PreorderMigrations {
     private static final List<Long> ECTO_VERSIONS = List.of(
             20261002151956L, 20261003000000L, 20261003160000L, 20261010104721L);
     private static final int PHOENIX_FINAL_VERSION = ECTO_VERSIONS.size();
-    private static final int LATEST_SCHEMA_VERSION = 5;
+    private static final int LATEST_SCHEMA_VERSION = 6;
     private static final String ECTO_HISTORY = "schema_migrations";
     private static final String FLYWAY_HISTORY = "flyway_schema_history";
 
@@ -81,8 +81,8 @@ final class PreorderMigrations {
         var actual = current.getVersion();
         for (int version = 0; version <= LATEST_SCHEMA_VERSION; version++) {
             if (actual.equals(MigrationVersion.fromVersion(Integer.toString(version)))) {
-                var preorders = readSchema(url, " AND lower(tbl_name) = 'preorders'");
-                if (!new HashSet<>(preorders.values()).equals(expectedSchema(version))) {
+                var schema = readSchema(url, " AND lower(tbl_name) IN ('preorders', 'client_config')");
+                if (!new HashSet<>(schema.values()).equals(expectedSchema(version))) {
                     throw incompatible();
                 }
                 return;
@@ -114,11 +114,11 @@ final class PreorderMigrations {
         String lastColumn = switch (version) {
             case 2 -> ", order_url TEXT";
             case 4 -> ", price DECIMAL(10,2)";
-            case 5 -> ", price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1";
+            case 5, 6 -> ", price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1";
             default -> "";
         };
         String artistKey = version < 3 ? "artist" : "(coalesce(artist, ''))";
-        return Set.of(normalizeDdl("""
+        var schema = new HashSet<>(Set.of(normalizeDdl("""
                 CREATE TABLE preorders (
                   id INTEGER PRIMARY KEY AUTOINCREMENT, artist TEXT %s, album TEXT NOT NULL,
                   shop TEXT, ordered_at TEXT, release_date TEXT, status TEXT DEFAULT 'preordered' NOT NULL,
@@ -126,7 +126,17 @@ final class PreorderMigrations {
                 )
                 """.formatted(artist, articleUrl, orderUrl, lastColumn)),
                 normalizeDdl("CREATE UNIQUE INDEX preorders_artist_album_index ON preorders (" + artistKey + ", album)"),
-                normalizeDdl("CREATE INDEX preorders_status_index ON preorders (status)"));
+                normalizeDdl("CREATE INDEX preorders_status_index ON preorders (status)")));
+        if (version >= 6) {
+            schema.add(normalizeDdl("""
+                    CREATE TABLE client_config (
+                        key TEXT PRIMARY KEY NOT NULL,
+                        value TEXT NOT NULL,
+                        version INTEGER NOT NULL CHECK (version > 0)
+                    )
+                    """));
+        }
+        return schema;
     }
 
     private static String normalizeDdl(String ddl) {

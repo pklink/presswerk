@@ -55,12 +55,12 @@ class ClientHttpTest {
     void returnsClientConfigWithoutSettingCookies() throws Exception {
         start();
         var bootstrap = send(graphql("/graphql", """
-                { clientConfig { preferredLanguages(default: ["fr"]) currency(default: "EUR") } }
+                { clientConfig { preferredLanguages currency } }
                 """));
         assertEquals(200, bootstrap.statusCode(), bootstrap::body);
         assertTrue(bootstrap.headers().allValues("Set-Cookie").isEmpty());
         assertEquals(json.readTree("""
-                {"data":{"clientConfig":{"preferredLanguages":["fr"],"currency":"EUR"}}}
+                {"data":{"clientConfig":{"preferredLanguages":["en"],"currency":"EUR"}}}
                 """), json.readTree(bootstrap.body()));
         assertEquals(404, get("/client-config").statusCode());
         assertEquals(404, send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")

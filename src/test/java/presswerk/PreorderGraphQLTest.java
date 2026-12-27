@@ -36,21 +36,78 @@ class PreorderGraphQLTest {
     }
 
     @Test
-    void usesClientDefaultsOnlyForTheRequestedFields() {
+    void returnsInstallationDefaultsEvenWhenTheCallerSuppliesDefaults() {
         assertEquals(json.readTree("""
-                {"clientConfig":{"preferredLanguages":["fr","de"],"currency":"CAD","otherCurrency":"EUR"}}
+                {"clientConfig":{"preferredLanguages":["en"],"currency":"EUR"}}
                 """), query("""
                 {
                   clientConfig {
                     preferredLanguages(default: ["fr", "de"])
                     currency(default: "CAD")
-                    otherCurrency: currency(default: "EUR")
                   }
                 }
                 """));
         assertEquals(json.readTree("""
-                {"clientConfig":{"preferredLanguages":null,"currency":null}}
+                {"clientConfig":{"preferredLanguages":["en"],"currency":"EUR"}}
                 """), query("{ clientConfig { preferredLanguages currency } }"));
+    }
+
+    @Test
+    void persistsClientConfigAcrossRestartsAndRejectsInvalidUpdates() {
+        assertEquals(json.readTree("""
+                {"clientConfig":{"preferredLanguages":["de"],"currency":"USD","languageVersion":"2","currencyVersion":"2"},"errors":[]}
+                """), saveClientConfig("""
+                {language: {value: "de", expectedVersion: "1"}, currency: {value: " usd ", expectedVersion: "1"}}
+                """));
+        assertEquals(json.readTree("""
+                [{"field":"language","code":"INVALID"}]
+                """), saveClientConfig("{language: {value: \"fr\", expectedVersion: \"2\"}}").path("errors"));
+        assertEquals(json.readTree("""
+                [{"field":"currency","code":"INVALID"}]
+                """), saveClientConfig("{currency: {value: \"ZZZ\", expectedVersion: \"2\"}}").path("errors"));
+        assertEquals(json.readTree("""
+                [{"field":"currency","code":"INVALID"}]
+                """), saveClientConfig("{currency: {value: \"ßP\", expectedVersion: \"2\"}}").path("errors"));
+
+        stop();
+        start();
+        assertEquals(json.readTree("""
+                {"clientConfig":{"preferredLanguages":["de"],"currency":"USD"}}
+                """), query("{ clientConfig { preferredLanguages(default: [\"en\"]) currency(default: \"EUR\") } }"));
+    }
+
+    @Test
+    void acceptsIndependentChangesAndRollsBackOnAStaleSetting() {
+        assertTrue(saveClientConfig("{language: {value: \"de\", expectedVersion: \"1\"}}").path("errors").isEmpty());
+        var saved = saveClientConfig("{currency: {value: \"USD\", expectedVersion: \"1\"}}");
+        assertEquals(json.readTree("""
+                {"clientConfig":{"preferredLanguages":["de"],"currency":"USD","languageVersion":"2","currencyVersion":"2"},"errors":[]}
+                """), saved);
+
+        assertEquals(json.readTree("""
+                {"clientConfig":null,"errors":[{"field":"currency","code":"STALE_EDIT"}]}
+                """), saveClientConfig("""
+                {language: {value: "en", expectedVersion: "2"}, currency: {value: "CAD", expectedVersion: "1"}}
+                """));
+        assertEquals(json.readTree("""
+                {"clientConfig":null,"errors":[{"field":"currency","code":"STALE_EDIT"}]}
+                """), saveClientConfig("""
+                {language: {value: "en", expectedVersion: "2"}, currency: {value: "CAD", expectedVersion: "oops"}}
+                """));
+        assertEquals(saved.path("clientConfig"), query("""
+                { clientConfig { preferredLanguages currency languageVersion currencyVersion } }
+                """).path("clientConfig"));
+    }
+
+    private JsonNode saveClientConfig(String input) {
+        return query("""
+                mutation {
+                  saveClientConfig(input: %s) {
+                    clientConfig { preferredLanguages currency languageVersion currencyVersion }
+                    errors { field code }
+                  }
+                }
+                """.formatted(input)).path("saveClientConfig");
     }
 
     @Test

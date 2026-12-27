@@ -31,13 +31,13 @@ test("GraphiQL documents the live schema and runs a query", async ({page, reques
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
-    await page.keyboard.insertText('{ clientConfig { currency(default: "EUR") } }');
+    await page.keyboard.insertText("{ clientConfig { __typename } }");
     const queryResponse = page.waitForResponse(response =>
         new URL(response.url()).pathname === "/graphql" &&
-        response.request().postDataJSON()?.query?.includes('currency(default: "EUR")')
+        response.request().postDataJSON()?.query?.includes("clientConfig { __typename }")
     );
     await page.getByRole("button", {name: "Run operation", exact: true}).click();
     const response = await queryResponse;
     expect(await response.request().headerValue("cookie")).toBeNull();
-    expect(await response.json()).toEqual({data: {clientConfig: {currency: "EUR"}}});
+    expect(await response.json()).toEqual({data: {clientConfig: {__typename: "ClientConfig"}}});
 });

@@ -17,7 +17,7 @@ async function createPreorder(page, album) {
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
     await page.getByLabel("Album").fill(album);
     await page.getByLabel("Shop").fill("Record shop");
-    await page.getByLabel("Price (USD)", {exact: true}).fill("24.99");
+    await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
     await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
     await expect(page.getByRole("heading", {name: album})).toBeVisible();
     await expect(page.locator("#spa-page-notice")).toHaveText("Preorder saved.");
@@ -32,16 +32,21 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     expect((await page.goto("/")).status()).toBe(200);
     const configRequest = await bootstrap;
     expect(await configRequest.headerValue("cookie")).toContain("proxy_auth=test");
-    expect(configRequest.postDataJSON().variables).toEqual({languages: ["fr", "en", "de"], currency: "USD"});
     expect(await (await configRequest.response()).json()).toEqual({
-        data: {clientConfig: {preferredLanguages: ["fr", "en", "de"], currency: "USD"}}
+        data: {clientConfig: {
+            preferredLanguages: ["en"],
+            currency: "EUR",
+            languageVersion: expect.any(String),
+            currencyVersion: expect.any(String),
+            availableCurrencies: expect.arrayContaining(["EUR", "USD"])
+        }}
     });
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
     await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
     const album = "Smoke test album";
     const detail = await createPreorder(page, album);
-    await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 USD");
+    await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
     const filtered = "/preorders?q=Smoke%20test%20album&status=preordered&sort=artist";
     await page.goto(filtered);
     await expect(page.getByRole("searchbox")).toHaveValue(album);
@@ -52,14 +57,6 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     await page.goBack();
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("link", {name: album})).toBeVisible();
-    await page.getByLabel("Language").selectOption("de");
-    await expect(page).toHaveURL(filtered);
-    await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("heading", {name: "Vorbestellungen"})).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
-    await page.getByLabel("Sprache").selectOption("en");
-    await expect(page.getByRole("heading", {name: "Preorders"})).toBeVisible();
 
     expect((await page.goto(`${detail}/edit`)).status()).toBe(200);
     expect((await page.reload()).status()).toBe(200);
@@ -87,7 +84,7 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
 
 test("serves known routes and distinguishes unknown pages from missing assets", async ({page, request}) => {
     for (const path of ["/preorders", "/preorders?q=Test&sort=artist", "/preorders/new",
-        "/preorders/-42", "/preorders/42/delete", "/Preorders/42/Edit/"]) {
+        "/preorders/-42", "/preorders/42/delete", "/Preorders/42/Edit/", "/Settings/"]) {
         const response = await request.get(path);
         expect(response.status(), path).toBe(200);
         expect(response.headers()["cache-control"]).toBe("no-cache");
@@ -105,35 +102,92 @@ test("serves known routes and distinguishes unknown pages from missing assets", 
     expect(await asset.text()).not.toContain('<div id="app"></div>');
 });
 
-test("keeps unsaved form input when switching the language", async ({page}) => {
-    await page.goto("/preorders/new");
-    await page.getByLabel("Album").fill("Unsaved album");
-    await page.getByLabel("Language").selectOption("de");
-    await expect(page.getByRole("heading", {name: "Neue Vorbestellung"})).toBeVisible();
-    await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
-    await page.getByLabel("Sprache").selectOption("en");
-    await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
-    await expect(page.getByLabel("Album")).toHaveValue("Unsaved album");
-});
+test.describe("with a German browser locale", () => {
+    test.use({locale: "de-DE"});
 
-test("switches language offline and remembers it after reload", async ({page, context}) => {
-    await page.goto("/");
-    const selector = page.locator("#spa-locale");
-    await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
-    await context.setOffline(true);
-    await selector.selectOption("de");
-    await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("navigation").getByRole("link", {name: "Vorbestellungen", exact: true})).toBeVisible();
-    await context.setOffline(false);
-    await page.reload();
-    await expect(selector).toHaveValue("de");
-    await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await selector.selectOption("en");
-    await selector.selectOption("de");
-    await selector.selectOption("en");
-    await page.reload();
-    await expect(selector).toHaveValue("en");
-    await expect(page.getByRole("navigation").getByRole("link", {name: "Preorders", exact: true})).toBeVisible();
+    test("shares display settings across browsers without changing the preorder price", async ({
+        baseURL, browser, page, context, request
+    }) => {
+        const detail = await createPreorder(page, "Display settings smoke test album");
+        await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
+        await expect(page.getByRole("contentinfo").getByRole("combobox")).toHaveCount(0);
+        await page.getByRole("navigation").getByRole("link", {name: "Settings"}).click();
+
+        const language = page.locator("#spa-settings-language");
+        const currency = page.locator("#spa-settings-currency");
+        const usdOption = page.locator('#spa-settings-currency-options option[value="USD"]');
+        const save = page.getByRole("button", {name: "Save", exact: true});
+        await expect(language).toHaveValue("en");
+        await expect(currency).toHaveValue("EUR");
+        await expect(currency).toHaveAttribute("list", "spa-settings-currency-options");
+        await expect(usdOption).toHaveAttribute("label", "US Dollar");
+        for (const invalid of ["ZZZ", "uſd"]) {
+            await currency.fill(invalid);
+            await save.click();
+            await expect(currency).toHaveAttribute("aria-invalid", "true");
+            await expect(page.getByRole("alert")).toHaveText("Enter a valid ISO currency code.");
+        }
+        await page.reload();
+        await expect(currency).toHaveValue("EUR");
+
+        await language.selectOption("de");
+        await currency.fill("usd");
+        await context.setOffline(true);
+        try {
+            await save.click();
+            await expect(page.getByRole("alert")).toContainText("The change could not be confirmed.");
+            await expect(page.locator("html")).toHaveAttribute("lang", "en");
+            await expect(language).toHaveValue("de");
+        } finally {
+            await context.setOffline(false);
+        }
+
+        const other = await browser.newContext({baseURL, locale: "en-US"});
+        try {
+            const secondBrowser = await other.newPage();
+            await secondBrowser.goto("/settings");
+            await secondBrowser.getByLabel("Display currency").fill("USD");
+
+            await currency.fill("EUR");
+            await save.click();
+            await expect(page.getByRole("heading", {name: "Einstellungen"})).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", "de");
+            await expect(usdOption).toHaveAttribute("label", "US-Dollar");
+
+            await secondBrowser.getByRole("button", {name: "Save", exact: true}).click();
+            await expect(secondBrowser.getByRole("heading", {name: "Einstellungen"})).toBeVisible();
+            await expect(secondBrowser.getByLabel("Anzeigewährung")).toHaveValue("USD");
+
+            await currency.fill("CAD");
+            await page.getByRole("button", {name: "Speichern", exact: true}).click();
+            await expect(page.getByRole("alert")).toContainText("Diese Einstellungen wurden woanders geändert.");
+            await expect(currency).toHaveValue("CAD");
+
+            const navigation = page.getByRole("navigation");
+            await navigation.getByRole("link", {name: "Dashboard", exact: true}).click();
+            await navigation.getByRole("link", {name: "Einstellungen", exact: true}).click();
+            await expect(language).toHaveValue("de");
+            await expect(currency).toHaveValue("USD");
+
+            await secondBrowser.goto(detail);
+            await expect(secondBrowser.locator("html")).toHaveAttribute("lang", "de");
+            await expect(secondBrowser.locator("#spa-preorder-price")).toHaveText("24,99 USD");
+        } finally {
+            await other.close();
+            const config = await request.post("/graphql", {data: {query: "{ clientConfig { languageVersion currencyVersion } }"}});
+            const {data: {clientConfig}} = await config.json();
+            const response = await request.post("/graphql", {data: {
+                query: `mutation ResetSettings($input: ClientConfigInput!) {
+                    saveClientConfig(input: $input) { errors { code } }
+                }`,
+                variables: {input: {
+                    language: {value: "en", expectedVersion: clientConfig.languageVersion},
+                    currency: {value: "EUR", expectedVersion: clientConfig.currencyVersion}
+                }}
+            }});
+            expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
+        }
+    });
 });
 
 test("keeps live search out of the browser history", async ({page}) => {

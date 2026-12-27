@@ -2,6 +2,7 @@ package presswerk;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,8 +57,8 @@ class PreorderMigrationsTest {
             assertEquals("24.99", context.getBean(Preorders.class).find(124).price().toPlainString());
             var history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
             assertEquals(version + ":BASELINE", history.getFirst());
-            assertEquals("5:SQL", history.getLast());
-            assertEquals(6 - version, history.size());
+            assertEquals("6:SQL", history.getLast());
+            assertEquals(7 - version, history.size());
             assertEquals(phoenixHistory, values(url, "SELECT version FROM schema_migrations ORDER BY version"));
         }
     }
@@ -79,7 +80,7 @@ class PreorderMigrationsTest {
         try (var context = start()) {
             var preorders = context.getBean(Preorders.class);
             assertEquals(1, preorders.create(Map.of("album", "First preorder")).preorder().id());
-            assertEquals(List.of("0", "1", "2", "3", "4", "5"),
+            assertEquals(List.of("0", "1", "2", "3", "4", "5", "6"),
                     values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"));
         }
     }
@@ -90,8 +91,39 @@ class PreorderMigrationsTest {
         execute(url, "DROP TABLE schema_migrations");
         try (var context = start()) {
             assertEquals("12.3", context.getBean(Preorders.class).find(41).price().toPlainString());
-            assertEquals(List.of("4:BASELINE", "5:SQL"),
+            assertEquals(List.of("4:BASELINE", "5:SQL", "6:SQL"),
                     values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank"));
+        }
+    }
+
+    @Test
+    void upgradesAnExistingFlywayDatabaseWithoutChangingPrices() throws Exception {
+        String url = url();
+        Flyway.configure().dataSource(url, null, null).target("5").load().migrate();
+        execute(url, """
+                INSERT INTO preorders (album, price, inserted_at, updated_at)
+                VALUES ('Existing album', 24.99, '2026-10-02T13:14:15', '2026-10-02T13:14:15')
+                """);
+        try (var context = start()) {
+            assertEquals("24.99", context.getBean(Preorders.class).find(1).price().toPlainString());
+            assertEquals(List.of("6"), values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'"));
+            assertEquals(List.of("currency:EUR:1", "language:en:1"), values(url,
+                    "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key"));
+        }
+    }
+
+    @Test
+    void settingsWithoutAStoredRowUseTheDefaultAndCanBeSaved() throws Exception {
+        try (var context = start()) {
+            execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
+            var repository = context.getBean(PreorderRepository.class);
+            assertEquals(new ClientConfig.Setting("EUR", 0), repository.clientConfig().currency());
+            assertEquals(new ClientConfig.Setting("USD", 1),
+                    repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)))
+                            .clientConfig().currency());
+            var stale = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
+            assertEquals(Preorders.ErrorCode.STALE_EDIT, stale.errors().getFirst().code());
+            assertEquals(new ClientConfig.Setting("USD", 1), repository.clientConfig().currency());
         }
     }
 

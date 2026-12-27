@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,6 +38,54 @@ class PreorderRepository {
 
     Preorder find(long id) throws SQLException {
         return fetch("SELECT * FROM preorders WHERE id = ?", id);
+    }
+
+    ClientConfig clientConfig() throws SQLException {
+        try (var connection = DriverManager.getConnection(url)) {
+            return readClientConfig(connection);
+        }
+    }
+
+    ClientConfig.WriteResult saveClientConfig(List<ClientConfig.Change> changes) throws SQLException {
+        try (var connection = DriverManager.getConnection(url)) {
+            connection.setAutoCommit(false);
+            for (var change : changes) {
+                if (!writeSetting(connection, change)) {
+                    connection.rollback();
+                    var error = new Preorders.FieldError(change.key(), Preorders.ErrorCode.STALE_EDIT);
+                    return new ClientConfig.WriteResult(null, List.of(error));
+                }
+            }
+            var config = readClientConfig(connection);
+            connection.commit();
+            return new ClientConfig.WriteResult(config, List.of());
+        }
+    }
+
+    private static ClientConfig readClientConfig(Connection connection) throws SQLException {
+        var settings = new HashMap<String, ClientConfig.Setting>();
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT key, value, version FROM client_config")) {
+            while (rows.next()) {
+                settings.put(rows.getString("key"), new ClientConfig.Setting(rows.getString("value"), rows.getLong("version")));
+            }
+        }
+        return new ClientConfig(settings.getOrDefault("language", ClientConfig.DEFAULT_LANGUAGE),
+                settings.getOrDefault("currency", ClientConfig.DEFAULT_CURRENCY));
+    }
+
+    private static boolean writeSetting(Connection connection, ClientConfig.Change change) throws SQLException {
+        boolean insert = change.expectedVersion() == 0;
+        try (var statement = connection.prepareStatement(insert
+                ? "INSERT INTO client_config (value, key, version) VALUES (?, ?, 1) ON CONFLICT(key) DO NOTHING"
+                : "UPDATE client_config SET value = ?, version = version + 1 WHERE key = ? AND version = ?")) {
+            statement.setString(1, change.value());
+            statement.setString(2, change.key());
+            if (!insert) {
+                statement.setLong(3, change.expectedVersion());
+            }
+            return statement.executeUpdate() == 1;
+        }
     }
 
     List<Preorder> list(String search, Preorder.Status status, Preorders.Sort sort) throws SQLException {
