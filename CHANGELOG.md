@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.1](https://github.com/pklink/presswerk/releases/tag/v0.9.1) - 2026-12-27
+
+- Support HTTPS reverse proxies via `PRESSWERK_PUBLIC_ORIGIN` while retaining same-origin checks for browser requests to `/graphql`.
+- Move the release workflow to the OpenCode `/release` command, omit `main` from Git cleanup reports, and set the GitHub issue planning status to `In progress` when implementation starts.
+
 ## [0.9.0](https://github.com/pklink/presswerk/releases/tag/v0.9.0) - 2026-12-27
 
 - Show the Presswerk version in the footer and remember the selected language across browser sessions.
