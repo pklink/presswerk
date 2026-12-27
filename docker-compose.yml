@@ -18,6 +18,8 @@ services:
     build:
       context: .
       target: backend
+    environment:
+      PRESSWERK_PUBLIC_ORIGIN: ${PRESSWERK_PUBLIC_ORIGIN:-}
     volumes:
       - presswerk-data:/data
     restart: unless-stopped

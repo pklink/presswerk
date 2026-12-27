@@ -3,7 +3,6 @@ package presswerk;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.runtime.server.EmbeddedServer;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
@@ -23,11 +22,14 @@ class ClientHttpTest {
     private EmbeddedServer server;
     private HttpClient client;
 
-    @BeforeEach
-    void start() {
+    private void start() {
+        start("");
+    }
+
+    private void start(String publicOrigin) {
         server = ApplicationContext.run(EmbeddedServer.class, Map.of(
                 "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
-                "graphql.path", "/api/graphql"));
+                "graphql.path", "/api/graphql", "presswerk.public-origin", publicOrigin));
         client = HttpClient.newHttpClient();
     }
 
@@ -43,6 +45,7 @@ class ClientHttpTest {
 
     @Test
     void doesNotServeFrontendRoutes() throws Exception {
+        start();
         for (String path : new String[]{"/", "/preorders", "/preorders/42/edit", "/assets/test.js"}) {
             assertEquals(404, get(path).statusCode(), path);
         }
@@ -50,6 +53,7 @@ class ClientHttpTest {
 
     @Test
     void returnsClientConfigWithoutSettingCookies() throws Exception {
+        start();
         var bootstrap = send(graphql("/graphql", """
                 { clientConfig { preferredLanguages(default: ["fr"]) currency(default: "EUR") } }
                 """));
@@ -65,6 +69,7 @@ class ClientHttpTest {
 
     @Test
     void acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens() throws Exception {
+        start();
         var write = send(graphql("/graphql", """
                 mutation { createPreorder(input: {album: "New album"}) { preorder { album } } }
                 """).header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
@@ -80,7 +85,25 @@ class ClientHttpTest {
     }
 
     @Test
+    void usesConfiguredPublicOriginForHttpRequestsBehindHttpsProxy() throws Exception {
+        String publicOrigin = "https://presswerk.example.test";
+        start(publicOrigin);
+        String query = "{ preorders { id } }";
+
+        assertEquals("http", server.getURI().getScheme());
+        var accepted = send(graphql("/graphql", query)
+                .header("Origin", publicOrigin).header("Sec-Fetch-Site", "same-origin"));
+        assertEquals(200, accepted.statusCode(), accepted::body);
+        assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(accepted.body()));
+        assertEquals(403, send(graphql("/graphql", query)
+                .header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin")).statusCode());
+        assertEquals(403, send(graphql("/graphql", query)
+                .header("Origin", publicOrigin).header("Sec-Fetch-Site", "cross-site")).statusCode());
+    }
+
+    @Test
     void requiresJsonPostForGraphQL() throws Exception {
+        start();
         var get = get("/graphql");
         assertEquals(405, get.statusCode());
         assertEquals("POST", get.headers().firstValue("Allow").orElseThrow());
@@ -90,6 +113,7 @@ class ClientHttpTest {
 
     @Test
     void rejectsCrossOriginWrites() throws Exception {
+        start();
         String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
         for (String site : new String[]{"cross-site", "same-site"}) {
             assertEquals(403, send(graphql("/graphql", mutation).header("Sec-Fetch-Site", site)).statusCode(), site);
