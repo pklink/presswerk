@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.preorder;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;

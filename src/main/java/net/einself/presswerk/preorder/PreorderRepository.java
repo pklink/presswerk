@@ -1,92 +1,33 @@
-package net.einself.presswerk;
+package net.einself.presswerk.preorder;
 
-import io.micronaut.context.annotation.Context;
-import io.micronaut.context.annotation.Value;
-import org.flywaydb.core.api.FlywayException;
+import jakarta.inject.Singleton;
+import net.einself.presswerk.database.Database;
 
-import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-@Context
+@Singleton
 class PreorderRepository {
-    private final String url;
+    private final Database database;
 
-    PreorderRepository(@Value("${presswerk.database-path}") String databasePath) throws SQLException {
-        Path path = Path.of(databasePath).toAbsolutePath();
-        url = "jdbc:sqlite:" + path;
-        try {
-            PreorderMigrations.migrate(url);
-        } catch (SQLException | FlywayException e) {
-            throw new SQLException("Could not initialize Presswerk database " + path + ": " + e.getMessage(), e);
-        }
+    PreorderRepository(Database database) {
+        this.database = database;
     }
 
     Preorder find(long id) throws SQLException {
         return fetch("SELECT * FROM preorders WHERE id = ?", id);
-    }
-
-    ClientConfig clientConfig() throws SQLException {
-        try (Connection connection = DriverManager.getConnection(url)) {
-            return readClientConfig(connection);
-        }
-    }
-
-    ClientConfig.WriteResult saveClientConfig(List<ClientConfig.Change> changes) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(url)) {
-            connection.setAutoCommit(false);
-            for (ClientConfig.Change change : changes) {
-                if (!writeSetting(connection, change)) {
-                    connection.rollback();
-                    Preorders.FieldError error = new Preorders.FieldError(change.key(), Preorders.ErrorCode.STALE_EDIT);
-                    return new ClientConfig.WriteResult(null, List.of(error));
-                }
-            }
-            ClientConfig config = readClientConfig(connection);
-            connection.commit();
-            return new ClientConfig.WriteResult(config, List.of());
-        }
-    }
-
-    private static ClientConfig readClientConfig(Connection connection) throws SQLException {
-        Map<String, ClientConfig.Setting> settings = new HashMap<>();
-        try (Statement statement = connection.createStatement();
-             ResultSet rows = statement.executeQuery("SELECT key, value, version FROM client_config")) {
-            while (rows.next()) {
-                settings.put(rows.getString("key"), new ClientConfig.Setting(rows.getString("value"), rows.getLong("version")));
-            }
-        }
-        return new ClientConfig(settings.getOrDefault("language", ClientConfig.DEFAULT_LANGUAGE),
-                settings.getOrDefault("currency", ClientConfig.DEFAULT_CURRENCY));
-    }
-
-    private static boolean writeSetting(Connection connection, ClientConfig.Change change) throws SQLException {
-        boolean insert = change.expectedVersion() == 0;
-        try (PreparedStatement statement = connection.prepareStatement(insert
-                ? "INSERT INTO client_config (value, key, version) VALUES (?, ?, 1) ON CONFLICT(key) DO NOTHING"
-                : "UPDATE client_config SET value = ?, version = version + 1 WHERE key = ? AND version = ?")) {
-            statement.setString(1, change.value());
-            statement.setString(2, change.key());
-            if (!insert) {
-                statement.setLong(3, change.expectedVersion());
-            }
-            return statement.executeUpdate() == 1;
-        }
     }
 
     List<Preorder> list(String search, Preorder.Status status, Preorders.Sort sort) throws SQLException {
@@ -156,7 +97,7 @@ class PreorderRepository {
 
     private List<Preorder> query(String sql, Object... parameters) throws SQLException {
         List<Preorder> results = new ArrayList<>();
-        try (Connection connection = DriverManager.getConnection(url);
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             for (int i = 0; i < parameters.length; i++) {
                 Object value = parameters[i];

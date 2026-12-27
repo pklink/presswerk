@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.graphql;
 
 import graphql.GraphQL;
 import graphql.GraphqlErrorBuilder;
@@ -12,6 +12,15 @@ import io.micronaut.context.annotation.Factory;
 import io.micronaut.scheduling.TaskExecutors;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
+import net.einself.presswerk.FieldError;
+import net.einself.presswerk.FieldError.ErrorCode;
+import net.einself.presswerk.preorder.Preorder;
+import net.einself.presswerk.preorder.Preorders;
+import net.einself.presswerk.settings.ClientConfig;
+import net.einself.presswerk.settings.ClientConfigRepository;
+import net.einself.presswerk.settings.Currencies;
+import net.einself.presswerk.settings.CurrencyValidator;
+import net.einself.presswerk.settings.LanguageValidator;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -24,27 +33,27 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 @Factory
-class PreorderGraphQL {
+class GraphQLFactory {
     private static final Preorders.WriteResult PREORDER_NOT_FOUND =
             new Preorders.WriteResult(null, List.of(Preorders.NOT_FOUND));
 
     @Singleton
-    GraphQL graphQL(Preorders preorders, PreorderRepository repository,
+    GraphQL graphQL(Preorders preorders, ClientConfigRepository settings,
                     LanguageValidator languageValidator, CurrencyValidator currencyValidator,
                     @Named(TaskExecutors.BLOCKING) Executor executor)
             throws IOException {
         RuntimeWiring wiring = RuntimeWiring.newRuntimeWiring()
                 .type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorder.Status.class)))
                 .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.Sort.class)))
-                .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.ErrorCode.class)))
+                .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(ErrorCode.class)))
                 .type("Query", type -> type
-                        .dataFetcher("clientConfig", AsyncDataFetcher.async(env -> repository.clientConfig(), executor))
+                        .dataFetcher("clientConfig", AsyncDataFetcher.async(env -> settings.clientConfig(), executor))
                         .dataFetcher("preorder", AsyncDataFetcher.async(env -> {
                             Long id = parsePreorderId(env.getArgument("id"));
                             if (id == null) {
                                 return DataFetcherResult.newResult().error(GraphqlErrorBuilder.newError(env)
                                         .message("Preorder not found")
-                                        .extensions(Map.of("code", Preorders.ErrorCode.NOT_FOUND.name()))
+                                        .extensions(Map.of("code", ErrorCode.NOT_FOUND.name()))
                                         .build()).build();
                             }
                             return preorders.find(id);
@@ -69,7 +78,7 @@ class PreorderGraphQL {
                         .dataFetcher("saveClientConfig", AsyncDataFetcher.async(env -> {
                             Map<String, Map<String, String>> input = env.getArgument("input");
                             List<ClientConfig.Change> changes = new ArrayList<>();
-                            List<Preorders.FieldError> errors = new ArrayList<>();
+                            List<FieldError> errors = new ArrayList<>();
                             Map<String, String> language = input.get("language");
                             if (language != null) {
                                 String value = language.get("value");
@@ -84,7 +93,7 @@ class PreorderGraphQL {
                             if (!errors.isEmpty()) {
                                 return new ClientConfig.WriteResult(null, errors);
                             }
-                            return repository.saveClientConfig(changes);
+                            return settings.saveClientConfig(changes);
                         }, executor))
                         .dataFetcher("createPreorder", AsyncDataFetcher.async(
                                 env -> preorders.create(env.getArgument("input")), executor))
@@ -122,15 +131,15 @@ class PreorderGraphQL {
     }
 
     private static void addSettingChange(String key, String value, String expectedVersion,
-                                         List<ClientConfig.Change> changes, List<Preorders.FieldError> errors) {
+                                         List<ClientConfig.Change> changes, List<FieldError> errors) {
         if (value == null) {
-            errors.add(new Preorders.FieldError(key, Preorders.ErrorCode.INVALID));
+            errors.add(new FieldError(key, ErrorCode.INVALID));
             return;
         }
         try {
             changes.add(new ClientConfig.Change(key, value, Long.parseLong(expectedVersion)));
         } catch (NumberFormatException e) {
-            errors.add(new Preorders.FieldError(key, Preorders.ErrorCode.STALE_EDIT));
+            errors.add(new FieldError(key, ErrorCode.STALE_EDIT));
         }
     }
 

@@ -1,12 +1,12 @@
-package net.einself.presswerk;
+package net.einself.presswerk.settings;
 
 import jakarta.inject.Singleton;
 
 import java.util.Locale;
 
 @Singleton
-final class CurrencyValidator {
-    String validCode(String currency) {
+public final class CurrencyValidator {
+    public String validCode(String currency) {
         String input = currency.strip();
         if (!input.matches("[A-Za-z]{3}")) {
             return null;

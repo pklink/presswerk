@@ -1,11 +1,11 @@
-package net.einself.presswerk;
+package net.einself.presswerk.settings;
 
 import java.util.List;
 
-final class Currencies {
+public final class Currencies {
     // shortcut: bundled ISO 4217 List One (2026-09-17); refresh when codes change.
     // https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml
-    static final List<String> AVAILABLE = List.of("""
+    public static final List<String> AVAILABLE = List.of("""
             AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND
             BOB BOV BRL BSD BTN BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY
             COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP

@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.preorder;
 
 import java.math.BigDecimal;
 import java.time.Instant;

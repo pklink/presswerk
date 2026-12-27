@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.database;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-final class PreorderMigrations {
+final class DatabaseMigrations {
     private static final List<Long> ECTO_VERSIONS = List.of(
             20261002151956L, 20261003000000L, 20261003160000L, 20261010104721L);
     private static final int PHOENIX_FINAL_VERSION = ECTO_VERSIONS.size();
@@ -27,7 +27,7 @@ final class PreorderMigrations {
     private static final String ECTO_HISTORY = "schema_migrations";
     private static final String FLYWAY_HISTORY = "flyway_schema_history";
 
-    private PreorderMigrations() {}
+    private DatabaseMigrations() {}
 
     static void migrate(String url) throws SQLException {
         Map<String, String> schema = readSchema(url, "");

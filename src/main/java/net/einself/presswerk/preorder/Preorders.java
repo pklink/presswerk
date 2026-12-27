@@ -1,6 +1,8 @@
-package net.einself.presswerk;
+package net.einself.presswerk.preorder;
 
 import jakarta.inject.Singleton;
+import net.einself.presswerk.FieldError;
+import net.einself.presswerk.FieldError.ErrorCode;
 import org.sqlite.SQLiteException;
 
 import java.math.BigDecimal;
@@ -14,9 +16,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
-import static net.einself.presswerk.Preorder.Field.ALBUM;
-import static net.einself.presswerk.Preorder.Field.ARTIST;
-import static net.einself.presswerk.Preorder.Field.STATUS;
+import static net.einself.presswerk.preorder.Preorder.Field.ALBUM;
+import static net.einself.presswerk.preorder.Preorder.Field.ARTIST;
+import static net.einself.presswerk.preorder.Preorder.Field.STATUS;
 
 @Singleton
 public class Preorders {
@@ -24,19 +26,12 @@ public class Preorders {
         RELEASE_DATE, ARTIST
     }
 
-    public enum ErrorCode {
-        REQUIRED, INVALID, OUT_OF_RANGE, TOO_MANY_DECIMAL_PLACES, DUPLICATE, NOT_FOUND, INVALID_TRANSITION, CONFLICT,
-        STALE_EDIT
-    }
-
-    public record FieldError(String field, ErrorCode code) {}
-
     public record WriteResult(Preorder preorder, List<FieldError> errors) {}
 
     private record Draft(Map<Preorder.Field, Object> values, List<FieldError> errors) {}
 
     private static final FieldError DUPLICATE = new FieldError(ARTIST.key, ErrorCode.DUPLICATE);
-    static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
+    public static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
     private static final FieldError STALE_EDIT = new FieldError("version", ErrorCode.STALE_EDIT);
     private static final BigDecimal PRICE_LIMIT = BigDecimal.valueOf(1_000_000_000);
 

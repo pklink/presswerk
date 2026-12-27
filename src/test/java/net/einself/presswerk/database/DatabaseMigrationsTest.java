@@ -1,7 +1,13 @@
-package net.einself.presswerk;
+package net.einself.presswerk.database;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
+import net.einself.presswerk.FieldError;
+import net.einself.presswerk.FieldError.ErrorCode;
+import net.einself.presswerk.preorder.Preorder;
+import net.einself.presswerk.preorder.Preorders;
+import net.einself.presswerk.settings.ClientConfig;
+import net.einself.presswerk.settings.ClientConfigRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +31,7 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class PreorderMigrationsTest {
+class DatabaseMigrationsTest {
     @TempDir Path temp;
 
     @ParameterizedTest
@@ -60,7 +66,7 @@ class PreorderMigrationsTest {
             assertNull(existing.price());
 
             assertEquals(124, inserted.preorder().id());
-            assertEquals(List.of(new Preorders.FieldError("artist", Preorders.ErrorCode.DUPLICATE)), duplicate.errors());
+            assertEquals(List.of(new FieldError("artist", ErrorCode.DUPLICATE)), duplicate.errors());
         }
         // Act
         try (ApplicationContext context = start()) {
@@ -156,7 +162,7 @@ class PreorderMigrationsTest {
         // Arrange
         try (ApplicationContext context = start()) {
             execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
-            PreorderRepository repository = context.getBean(PreorderRepository.class);
+            ClientConfigRepository repository = context.getBean(ClientConfigRepository.class);
 
             // Act
             ClientConfig.Setting defaultCurrency = repository.clientConfig().currency();
@@ -167,7 +173,7 @@ class PreorderMigrationsTest {
             // Assert
             assertEquals(new ClientConfig.Setting("EUR", 0), defaultCurrency);
             assertEquals(new ClientConfig.Setting("USD", 1), saved.clientConfig().currency());
-            assertEquals(Preorders.ErrorCode.STALE_EDIT, stale.errors().getFirst().code());
+            assertEquals(ErrorCode.STALE_EDIT, stale.errors().getFirst().code());
             assertEquals(new ClientConfig.Setting("USD", 1), persisted);
         }
     }

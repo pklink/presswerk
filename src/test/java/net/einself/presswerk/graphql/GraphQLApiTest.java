@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.graphql;
 
 import graphql.ExecutionResult;
 import graphql.GraphQL;
@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class PreorderGraphQLTest {
+class GraphQLApiTest {
     @TempDir Path temp;
     private final ObjectMapper json = new ObjectMapper();
     private ApplicationContext context;
