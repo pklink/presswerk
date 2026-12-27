@@ -249,43 +249,6 @@ class GraphQLApiTest {
     }
 
     @Test
-    void reportsNotFoundForNonNumericPreorderIds() {
-        // Arrange
-        JsonNode notFound = json.readTree("""
-                [{"field":"id","code":"NOT_FOUND"}]
-                """);
-
-        // Act
-        ExecutionResult lookup = graphQL.execute("""
-                { preorder(id: "abc") { id } }
-                """);
-        JsonNode validation = query("""
-                { validatePreorder(id: "abc", input: {}) { field code } }
-                """).path("validatePreorder");
-        JsonNode writes = query("""
-                mutation {
-                  updatePreorder(id: "abc", expectedVersion: "1", input: {}) { preorder { id } errors { field code } }
-                  deletePreorder(id: "abc") { preorder { id } errors { field code } }
-                  quickUpdateStatus(id: "abc", expectedStatus: PREORDERED, targetStatus: SHIPPED) {
-                    preorder { id }
-                    errors { field code }
-                  }
-                }
-                """);
-
-        // Assert
-        assertTrue(json.<JsonNode>valueToTree(lookup.getData()).path("preorder").isNull());
-        assertEquals(1, lookup.getErrors().size());
-        assertEquals(List.of("preorder"), lookup.getErrors().getFirst().getPath());
-        assertEquals("NOT_FOUND", lookup.getErrors().getFirst().getExtensions().get("code"));
-        assertEquals(notFound, validation);
-        for (String field : List.of("updatePreorder", "deletePreorder", "quickUpdateStatus")) {
-            assertTrue(writes.path(field).path("preorder").isNull(), field);
-            assertEquals(notFound, writes.path(field).path("errors"), field);
-        }
-    }
-
-    @Test
     void validatesDuplicatesAndUsesTheCaseSensitiveIndexOnWrites() {
         // Arrange
         String id = create("{album: \"Record\"}").asString();

@@ -5,26 +5,27 @@ import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
-import io.micronaut.http.MediaType;
-import io.micronaut.http.MutableHttpRequest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class GraphQLRequestFilterTest {
-    private static final String INTERNAL_ORIGIN = "http://presswerk.internal:4000";
-    private final GraphQLRequestFilter filter = createFilter("");
+    private final HttpRequest<?> request = HttpRequest.create(HttpMethod.POST, GraphQLEndpoint.PATH);
+    private final PostMethodCheck postMethodCheck = mock(PostMethodCheck.class);
+    private final JsonContentTypeCheck jsonContentTypeCheck = mock(JsonContentTypeCheck.class);
+    private final FetchSiteCheck fetchSiteCheck = mock(FetchSiteCheck.class);
+    private final OriginCheck originCheck = mock(OriginCheck.class);
+    private final GraphQLRequestFilter filter =
+            new GraphQLRequestFilter(postMethodCheck, jsonContentTypeCheck, fetchSiteCheck, originCheck);
 
-    @ParameterizedTest
-    @EnumSource(value = HttpMethod.class, names = "POST", mode = EnumSource.Mode.EXCLUDE)
-    void rejectsNonPostRequests(HttpMethod method) {
+    @Test
+    void rejectsRequestsThatFailTheMethodCheck() {
         // Arrange
-        HttpRequest<?> request = HttpRequest.create(method, GraphQLEndpoint.PATH);
+        when(postMethodCheck.test(request)).thenReturn(false);
 
         // Act
         HttpResponse<?> response = filter.requireJsonPost(request);
@@ -32,57 +33,45 @@ class GraphQLRequestFilterTest {
         // Assert
         assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatus());
         assertEquals("POST", response.getHeaders().get(HttpHeaders.ALLOW));
+        verifyNoInteractions(jsonContentTypeCheck, fetchSiteCheck, originCheck);
     }
 
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"text/plain", "application/x-www-form-urlencoded"})
-    void rejectsPostsWithoutJsonContentType(String contentType) {
+    @Test
+    void rejectsRequestsThatFailTheContentTypeCheck() {
         // Arrange
-        MutableHttpRequest<?> request = HttpRequest.create(HttpMethod.POST, GraphQLEndpoint.PATH);
-        if (contentType != null) {
-            request.header(HttpHeaders.CONTENT_TYPE, contentType);
-        }
+        when(postMethodCheck.test(request)).thenReturn(true);
+        when(jsonContentTypeCheck.test(request)).thenReturn(false);
 
         // Act
         HttpResponse<?> response = filter.requireJsonPost(request);
 
         // Assert
         assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatus());
+        verifyNoInteractions(fetchSiteCheck, originCheck);
     }
 
     @Test
-    void acceptsJsonWithCharsetWithoutBrowserHeaders() {
+    void rejectsRequestsThatFailTheFetchSiteCheck() {
         // Arrange
-        HttpRequest<?> request = HttpRequest.create(HttpMethod.POST, GraphQLEndpoint.PATH)
-                .header(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+        when(postMethodCheck.test(request)).thenReturn(true);
+        when(jsonContentTypeCheck.test(request)).thenReturn(true);
+        when(fetchSiteCheck.test(request)).thenReturn(false);
 
         // Act
         HttpResponse<?> response = filter.requireJsonPost(request);
 
         // Assert
-        assertNull(response);
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatus());
+        verifyNoInteractions(originCheck);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"same-origin", "none"})
-    void acceptsAllowedFetchSites(String fetchSite) {
+    @Test
+    void rejectsRequestsThatFailTheOriginCheck() {
         // Arrange
-        HttpRequest<?> request = jsonPost().header("Sec-Fetch-Site", fetchSite);
-
-        // Act
-        HttpResponse<?> response = filter.requireJsonPost(request);
-
-        // Assert
-        assertNull(response);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"cross-site", "same-site"})
-    void rejectsDisallowedFetchSitesEvenWithMatchingOrigin(String fetchSite) {
-        // Arrange
-        HttpRequest<?> request = jsonPost().header("Sec-Fetch-Site", fetchSite)
-                .header(HttpHeaders.ORIGIN, INTERNAL_ORIGIN);
+        when(postMethodCheck.test(request)).thenReturn(true);
+        when(jsonContentTypeCheck.test(request)).thenReturn(true);
+        when(fetchSiteCheck.test(request)).thenReturn(true);
+        when(originCheck.test(request)).thenReturn(false);
 
         // Act
         HttpResponse<?> response = filter.requireJsonPost(request);
@@ -92,53 +81,17 @@ class GraphQLRequestFilterTest {
     }
 
     @Test
-    void acceptsResolvedOriginIgnoringCaseWhenNoPublicOriginIsConfigured() {
+    void acceptsRequestsThatPassAllChecks() {
         // Arrange
-        HttpRequest<?> request = jsonPost().header(HttpHeaders.ORIGIN, "http://PRESSWERK.internal:4000");
+        when(postMethodCheck.test(request)).thenReturn(true);
+        when(jsonContentTypeCheck.test(request)).thenReturn(true);
+        when(fetchSiteCheck.test(request)).thenReturn(true);
+        when(originCheck.test(request)).thenReturn(true);
 
         // Act
         HttpResponse<?> response = filter.requireJsonPost(request);
 
         // Assert
         assertNull(response);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"http://presswerk.internal:4001", "null"})
-    void rejectsOriginsThatDoNotMatchTheResolvedOrigin(String origin) {
-        // Arrange
-        HttpRequest<?> request = jsonPost().header(HttpHeaders.ORIGIN, origin);
-
-        // Act
-        HttpResponse<?> response = filter.requireJsonPost(request);
-
-        // Assert
-        assertEquals(HttpStatus.FORBIDDEN, response.getStatus());
-    }
-
-    @Test
-    void usesConfiguredPublicOriginInsteadOfResolvedOrigin() {
-        // Arrange
-        String publicOrigin = "https://presswerk.example.test";
-        GraphQLRequestFilter configuredFilter = createFilter(publicOrigin);
-        HttpRequest<?> publicRequest = jsonPost().header(HttpHeaders.ORIGIN, publicOrigin);
-        HttpRequest<?> internalRequest = jsonPost().header(HttpHeaders.ORIGIN, INTERNAL_ORIGIN);
-
-        // Act
-        HttpResponse<?> publicResponse = configuredFilter.requireJsonPost(publicRequest);
-        HttpResponse<?> internalResponse = configuredFilter.requireJsonPost(internalRequest);
-
-        // Assert
-        assertNull(publicResponse);
-        assertEquals(HttpStatus.FORBIDDEN, internalResponse.getStatus());
-    }
-
-    private static GraphQLRequestFilter createFilter(String publicOrigin) {
-        return new GraphQLRequestFilter(new PostMethodCheck(), new JsonContentTypeCheck(), new FetchSiteCheck(),
-                new OriginCheck(request -> INTERNAL_ORIGIN, publicOrigin));
-    }
-
-    private static MutableHttpRequest<?> jsonPost() {
-        return HttpRequest.create(HttpMethod.POST, GraphQLEndpoint.PATH).contentType(MediaType.APPLICATION_JSON_TYPE);
     }
 }
