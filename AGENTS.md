@@ -9,7 +9,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.
 - **Index page:** Keep search, status and sorting in the URL (`q`, `status`, `sort`). The data set is small.
 - **UI:** Use the dedicated delete confirmation page. JavaScript is required for the SPA; keep the UI usable on mobile and desktop. Use the existing GraphQL API and initialize the client with the `clientConfig` query. daisyUI for basic components (`btn`, `badge`, `table`, `input`), Tailwind for the rest. Amber accent color, subtle vinyl motif (`.vinyl` in `frontend/css/app.css`), no kitschy retro look.
-- **Tests:** Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
+- **Tests:** Use `// Arrange`, `// Act`, and `// Assert` to mark test phases. Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
 - **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
 - **Commits & PRs:** Conventional Commits. Keep each commit focused on one purpose. Split unrelated changes into separate commits. No commit body; concise PR descriptions.
 - **Branch names:** Name new work branches `<type>/<short-slug>`, or `<type>/<issue-number>-<short-slug>` when the work belongs to a GitHub issue. Use `feat` for features, `fix` for bugs, and `task` for technical work or when the type is unclear. Use a short English slug in kebab-case.
