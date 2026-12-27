@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/pklink/presswerk/releases/tag/v0.9.0) - 2026-12-27
+
+- Show the Presswerk version in the footer and remember the selected language across browser sessions.
+- Serve GraphiQL at `/graphiql` with schema documentation and autocomplete. Update the frontend GraphQL dependency to v17.
+- Fix the API endpoint at `/graphql` and remove `/client-config`, `/locale`, server-side sessions, and CSRF tokens. Keep same-origin checks for browser requests.
+- Initialize the frontend with the GraphQL `clientConfig` query. Move default languages and display currency to the frontend build settings `VITE_DEFAULT_LANGUAGES` and `VITE_DEFAULT_CURRENCY`.
+- Add OpenCode workflows for branch creation, issue implementation, focused commits, and Git branch and worktree cleanup.
+
 ## [0.8.0](https://github.com/pklink/presswerk/releases/tag/v0.8.0) - 2026-12-26
 
 - Split the Docker deployment into `presswerk-frontend` and `presswerk-backend` images with matching GHCR tags. Caddy serves the Vue build on port `4000` and proxies `/graphql`, `/client-config`, and `/locale` to Micronaut.
