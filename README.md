@@ -106,6 +106,8 @@ Run `docker compose pull` followed by `docker compose up -d --no-build`, then op
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
+Behind an HTTPS reverse proxy, add `PRESSWERK_PUBLIC_ORIGIN=https://presswerk.example.com` to `.env`. Include the port if it's non-default, and omit any path or trailing slash.
+
 ### Build from source
 
 From a full repository checkout, run `docker compose up -d --build --pull never` and open <http://localhost:4000>.

@@ -1,5 +1,6 @@
 package presswerk;
 
+import io.micronaut.context.annotation.Value;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
@@ -13,9 +14,11 @@ import io.micronaut.http.server.util.HttpHostResolver;
 @ServerFilter(GraphQLEndpoint.PATH)
 class GraphQLRequestFilter {
     private final HttpHostResolver hosts;
+    private final String publicOrigin;
 
-    GraphQLRequestFilter(HttpHostResolver hosts) {
+    GraphQLRequestFilter(HttpHostResolver hosts, @Value("${presswerk.public-origin:}") String publicOrigin) {
         this.hosts = hosts;
+        this.publicOrigin = publicOrigin;
     }
 
     @RequestFilter
@@ -30,7 +33,8 @@ class GraphQLRequestFilter {
         if (fetchSite != null && !fetchSite.equals("same-origin") && !fetchSite.equals("none")) {
             return HttpResponse.status(HttpStatus.FORBIDDEN);
         }
-        if (request.getOrigin().filter(origin -> !origin.equalsIgnoreCase(hosts.resolve(request))).isPresent()) {
+        if (request.getOrigin().filter(origin -> !origin.equalsIgnoreCase(
+                publicOrigin.isEmpty() ? hosts.resolve(request) : publicOrigin)).isPresent()) {
             return HttpResponse.status(HttpStatus.FORBIDDEN);
         }
         return null;

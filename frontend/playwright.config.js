@@ -12,6 +12,7 @@ export default defineConfig({
         timeout: 300_000,
         env: {
             PRESSWERK_BIND: new URL(baseURL).host,
+            PRESSWERK_PUBLIC_ORIGIN: "",
             VITE_DEFAULT_LANGUAGES: "fr, en, de",
             VITE_DEFAULT_CURRENCY: "USD"
         },
