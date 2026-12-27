@@ -26,7 +26,6 @@ export default defineConfig({
         host: "127.0.0.1",
         port: Number(process.env.VITE_PORT || 5173),
         strictPort: true,
-        fs: {allow: [".", "../src/main/resources"]},
         proxy: {
             "/graphql": {
                 target: backend,
