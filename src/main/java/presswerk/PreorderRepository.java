@@ -10,6 +10,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -41,31 +42,31 @@ class PreorderRepository {
     }
 
     ClientConfig clientConfig() throws SQLException {
-        try (var connection = DriverManager.getConnection(url)) {
+        try (Connection connection = DriverManager.getConnection(url)) {
             return readClientConfig(connection);
         }
     }
 
     ClientConfig.WriteResult saveClientConfig(List<ClientConfig.Change> changes) throws SQLException {
-        try (var connection = DriverManager.getConnection(url)) {
+        try (Connection connection = DriverManager.getConnection(url)) {
             connection.setAutoCommit(false);
-            for (var change : changes) {
+            for (ClientConfig.Change change : changes) {
                 if (!writeSetting(connection, change)) {
                     connection.rollback();
-                    var error = new Preorders.FieldError(change.key(), Preorders.ErrorCode.STALE_EDIT);
+                    Preorders.FieldError error = new Preorders.FieldError(change.key(), Preorders.ErrorCode.STALE_EDIT);
                     return new ClientConfig.WriteResult(null, List.of(error));
                 }
             }
-            var config = readClientConfig(connection);
+            ClientConfig config = readClientConfig(connection);
             connection.commit();
             return new ClientConfig.WriteResult(config, List.of());
         }
     }
 
     private static ClientConfig readClientConfig(Connection connection) throws SQLException {
-        var settings = new HashMap<String, ClientConfig.Setting>();
-        try (var statement = connection.createStatement();
-             var rows = statement.executeQuery("SELECT key, value, version FROM client_config")) {
+        Map<String, ClientConfig.Setting> settings = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT key, value, version FROM client_config")) {
             while (rows.next()) {
                 settings.put(rows.getString("key"), new ClientConfig.Setting(rows.getString("value"), rows.getLong("version")));
             }
@@ -76,7 +77,7 @@ class PreorderRepository {
 
     private static boolean writeSetting(Connection connection, ClientConfig.Change change) throws SQLException {
         boolean insert = change.expectedVersion() == 0;
-        try (var statement = connection.prepareStatement(insert
+        try (PreparedStatement statement = connection.prepareStatement(insert
                 ? "INSERT INTO client_config (value, key, version) VALUES (?, ?, 1) ON CONFLICT(key) DO NOTHING"
                 : "UPDATE client_config SET value = ?, version = version + 1 WHERE key = ? AND version = ?")) {
             statement.setString(1, change.value());
@@ -104,9 +105,9 @@ class PreorderRepository {
     }
 
     Preorder insert(Map<Preorder.Field, Object> values) throws SQLException {
-        var columns = values.keySet().stream().map(Preorder.Field::column).collect(Collectors.joining(", "));
-        var placeholders = String.join(", ", Collections.nCopies(values.size(), "?"));
-        var parameters = new ArrayList<>(values.values());
+        String columns = values.keySet().stream().map(Preorder.Field::column).collect(Collectors.joining(", "));
+        String placeholders = String.join(", ", Collections.nCopies(values.size(), "?"));
+        List<Object> parameters = new ArrayList<>(values.values());
         String now = now();
         parameters.add(now);
         parameters.add(now);
@@ -118,9 +119,9 @@ class PreorderRepository {
         if (values.isEmpty()) {
             return fetch("SELECT * FROM preorders WHERE id = ? AND version = ?", id, expectedVersion);
         }
-        var assignments = values.keySet().stream().map(field -> field.column() + " = ?")
+        String assignments = values.keySet().stream().map(field -> field.column() + " = ?")
                 .collect(Collectors.joining(", "));
-        var parameters = new ArrayList<>(values.values());
+        List<Object> parameters = new ArrayList<>(values.values());
         parameters.add(now());
         parameters.add(id);
         parameters.add(expectedVersion);
@@ -149,12 +150,12 @@ class PreorderRepository {
     }
 
     private Preorder fetch(String sql, Object... parameters) throws SQLException {
-        var rows = query(sql, parameters);
+        List<Preorder> rows = query(sql, parameters);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
     private List<Preorder> query(String sql, Object... parameters) throws SQLException {
-        var results = new ArrayList<Preorder>();
+        List<Preorder> results = new ArrayList<>();
         try (Connection connection = DriverManager.getConnection(url);
              PreparedStatement statement = connection.prepareStatement(sql)) {
             for (int i = 0; i < parameters.length; i++) {

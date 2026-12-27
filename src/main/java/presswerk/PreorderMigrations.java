@@ -1,10 +1,16 @@
 package presswerk;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationVersion;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
+import org.flywaydb.core.api.output.MigrateResult;
 
+import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,10 +30,10 @@ final class PreorderMigrations {
     private PreorderMigrations() {}
 
     static void migrate(String url) throws SQLException {
-        var schema = readSchema(url, "");
+        Map<String, String> schema = readSchema(url, "");
         boolean managed = schema.containsKey(FLYWAY_HISTORY);
         Integer baseline = managed || schema.isEmpty() ? null : legacyVersion(url, schema);
-        var config = Flyway.configure().dataSource(url, null, null).table(FLYWAY_HISTORY)
+        FluentConfiguration config = Flyway.configure().dataSource(url, null, null).table(FLYWAY_HISTORY)
                 .group(true).ignoreMigrationPatterns(new String[0]);
         if (baseline != null) {
             config.baselineVersion(Integer.toString(baseline))
@@ -40,7 +46,7 @@ final class PreorderMigrations {
         } else if (baseline != null) {
             flyway.baseline();
         }
-        var result = flyway.migrate();
+        MigrateResult result = flyway.migrate();
         if (!managed || result.migrationsExecuted > 0) {
             verifyManagedSchema(url, flyway);
         }
@@ -54,10 +60,10 @@ final class PreorderMigrations {
             if (!history.equals(normalizeDdl("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, inserted_at TEXT)"))) {
                 throw incompatible();
             }
-            var applied = new ArrayList<Long>();
-            try (var connection = DriverManager.getConnection(url);
-                 var statement = connection.createStatement();
-                 var rows = statement.executeQuery("SELECT version FROM schema_migrations ORDER BY version")) {
+            List<Long> applied = new ArrayList<>();
+            try (Connection connection = DriverManager.getConnection(url);
+                 Statement statement = connection.createStatement();
+                 ResultSet rows = statement.executeQuery("SELECT version FROM schema_migrations ORDER BY version")) {
                 while (rows.next()) {
                     applied.add(rows.getLong(1));
                 }
@@ -74,14 +80,14 @@ final class PreorderMigrations {
     }
 
     private static void verifyManagedSchema(String url, Flyway flyway) throws SQLException {
-        var current = flyway.info().current();
+        MigrationInfo current = flyway.info().current();
         if (current == null || current.getVersion() == null) {
             return;
         }
-        var actual = current.getVersion();
+        MigrationVersion actual = current.getVersion();
         for (int version = 0; version <= LATEST_SCHEMA_VERSION; version++) {
             if (actual.equals(MigrationVersion.fromVersion(Integer.toString(version)))) {
-                var schema = readSchema(url, " AND lower(tbl_name) IN ('preorders', 'client_config')");
+                Map<String, String> schema = readSchema(url, " AND lower(tbl_name) IN ('preorders', 'client_config')");
                 if (!new HashSet<>(schema.values()).equals(expectedSchema(version))) {
                     throw incompatible();
                 }
@@ -91,10 +97,10 @@ final class PreorderMigrations {
     }
 
     private static Map<String, String> readSchema(String url, String filter) throws SQLException {
-        var schema = new HashMap<String, String>();
-        try (var connection = DriverManager.getConnection(url);
-             var statement = connection.createStatement();
-             var rows = statement.executeQuery(
+        Map<String, String> schema = new HashMap<>();
+        try (Connection connection = DriverManager.getConnection(url);
+             Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(
                      "SELECT name, sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'" + filter)) {
             while (rows.next()) {
                 schema.put(rows.getString("name").toLowerCase(Locale.ROOT), normalizeDdl(rows.getString("sql")));
@@ -118,7 +124,7 @@ final class PreorderMigrations {
             default -> "";
         };
         String artistKey = version < 3 ? "artist" : "(coalesce(artist, ''))";
-        var schema = new HashSet<>(Set.of(normalizeDdl("""
+        Set<String> schema = new HashSet<>(Set.of(normalizeDdl("""
                 CREATE TABLE preorders (
                   id INTEGER PRIMARY KEY AUTOINCREMENT, artist TEXT %s, album TEXT NOT NULL,
                   shop TEXT, ordered_at TEXT, release_date TEXT, status TEXT DEFAULT 'preordered' NOT NULL,
