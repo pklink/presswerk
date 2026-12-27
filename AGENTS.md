@@ -12,6 +12,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Tests:** Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
 - **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
 - **Commits & PRs:** Conventional Commits. Keep each commit focused on one purpose. Split unrelated changes into separate commits. No commit body; concise PR descriptions.
+- **Branch names:** Name new work branches `<type>/<short-slug>`, or `<type>/<issue-number>-<short-slug>` when the work belongs to a GitHub issue. Use `feat` for features, `fix` for bugs, and `task` for technical work or when the type is unclear. Use a short English slug in kebab-case.
 - **Renovate branches:** When working on a Renovate branch, add the `stop-updating` label to its pull request.
 - **Frontend:** Reuse Vue components and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts. Keep the Caddy page matcher in sync with Vue Router. Serve the SPA with HTTP 200 on known navigation routes and with HTTP 404 on unknown pages. Missing assets return HTTP 404 without the SPA.
 
