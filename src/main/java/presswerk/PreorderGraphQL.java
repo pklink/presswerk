@@ -94,7 +94,7 @@ class PreorderGraphQL {
                         }))
                 .build();
         try (InputStreamReader reader = new InputStreamReader(
-                Objects.requireNonNull(getClass().getResourceAsStream("/preorders.graphqls")), StandardCharsets.UTF_8)) {
+                Objects.requireNonNull(getClass().getResourceAsStream("/schema.graphqls")), StandardCharsets.UTF_8)) {
             return GraphQL.newGraphQL(new SchemaGenerator().makeExecutableSchema(
                     new SchemaParser().parse(reader), wiring)).build();
         }
