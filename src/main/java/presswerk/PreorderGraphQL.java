@@ -1,6 +1,8 @@
 package presswerk;
 
 import graphql.GraphQL;
+import graphql.GraphqlErrorBuilder;
+import graphql.execution.DataFetcherResult;
 import graphql.schema.AsyncDataFetcher;
 import graphql.schema.idl.NaturalEnumValuesProvider;
 import graphql.schema.idl.RuntimeWiring;
@@ -23,6 +25,9 @@ import java.util.concurrent.Executor;
 
 @Factory
 class PreorderGraphQL {
+    private static final Preorders.WriteResult PREORDER_NOT_FOUND =
+            new Preorders.WriteResult(null, List.of(Preorders.NOT_FOUND));
+
     @Singleton
     GraphQL graphQL(Preorders preorders, PreorderRepository repository,
                     LanguageValidator languageValidator, CurrencyValidator currencyValidator,
@@ -34,16 +39,25 @@ class PreorderGraphQL {
                 .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.ErrorCode.class)))
                 .type("Query", type -> type
                         .dataFetcher("clientConfig", AsyncDataFetcher.async(env -> repository.clientConfig(), executor))
-                        .dataFetcher("preorder", AsyncDataFetcher.async(
-                                env -> preorders.find(id(env.getArgument("id"))), executor))
+                        .dataFetcher("preorder", AsyncDataFetcher.async(env -> {
+                            Long id = parsePreorderId(env.getArgument("id"));
+                            if (id == null) {
+                                return DataFetcherResult.newResult().error(GraphqlErrorBuilder.newError(env)
+                                        .message("Preorder not found")
+                                        .extensions(Map.of("code", Preorders.ErrorCode.NOT_FOUND.name()))
+                                        .build()).build();
+                            }
+                            return preorders.find(id);
+                        }, executor))
                         .dataFetcher("preorders", AsyncDataFetcher.async(
                                 env -> preorders.list(env.getArgument("q"), env.getArgument("status"),
                                         env.getArgument("sort")), executor))
                         .dataFetcher("dashboard", AsyncDataFetcher.async(env -> preorders.dashboard(), executor))
                         .dataFetcher("validatePreorder", AsyncDataFetcher.async(env -> {
                             String existingId = env.getArgument("id");
-                            return preorders.validate(existingId == null ? null : id(existingId),
-                                    env.getArgument("input"));
+                            Long id = existingId == null ? null : parsePreorderId(existingId);
+                            return existingId != null && id == null ? List.of(Preorders.NOT_FOUND)
+                                    : preorders.validate(id, env.getArgument("input"));
                         }, executor)))
                 .type("ClientConfig", type -> type
                         .dataFetcher("availableCurrencies", env -> Currencies.AVAILABLE)
@@ -74,14 +88,21 @@ class PreorderGraphQL {
                         }, executor))
                         .dataFetcher("createPreorder", AsyncDataFetcher.async(
                                 env -> preorders.create(env.getArgument("input")), executor))
-                        .dataFetcher("updatePreorder", AsyncDataFetcher.async(
-                                env -> preorders.update(id(env.getArgument("id")), env.getArgument("expectedVersion"),
-                                        env.getArgument("input")), executor))
-                        .dataFetcher("deletePreorder", AsyncDataFetcher.async(
-                                env -> preorders.delete(id(env.getArgument("id"))), executor))
-                        .dataFetcher("quickUpdateStatus", AsyncDataFetcher.async(
-                                env -> preorders.quickUpdateStatus(id(env.getArgument("id")),
-                                        env.getArgument("expectedStatus"), env.getArgument("targetStatus")), executor)))
+                        .dataFetcher("updatePreorder", AsyncDataFetcher.async(env -> {
+                            Long id = parsePreorderId(env.getArgument("id"));
+                            return id == null ? PREORDER_NOT_FOUND
+                                    : preorders.update(id, env.getArgument("expectedVersion"), env.getArgument("input"));
+                        }, executor))
+                        .dataFetcher("deletePreorder", AsyncDataFetcher.async(env -> {
+                            Long id = parsePreorderId(env.getArgument("id"));
+                            return id == null ? PREORDER_NOT_FOUND : preorders.delete(id);
+                        }, executor))
+                        .dataFetcher("quickUpdateStatus", AsyncDataFetcher.async(env -> {
+                            Long id = parsePreorderId(env.getArgument("id"));
+                            return id == null ? PREORDER_NOT_FOUND
+                                    : preorders.quickUpdateStatus(id, env.getArgument("expectedStatus"),
+                                            env.getArgument("targetStatus"));
+                        }, executor)))
                 .type("Preorder", type -> type
                         .dataFetcher("quickTargets", env -> env.<Preorder>getSource().status().quickTargets())
                         .dataFetcher("orderedAt", env -> Objects.toString(env.<Preorder>getSource().orderedAt(), null))
@@ -107,13 +128,17 @@ class PreorderGraphQL {
             return;
         }
         try {
-            changes.add(new ClientConfig.Change(key, value, id(expectedVersion)));
+            changes.add(new ClientConfig.Change(key, value, Long.parseLong(expectedVersion)));
         } catch (NumberFormatException e) {
             errors.add(new Preorders.FieldError(key, Preorders.ErrorCode.STALE_EDIT));
         }
     }
 
-    private static long id(String value) {
-        return Long.parseLong(value);
+    private static Long parsePreorderId(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }
