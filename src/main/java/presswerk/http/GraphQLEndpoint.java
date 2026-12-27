@@ -1,4 +1,4 @@
-package presswerk;
+package presswerk.http;
 
 import io.micronaut.configuration.graphql.GraphQLController;
 import io.micronaut.configuration.graphql.GraphQLExecutionResultHandler;
