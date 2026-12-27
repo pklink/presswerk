@@ -1,6 +1,5 @@
 ---
-name: release
-description: Use when publishing a new Presswerk version or asked to cut a patch, minor, or major release. Guides the version choice, updates CHANGELOG.md from commits since the last tag, runs the mise release task, merges release commits via PR, pushes the tag, and publishes a GitHub release. Do not use for retrospective releases of existing tags.
+description: Prepare and publish a new Presswerk release after approval
 ---
 
 # Release Presswerk
