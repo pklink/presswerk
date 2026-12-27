@@ -131,7 +131,7 @@ For a compatibility check on an existing Phoenix database with at least one preo
 
 Add new database changes as versioned SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged so Flyway can validate their checksums.
 
-UI strings live in `src/main/resources/messages.properties` and `messages_de.properties`. Add new strings to both bundles.
+UI strings live in `frontend/src/messages.properties` and `frontend/src/messages_de.properties`. Add new strings to both bundles.
 
 To prepare a release, run `mise run release -- patch` (or `minor` / `major`) with a clean working tree. The task checks the project, commits and tags the release (e.g. `v0.1.1`), then commits the next development version (`0.1.2-dev`). It does not push; push the commits and tag when ready.
 
