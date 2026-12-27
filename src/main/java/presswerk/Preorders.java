@@ -36,7 +36,7 @@ public class Preorders {
     private record Draft(Map<Preorder.Field, Object> values, List<FieldError> errors) {}
 
     private static final FieldError DUPLICATE = new FieldError(ARTIST.key, ErrorCode.DUPLICATE);
-    private static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
+    static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
     private static final FieldError STALE_EDIT = new FieldError("version", ErrorCode.STALE_EDIT);
     private static final BigDecimal PRICE_LIMIT = BigDecimal.valueOf(1_000_000_000);
 
