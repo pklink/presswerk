@@ -15,17 +15,17 @@ async function requestJson(path, options) {
 }
 
 export async function loadClientConfig() {
-    const languages = import.meta.env.VITE_DEFAULT_LANGUAGES?.split(",")
-        .map(language => language.trim()).filter(Boolean);
-    const currency = import.meta.env.VITE_DEFAULT_CURRENCY?.trim() || "EUR";
     const {clientConfig} = await graphql(`
-        query ClientConfig($languages: [String!], $currency: String) {
+        query ClientConfig {
             clientConfig {
-                preferredLanguages(default: $languages)
-                currency(default: $currency)
+                preferredLanguages
+                currency
+                languageVersion
+                currencyVersion
+                availableCurrencies
             }
         }
-    `, {languages: languages?.length ? languages : ["en"], currency});
+    `);
     return clientConfig;
 }
 

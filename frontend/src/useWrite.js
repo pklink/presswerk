@@ -1,7 +1,7 @@
 import {onScopeDispose, ref, shallowRef} from "vue";
 import {graphql} from "./graphql.js";
 
-export function useWrite() {
+export function useWrite(resultField = "preorder") {
     const pending = ref(false);
     const errors = shallowRef([]);
     let active = true;
@@ -15,11 +15,11 @@ export function useWrite() {
         errors.value = [];
         try {
             const result = await graphql(query, variables, {mutationField});
-            const preorder = result[mutationField]?.preorder;
-            if (!preorder) {
-                throw new Error("The mutation did not return a preorder");
+            const value = result[mutationField]?.[resultField];
+            if (!value) {
+                throw new Error(`The mutation did not return ${resultField}`);
             }
-            return active ? preorder : null;
+            return active ? value : null;
         } catch (error) {
             if (active) {
                 errors.value = error.kind === "mutation" ? error.details : [{code: "REQUEST_FAILED"}];

@@ -24,7 +24,7 @@
 	# Keep these paths in sync with frontend/src/main.js.
 	@pages {
 		method GET HEAD
-		path_regexp (?i)^/(?:preorders(?:/new|/-?[0-9]+(?:/edit|/delete)?)?/?)?$
+		path_regexp (?i)^/(?:(?:settings|preorders(?:/new|/-?[0-9]+(?:/edit|/delete)?)?)/?)?$
 	}
 	handle @pages {
 		header Cache-Control no-cache

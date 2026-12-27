@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -22,14 +24,16 @@ import java.util.concurrent.Executor;
 @Factory
 class PreorderGraphQL {
     @Singleton
-    GraphQL graphQL(Preorders preorders, @Named(TaskExecutors.BLOCKING) Executor executor)
+    GraphQL graphQL(Preorders preorders, PreorderRepository repository,
+                    LanguageValidator languageValidator, CurrencyValidator currencyValidator,
+                    @Named(TaskExecutors.BLOCKING) Executor executor)
             throws IOException {
         var wiring = RuntimeWiring.newRuntimeWiring()
                 .type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorder.Status.class)))
                 .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.Sort.class)))
                 .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.ErrorCode.class)))
                 .type("Query", type -> type
-                        .dataFetcher("clientConfig", env -> Map.of())
+                        .dataFetcher("clientConfig", AsyncDataFetcher.async(env -> repository.clientConfig(), executor))
                         .dataFetcher("preorder", AsyncDataFetcher.async(
                                 env -> preorders.find(id(env.getArgument("id"))), executor))
                         .dataFetcher("preorders", AsyncDataFetcher.async(
@@ -42,9 +46,32 @@ class PreorderGraphQL {
                                     env.getArgument("input"));
                         }, executor)))
                 .type("ClientConfig", type -> type
-                        .dataFetcher("preferredLanguages", env -> env.getArgument("default"))
-                        .dataFetcher("currency", env -> env.getArgument("default")))
+                        .dataFetcher("availableCurrencies", env -> Currencies.AVAILABLE)
+                        .dataFetcher("preferredLanguages", env -> List.of(env.<ClientConfig>getSource().language().value()))
+                        .dataFetcher("currency", env -> env.<ClientConfig>getSource().currency().value())
+                        .dataFetcher("languageVersion", env -> env.<ClientConfig>getSource().language().version())
+                        .dataFetcher("currencyVersion", env -> env.<ClientConfig>getSource().currency().version()))
                 .type("Mutation", type -> type
+                        .dataFetcher("saveClientConfig", AsyncDataFetcher.async(env -> {
+                            Map<String, Map<String, String>> input = env.getArgument("input");
+                            var changes = new ArrayList<ClientConfig.Change>();
+                            var errors = new ArrayList<Preorders.FieldError>();
+                            var language = input.get("language");
+                            if (language != null) {
+                                String value = language.get("value");
+                                addSettingChange("language", languageValidator.isValid(value) ? value : null,
+                                        language.get("expectedVersion"), changes, errors);
+                            }
+                            var currency = input.get("currency");
+                            if (currency != null) {
+                                addSettingChange("currency", currencyValidator.validCode(currency.get("value")),
+                                        currency.get("expectedVersion"), changes, errors);
+                            }
+                            if (!errors.isEmpty()) {
+                                return new ClientConfig.WriteResult(null, errors);
+                            }
+                            return repository.saveClientConfig(changes);
+                        }, executor))
                         .dataFetcher("createPreorder", AsyncDataFetcher.async(
                                 env -> preorders.create(env.getArgument("input")), executor))
                         .dataFetcher("updatePreorder", AsyncDataFetcher.async(
@@ -70,6 +97,19 @@ class PreorderGraphQL {
                 Objects.requireNonNull(getClass().getResourceAsStream("/preorders.graphqls")), StandardCharsets.UTF_8)) {
             return GraphQL.newGraphQL(new SchemaGenerator().makeExecutableSchema(
                     new SchemaParser().parse(reader), wiring)).build();
+        }
+    }
+
+    private static void addSettingChange(String key, String value, String expectedVersion,
+                                         List<ClientConfig.Change> changes, List<Preorders.FieldError> errors) {
+        if (value == null) {
+            errors.add(new Preorders.FieldError(key, Preorders.ErrorCode.INVALID));
+            return;
+        }
+        try {
+            changes.add(new ClientConfig.Change(key, value, id(expectedVersion)));
+        } catch (NumberFormatException e) {
+            errors.add(new Preorders.FieldError(key, Preorders.ErrorCode.STALE_EDIT));
         }
     }
 

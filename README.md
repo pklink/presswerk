@@ -14,7 +14,7 @@
 - View status counts and open preorders grouped by release month on the dashboard
 - Search by artist or album, filter by status, and sort by release date or artist
 
-The UI supports English (default) and German. Switch languages in the footer; your choice is saved locally in your browser. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
+The UI supports English (default) and German. Change the language and display currency in Settings. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
@@ -57,14 +57,7 @@ To try the built UI without Vite's development server, [build the Docker images 
 
 ## Configuration
 
-Set these variables when starting Vite or building the frontend:
-
-| Frontend environment variable | Built-in default | Description |
-|:------------------------------|:-----------------|:------------|
-| `VITE_DEFAULT_LANGUAGES` | `en` | Comma-separated language codes in preference order (e.g. `de,en`). Vue uses the first language it supports (`en` or `de`). A language saved in the browser takes priority. |
-| `VITE_DEFAULT_CURRENCY` | `EUR` | Currency label shown with prices and in the form (e.g. `USD`). Prices are not converted. |
-
-With Docker Compose, these variables are build arguments for the frontend image; changing them requires rebuilding that image and has no effect on a published image.
+Presswerk starts with English and EUR. Changes saved in Settings apply across browsers using the same installation. Changing the currency does not convert stored prices.
 
 ## GraphQL clients
 
@@ -77,18 +70,21 @@ Send queries and mutations as `POST` requests to `/graphql` with `Content-Type: 
 Use a JSON body with `query` and optional `variables`. No session cookie or CSRF token is required.
 Browser requests must come from the same origin. If `Sec-Fetch-Site` is present, GraphQL accepts only `same-origin` or `none`.
 
-The frontend supplies its settings in the `clientConfig` query:
+The frontend loads the installation's settings with `clientConfig`:
 
 ```graphql
 {
   clientConfig {
-    preferredLanguages(default: ["en"])
-    currency(default: "EUR")
+    preferredLanguages
+    currency
+    languageVersion
+    currencyVersion
+    availableCurrencies
   }
 }
 ```
 
-Each field returns its supplied `default`, or `null` if omitted. The backend does not configure or store these values.
+`saveClientConfig` takes only the settings to change. Provide each setting's new `value` and the `expectedVersion` returned by `clientConfig`. If any submitted version is stale, none of the changes are saved. `availableCurrencies` lists the ISO 4217 codes accepted when saving.
 
 ## Run with Docker
 

@@ -7,10 +7,13 @@ type Query {
   validatePreorder(id: ID, input: PreorderInput!): [FieldError!]!
 }
 
-"""Client settings supplied by the caller for this query."""
+"""Installation settings and supported currency codes."""
 type ClientConfig {
-  preferredLanguages(default: [String!]): [String!]
-  currency(default: String): String
+  preferredLanguages(default: [String!] @deprecated(reason: "The installation sets its own defaults.")): [String!]!
+  currency(default: String @deprecated(reason: "The installation sets its own defaults.")): String!
+  languageVersion: ID!
+  currencyVersion: ID!
+  availableCurrencies: [String!]!
 }
 
 enum Sort {
@@ -32,12 +35,28 @@ type ReleaseMonth {
 }
 
 type Mutation {
+  saveClientConfig(input: ClientConfigInput!): ClientConfigWriteResult!
   createPreorder(input: PreorderInput!): PreorderWriteResult!
   """Save only if the expected version still matches. Omitted fields are left unchanged; null clears an optional field."""
   updatePreorder(id: ID!, expectedVersion: ID!, input: PreorderInput!): PreorderWriteResult!
   deletePreorder(id: ID!): PreorderWriteResult!
   """Apply a quick action only if the preorder still has the expected status."""
   quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
+}
+
+input ClientConfigInput {
+  language: ClientSettingInput
+  currency: ClientSettingInput
+}
+
+input ClientSettingInput {
+  value: String!
+  expectedVersion: ID!
+}
+
+type ClientConfigWriteResult {
+  clientConfig: ClientConfig
+  errors: [FieldError!]!
 }
 
 type PreorderWriteResult {

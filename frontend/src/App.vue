@@ -1,49 +1,59 @@
 <script setup>
-import {nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
+import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
 import ReadState from "./ReadState.vue";
+import {useWrite} from "./useWrite.js";
 
 const route = useRoute();
 const main = ref(null);
 const ready = ref(false);
 const display = shallowRef({language: "en", currency: ""});
+const availableCurrencies = shallowRef([]);
 const notice = ref(null);
 const loading = ref(true);
 const failed = ref(false);
+const needsConfig = computed(() => route.name !== "not-found" && (!ready.value || route.name === "settings"));
 const t = key => messages[display.value.language][key] ?? key;
 const version = import.meta.env.PRESSWERK_VERSION;
-const languageKey = "presswerk.language";
+const {pending: settingsPending, errors: settingsErrors, write: writeSettings} = useWrite("clientConfig");
 
-function changeLanguage(event) {
-    const language = event.target.value;
-    display.value = {...display.value, language};
-    try {
-        localStorage.setItem(languageKey, language);
-    } catch {
-        // The current page can still switch languages if storage is blocked.
+async function saveSettings(input) {
+    const config = await writeSettings("saveClientConfig", `
+        mutation SaveClientConfig($input: ClientConfigInput!) {
+            saveClientConfig(input: $input) {
+                clientConfig { preferredLanguages currency languageVersion currencyVersion }
+                errors { field code }
+            }
+        }
+    `, {input});
+    if (!config) {
+        return false;
     }
+    display.value = preferredDisplay(config);
+    if (route.name === "settings") {
+        notice.value = "settingsSaved";
+    }
+    return true;
 }
 
-function preferredLanguage(languages) {
-    try {
-        const stored = localStorage.getItem(languageKey);
-        if (Object.hasOwn(messages, stored)) {
-            return stored;
-        }
-    } catch {
-        // Use the installation default if storage is blocked.
-    }
-    return languages?.find(language => Object.hasOwn(messages, language)) ?? "en";
+function preferredDisplay({preferredLanguages, currency, languageVersion, currencyVersion}) {
+    const language = preferredLanguages?.find(language => Object.hasOwn(messages, language)) ?? "en";
+    return {language, currency, languageVersion, currencyVersion};
 }
 
 async function load() {
+    const previousDisplay = display.value;
     loading.value = true;
     failed.value = false;
     try {
-        const {preferredLanguages, currency} = await loadClientConfig();
-        display.value = {language: preferredLanguage(preferredLanguages), currency};
+        const config = await loadClientConfig();
+        // A save that finished during this request has already supplied the latest settings.
+        if (display.value === previousDisplay) {
+            display.value = preferredDisplay(config);
+        }
+        availableCurrencies.value = config.availableCurrencies;
         ready.value = true;
     } catch {
         failed.value = true;
@@ -52,16 +62,21 @@ async function load() {
     }
 }
 
-provide("client", {display, notice, t});
+provide("client", {display, availableCurrencies, notice, t, settingsPending, settingsErrors, saveSettings});
 watch(() => [route.meta.title, display.value], ([title]) => {
     document.title = title ? `${t(title)} · Presswerk` : "Presswerk";
     document.documentElement.lang = display.value.language;
 }, {immediate: true});
-watch(() => route.path, async () => {
+watch(() => route.path, async path => {
     notice.value = null;
     if (ready.value) {
+        if (route.name === "settings" && !loading.value) {
+            await load();
+        }
         await nextTick();
-        main.value?.focus();
+        if (route.path === path) {
+            main.value?.focus();
+        }
     }
 });
 onMounted(load);
@@ -85,11 +100,15 @@ onMounted(load);
             <span class="hero-musical-note-micro" aria-hidden="true"></span>
             {{ t("preorders") }}
           </RouterLink>
+          <RouterLink to="/settings" class="btn btn-ghost btn-sm">
+            <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
+            {{ t("settings") }}
+          </RouterLink>
         </nav>
       </div>
     </header>
     <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
-      <ReadState :loading="loading && route.name !== 'not-found'" :failed="failed && route.name !== 'not-found'" @retry="load">
+      <ReadState :loading="loading && needsConfig" :failed="failed && needsConfig" @retry="load">
         <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
           <component :is="Component" :key="route.path" />
@@ -101,14 +120,6 @@ onMounted(load);
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>
           <span id="spa-version">{{ t("version") }} {{ version }}</span>
-        </div>
-        <div v-if="ready" class="flex flex-wrap items-center gap-2">
-          <label for="spa-locale" class="text-sm">{{ t("language") }}</label>
-          <select id="spa-locale" class="select select-sm" :value="display.language"
-                  @change="changeLanguage">
-            <option value="en" lang="en">English</option>
-            <option value="de" lang="de">Deutsch</option>
-          </select>
         </div>
       </div>
     </footer>

@@ -8,8 +8,6 @@ COPY frontend/index.html frontend/graphiql.html frontend/vite.config.js frontend
 COPY frontend/src frontend/src
 COPY src/main/resources/messages*.properties src/main/resources/
 COPY gradle.properties ./
-ARG VITE_DEFAULT_LANGUAGES
-ARG VITE_DEFAULT_CURRENCY
 RUN npm --prefix frontend run build:spa
 
 FROM caddy:2.11-alpine AS frontend
