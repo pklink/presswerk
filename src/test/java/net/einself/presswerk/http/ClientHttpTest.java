@@ -1,4 +1,4 @@
-package net.einself.presswerk;
+package net.einself.presswerk.http;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.runtime.server.EmbeddedServer;
