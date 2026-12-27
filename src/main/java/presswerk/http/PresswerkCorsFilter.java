@@ -1,4 +1,4 @@
-package presswerk;
+package presswerk.http;
 
 import io.micronaut.context.annotation.Replaces;
 import io.micronaut.context.annotation.Value;
