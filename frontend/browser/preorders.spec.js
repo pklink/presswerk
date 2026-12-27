@@ -69,10 +69,17 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
 
     // Assert
     await expect(page.getByRole("searchbox")).toHaveValue(album);
-    await expect(page.locator("#spa-status-filter")).toHaveValue("preordered");
     await expect(page.locator("#spa-sort")).toHaveValue("artist");
 
     // Act
+    await page.getByRole("button", {name: "Status (1)", exact: true}).click();
+
+    // Assert
+    await expect(page.getByRole("checkbox", {name: "Preordered", exact: true})).toBeChecked();
+    await expect(page.getByRole("checkbox", {name: "Shipped", exact: true})).not.toBeChecked();
+
+    // Act
+    await page.keyboard.press("Escape");
     await page.getByRole("link", {name: album}).click();
 
     // Assert
@@ -306,6 +313,97 @@ test.describe("with a German browser locale", () => {
     });
 });
 
+test("filters by multiple statuses and keeps the selection on reload", async ({page, request}) => {
+    // Arrange
+    for (const status of ["PREORDERED", "SHIPPED", "RECEIVED", "CANCELLED"]) {
+        const album = `Status filter ${status}`;
+        const response = await request.post("/graphql", {data: {
+            query: `mutation Create($input: PreorderInput!) {
+                createPreorder(input: $input) { preorder { album } errors { code } }
+            }`,
+            variables: {input: {album, status}}
+        }});
+        expect(await response.json()).toEqual({data: {createPreorder: {preorder: {album}, errors: []}}});
+    }
+    const filter = page.getByRole("button", {name: /^Status \(\d+\)$/});
+    const menu = page.locator("#spa-status-filter");
+    const preordered = menu.getByRole("checkbox", {name: "Preordered", exact: true});
+    const shipped = menu.getByRole("checkbox", {name: "Shipped", exact: true});
+    const received = menu.getByRole("checkbox", {name: "Received", exact: true});
+    const cancelled = menu.getByRole("checkbox", {name: "Cancelled", exact: true});
+    const results = page.locator("#spa-preorder-results").getByRole("link");
+    const searchUrl = "/preorders?q=Status+filter&sort=artist";
+
+    // Act
+    await page.goto("/preorders");
+
+    // Assert
+    await expect(filter).toHaveText("Status (2)");
+    await expect(menu).toBeHidden();
+
+    // Act
+    await filter.click();
+
+    // Assert
+    await expect(preordered).toBeChecked();
+    await expect(shipped).toBeChecked();
+    await expect(received).not.toBeChecked();
+    await expect(cancelled).not.toBeChecked();
+    await expect(results.filter({hasText: "Status filter"})).toHaveText([
+        "Status filter PREORDERED", "Status filter SHIPPED"
+    ]);
+
+    // Act
+    await page.getByRole("heading", {name: "Preorders", exact: true}).click();
+
+    // Assert
+    await expect(menu).toBeHidden();
+
+    // Act
+    await page.getByRole("searchbox").fill("Status filter");
+    await page.locator("#spa-sort").selectOption("artist");
+    await filter.click();
+    await shipped.uncheck();
+    await expect(filter).toHaveText("Status (1)");
+    await received.check();
+
+    // Assert
+    await expect(menu).toBeVisible();
+    await expect(filter).toHaveText("Status (2)");
+    await expect(page).toHaveURL("/preorders?q=Status+filter&status=preordered&status=received&sort=artist");
+    await expect(results).toHaveText(["Status filter PREORDERED", "Status filter RECEIVED"]);
+
+    // Act
+    await page.reload();
+    await filter.click();
+
+    // Assert
+    await expect(preordered).toBeChecked();
+    await expect(shipped).not.toBeChecked();
+    await expect(received).toBeChecked();
+    await expect(cancelled).not.toBeChecked();
+    await expect(page.getByRole("searchbox")).toHaveValue("Status filter");
+    await expect(page.locator("#spa-sort")).toHaveValue("artist");
+    await expect(results).toHaveText(["Status filter PREORDERED", "Status filter RECEIVED"]);
+
+    // Act
+    await preordered.uncheck();
+    await received.uncheck();
+
+    // Assert
+    await expect(page).toHaveURL(searchUrl);
+    await expect(preordered).toBeChecked();
+    await expect(shipped).toBeChecked();
+    await expect(received).not.toBeChecked();
+    await expect(results).toHaveText(["Status filter PREORDERED", "Status filter SHIPPED"]);
+
+    // Act
+    await page.keyboard.press("Escape");
+
+    // Assert
+    await expect(menu).toBeHidden();
+});
+
 test("keeps live search out of the browser history", async ({page}) => {
     // Arrange
     const search = page.getByRole("searchbox");
@@ -326,7 +424,8 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL(searchUrl);
 
     // Act
-    await page.locator("#spa-status-filter").selectOption("preordered");
+    await page.getByRole("button", {name: "Status (2)", exact: true}).click();
+    await page.getByRole("checkbox", {name: "Shipped", exact: true}).uncheck();
 
     // Assert
     await expect(page).toHaveURL(`${searchUrl}&status=preordered`);
