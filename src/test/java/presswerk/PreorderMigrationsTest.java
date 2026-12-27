@@ -8,10 +8,14 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,11 +36,11 @@ class PreorderMigrationsTest {
         List<String> phoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
         // Act
-        try (var context = start()) {
-            var preorders = context.getBean(Preorders.class);
-            var existing = preorders.find(41);
-            var inserted = preorders.create(Map.of("album", "existing album", "price", "24.99"));
-            var duplicate = preorders.create(Map.of("album", "Existing album"));
+        try (ApplicationContext context = start()) {
+            Preorders preorders = context.getBean(Preorders.class);
+            Preorder existing = preorders.find(41);
+            Preorders.WriteResult inserted = preorders.create(Map.of("album", "existing album", "price", "24.99"));
+            Preorders.WriteResult duplicate = preorders.create(Map.of("album", "Existing album"));
 
             // Assert
             assertEquals(41, existing.id());
@@ -59,10 +63,10 @@ class PreorderMigrationsTest {
             assertEquals(List.of(new Preorders.FieldError("artist", Preorders.ErrorCode.DUPLICATE)), duplicate.errors());
         }
         // Act
-        try (var context = start()) {
-            var persisted = context.getBean(Preorders.class).find(124);
-            var history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
-            var retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
+        try (ApplicationContext context = start()) {
+            Preorder persisted = context.getBean(Preorders.class).find(124);
+            List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
+            List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
             // Assert
             assertEquals("24.99", persisted.price().toPlainString());
@@ -80,9 +84,9 @@ class PreorderMigrationsTest {
         execute(url, "DELETE FROM preorders");
 
         // Act
-        try (var context = start()) {
-            var preorders = context.getBean(Preorders.class);
-            var inserted = preorders.create(Map.of("album", "After the upgrade"));
+        try (ApplicationContext context = start()) {
+            Preorders preorders = context.getBean(Preorders.class);
+            Preorders.WriteResult inserted = preorders.create(Map.of("album", "After the upgrade"));
 
             // Assert
             assertEquals(124, inserted.preorder().id());
@@ -96,10 +100,10 @@ class PreorderMigrationsTest {
         execute(url, "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, inserted_at TEXT)");
 
         // Act
-        try (var context = start()) {
-            var preorders = context.getBean(Preorders.class);
-            var inserted = preorders.create(Map.of("album", "First preorder"));
-            var history = values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
+        try (ApplicationContext context = start()) {
+            Preorders preorders = context.getBean(Preorders.class);
+            Preorders.WriteResult inserted = preorders.create(Map.of("album", "First preorder"));
+            List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
 
             // Assert
             assertEquals(1, inserted.preorder().id());
@@ -114,9 +118,9 @@ class PreorderMigrationsTest {
         execute(url, "DROP TABLE schema_migrations");
 
         // Act
-        try (var context = start()) {
-            var existing = context.getBean(Preorders.class).find(41);
-            var history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
+        try (ApplicationContext context = start()) {
+            Preorder existing = context.getBean(Preorders.class).find(41);
+            List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
 
             // Assert
             assertEquals("12.3", existing.price().toPlainString());
@@ -135,10 +139,10 @@ class PreorderMigrationsTest {
                 """);
 
         // Act
-        try (var context = start()) {
-            var existing = context.getBean(Preorders.class).find(1);
-            var history = values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'");
-            var settings = values(url, "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key");
+        try (ApplicationContext context = start()) {
+            Preorder existing = context.getBean(Preorders.class).find(1);
+            List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'");
+            List<String> settings = values(url, "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key");
 
             // Assert
             assertEquals("24.99", existing.price().toPlainString());
@@ -150,15 +154,15 @@ class PreorderMigrationsTest {
     @Test
     void settingsWithoutAStoredRowUseTheDefaultAndCanBeSaved() throws Exception {
         // Arrange
-        try (var context = start()) {
+        try (ApplicationContext context = start()) {
             execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
-            var repository = context.getBean(PreorderRepository.class);
+            PreorderRepository repository = context.getBean(PreorderRepository.class);
 
             // Act
-            var defaultCurrency = repository.clientConfig().currency();
-            var saved = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)));
-            var stale = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
-            var persisted = repository.clientConfig().currency();
+            ClientConfig.Setting defaultCurrency = repository.clientConfig().currency();
+            ClientConfig.WriteResult saved = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)));
+            ClientConfig.WriteResult stale = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
+            ClientConfig.Setting persisted = repository.clientConfig().currency();
 
             // Assert
             assertEquals(new ClientConfig.Setting("EUR", 0), defaultCurrency);
@@ -175,9 +179,9 @@ class PreorderMigrationsTest {
         execute(url, "DELETE FROM schema_migrations WHERE version = 20261003000000");
 
         // Act
-        var error = assertThrows(BeanInstantiationException.class, this::start);
-        var flywayHistory = values(url, "SELECT name FROM sqlite_schema WHERE name = 'flyway_schema_history'");
-        var articleUrls = values(url, "SELECT article_url FROM preorders");
+        BeanInstantiationException error = assertThrows(BeanInstantiationException.class, this::start);
+        List<String> flywayHistory = values(url, "SELECT name FROM sqlite_schema WHERE name = 'flyway_schema_history'");
+        List<String> articleUrls = values(url, "SELECT article_url FROM preorders");
 
         // Assert
         assertTrue(error.getMessage().contains("Incompatible Presswerk schema or migration history"));
@@ -188,7 +192,7 @@ class PreorderMigrationsTest {
     @Test
     void rejectsSchemaDriftAfterFlywayHasTakenOver() throws Exception {
         // Arrange
-        try (var context = start()) {
+        try (ApplicationContext context = start()) {
             assertNotNull(context.getBean(Preorders.class));
         }
         execute(url(), "DROP INDEX preorders_artist_album_index");
@@ -197,7 +201,7 @@ class PreorderMigrationsTest {
                 """);
 
         // Act
-        var error = assertThrows(BeanInstantiationException.class, this::start);
+        BeanInstantiationException error = assertThrows(BeanInstantiationException.class, this::start);
 
         // Assert
         assertTrue(error.getMessage().contains("Incompatible Presswerk schema or migration history"));
@@ -209,9 +213,9 @@ class PreorderMigrationsTest {
 
     private String fixture(String name) throws Exception {
         String url = url();
-        try (var input = Objects.requireNonNull(getClass().getResourceAsStream("/" + name));
-             var connection = DriverManager.getConnection(url);
-             var sql = connection.createStatement()) {
+        try (InputStream input = Objects.requireNonNull(getClass().getResourceAsStream("/" + name));
+             Connection connection = DriverManager.getConnection(url);
+             Statement sql = connection.createStatement()) {
             for (String ddl : new String(input.readAllBytes(), StandardCharsets.UTF_8).split(";\\s*")) {
                 sql.executeUpdate(ddl);
             }
@@ -224,16 +228,16 @@ class PreorderMigrationsTest {
     }
 
     private static void execute(String url, String query) throws SQLException {
-        try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(url); Statement statement = connection.createStatement()) {
             statement.executeUpdate(query);
         }
     }
 
     private static List<String> values(String url, String query) throws SQLException {
-        var result = new ArrayList<String>();
-        try (var connection = DriverManager.getConnection(url);
-             var statement = connection.createStatement();
-             var rows = statement.executeQuery(query)) {
+        List<String> result = new ArrayList<>();
+        try (Connection connection = DriverManager.getConnection(url);
+             Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(query)) {
             while (rows.next()) {
                 result.add(rows.getString(1));
             }

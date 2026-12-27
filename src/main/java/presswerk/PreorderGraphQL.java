@@ -28,7 +28,7 @@ class PreorderGraphQL {
                     LanguageValidator languageValidator, CurrencyValidator currencyValidator,
                     @Named(TaskExecutors.BLOCKING) Executor executor)
             throws IOException {
-        var wiring = RuntimeWiring.newRuntimeWiring()
+        RuntimeWiring wiring = RuntimeWiring.newRuntimeWiring()
                 .type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorder.Status.class)))
                 .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.Sort.class)))
                 .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.ErrorCode.class)))
@@ -54,15 +54,15 @@ class PreorderGraphQL {
                 .type("Mutation", type -> type
                         .dataFetcher("saveClientConfig", AsyncDataFetcher.async(env -> {
                             Map<String, Map<String, String>> input = env.getArgument("input");
-                            var changes = new ArrayList<ClientConfig.Change>();
-                            var errors = new ArrayList<Preorders.FieldError>();
-                            var language = input.get("language");
+                            List<ClientConfig.Change> changes = new ArrayList<>();
+                            List<Preorders.FieldError> errors = new ArrayList<>();
+                            Map<String, String> language = input.get("language");
                             if (language != null) {
                                 String value = language.get("value");
                                 addSettingChange("language", languageValidator.isValid(value) ? value : null,
                                         language.get("expectedVersion"), changes, errors);
                             }
-                            var currency = input.get("currency");
+                            Map<String, String> currency = input.get("currency");
                             if (currency != null) {
                                 addSettingChange("currency", currencyValidator.validCode(currency.get("value")),
                                         currency.get("expectedVersion"), changes, errors);
@@ -93,7 +93,7 @@ class PreorderGraphQL {
                             return price == null ? null : price.toPlainString();
                         }))
                 .build();
-        try (var reader = new InputStreamReader(
+        try (InputStreamReader reader = new InputStreamReader(
                 Objects.requireNonNull(getClass().getResourceAsStream("/preorders.graphqls")), StandardCharsets.UTF_8)) {
             return GraphQL.newGraphQL(new SchemaGenerator().makeExecutableSchema(
                     new SchemaParser().parse(reader), wiring)).build();
