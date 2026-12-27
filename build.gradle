@@ -13,7 +13,7 @@ java {
 }
 
 application {
-    mainClass = 'presswerk.Application'
+    mainClass = 'net.einself.presswerk.Application'
     applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
