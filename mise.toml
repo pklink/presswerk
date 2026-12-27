@@ -32,12 +32,3 @@ run = "./gradlew check"
 [tasks.browser]
 description = "Run browser smoke tests against the Docker Compose stack"
 run = "npm --prefix frontend run test:browser"
-
-[tasks.release]
-description = "Commit and tag a release, then start the next -dev version locally"
-usage = '''
-arg "<part>" help="Version part to bump" {
-  choices "patch" "minor" "major"
-}
-'''
-run = 'java scripts/Release.java "${usage_part?}"'

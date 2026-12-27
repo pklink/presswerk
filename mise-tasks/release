@@ -1,3 +1,9 @@
+#!/usr/bin/env -S java --source 25
+//MISE description="Commit and tag a release, then start the next -dev version locally"
+//USAGE arg "<part>" help="Version part to bump" {
+//USAGE   choices "patch" "minor" "major"
+//USAGE }
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
