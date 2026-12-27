@@ -36,11 +36,11 @@ Requested scope (if any): $ARGUMENTS
 
 ## Report deletion eligibility
 
-Report every inspected local branch, live remote branch, and worktree in one Markdown table, even if nothing was removed. Use full refs (with remote name for remote branches), absolute worktree paths (with branch or detached state), and full commit IDs when available.
+Report inspected local branches, live remote branches, and worktrees in one Markdown table, even if nothing was removed. Omit local and remote branches whose full ref is `refs/heads/main` and worktrees with `refs/heads/main` checked out. Use full refs (with remote name for remote branches), absolute worktree paths (with branch or detached state), and full commit IDs when available.
 
 | Type | Ref or path | Inspected commit | Eligible for deletion? | Reason | Outcome |
 | --- | --- | --- | --- | --- | --- |
 
 Use **Yes**, **No**, or **Unverified** based on the latest checks and give the reason. Report what actually happened separately, including errors; eligible local branches are **Candidate only**. If the run stops early, say why and only report items already inspected.
 
-After a completed run, ask below the table whether to delete any **Candidate only** branches. Flag branches that qualify only under the one-commit exception: their original commit may become unreachable. On explicit confirmation, apply the removal rechecks above and delete only still-eligible confirmed branches with `git branch -D -- <branch>`. Report the results.
+After a completed run, show the report and, if there are **Candidate only** branches, use the `question` tool to ask which, if any, to delete. Flag branches that qualify only under the one-commit exception: their original commit may become unreachable. On explicit confirmation, apply the removal rechecks above and delete only still-eligible confirmed branches with `git branch -D -- <branch>`. Report the results.
