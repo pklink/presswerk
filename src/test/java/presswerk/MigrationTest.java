@@ -8,13 +8,18 @@ import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
@@ -30,9 +35,9 @@ class MigrationTest {
     void roundTripsPhoenixRecordsThroughGraphQL() throws Exception {
         // Arrange
         Path db = temp.resolve("phoenix.db");
-        try (var fixture = getClass().getResourceAsStream("/phoenix-preorders.sql");
-             var connection = DriverManager.getConnection("jdbc:sqlite:" + db);
-             var sql = connection.createStatement()) {
+        try (InputStream fixture = getClass().getResourceAsStream("/phoenix-preorders.sql");
+             Connection connection = DriverManager.getConnection("jdbc:sqlite:" + db);
+             Statement sql = connection.createStatement()) {
             for (String ddl : new String(fixture.readAllBytes(), StandardCharsets.UTF_8).split(";\\s*")) {
                 sql.executeUpdate(ddl);
             }
@@ -42,7 +47,7 @@ class MigrationTest {
         String newId;
 
         // Act
-        try (var server = start(db); var client = HttpClient.newHttpClient()) {
+        try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
             JsonNode old = query(client, server, """
                     { preorder(id: "41") {
                         id artist album shop orderedAt releaseDate status coverUrl articleUrl orderUrl
@@ -70,9 +75,9 @@ class MigrationTest {
             assertEquals("DUPLICATE", duplicate.at("/createPreorder/errors/0/code").asString());
         }
         // Act
-        try (var server = start(db); var client = HttpClient.newHttpClient()) {
-            var records = readPersisted(client, server, oldId, newId);
-            var repository = server.getApplicationContext().getBean(PreorderRepository.class);
+        try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
+            JsonNode records = readPersisted(client, server, oldId, newId);
+            PreorderRepository repository = server.getApplicationContext().getBean(PreorderRepository.class);
             Preorder existing = repository.find(41);
 
             // Assert
@@ -90,8 +95,8 @@ class MigrationTest {
         Path db = temp.resolve("new.db");
 
         // Act
-        try (var server = start(db); var client = HttpClient.newHttpClient()) {
-            var inserted = insert(client, server, "New installation");
+        try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
+            JsonNode inserted = insert(client, server, "New installation");
 
             // Assert
             assertEquals("1", inserted.path("id").asString());
@@ -102,16 +107,16 @@ class MigrationTest {
     void rejectsOlderSchemaWithoutChangingIt() throws Exception {
         // Arrange
         Path db = temp.resolve("old.db");
-        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + db);
-             var sql = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + db);
+             Statement sql = connection.createStatement()) {
             sql.executeUpdate("CREATE TABLE preorders (id INTEGER PRIMARY KEY, album TEXT NOT NULL)");
 
             // Act
-            var error = assertThrows(BeanInstantiationException.class, () -> start(db));
+            BeanInstantiationException error = assertThrows(BeanInstantiationException.class, () -> start(db));
 
             // Assert
             assertTrue(error.getMessage().contains("Incompatible Presswerk schema or migration history"));
-            try (var columns = sql.executeQuery("SELECT count(*) FROM pragma_table_info('preorders')")) {
+            try (ResultSet columns = sql.executeQuery("SELECT count(*) FROM pragma_table_info('preorders')")) {
                 assertTrue(columns.next());
                 assertEquals(2, columns.getInt(1));
             }
@@ -125,12 +130,12 @@ class MigrationTest {
         assumeTrue(source != null, "Run with -PphoenixDb=/path/to/presswerk.db to check an existing database");
         Path copy = temp.resolve("copy.db");
         String existingId;
-        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + Path.of(source).toUri() + "?mode=ro");
-             var snapshot = connection.prepareStatement("VACUUM INTO ?");
-             var sql = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + Path.of(source).toUri() + "?mode=ro");
+             PreparedStatement snapshot = connection.prepareStatement("VACUUM INTO ?");
+             Statement sql = connection.createStatement()) {
             snapshot.setString(1, copy.toString());
             snapshot.executeUpdate();
-            try (var row = sql.executeQuery("SELECT id FROM preorders ORDER BY id LIMIT 1")) {
+            try (ResultSet row = sql.executeQuery("SELECT id FROM preorders ORDER BY id LIMIT 1")) {
                 assertTrue(row.next(), "Use a Phoenix database containing at least one preorder");
                 existingId = row.getString(1);
             }
@@ -138,8 +143,8 @@ class MigrationTest {
         String newId;
 
         // Act
-        try (var server = start(copy); var client = HttpClient.newHttpClient()) {
-            var existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
+        try (EmbeddedServer server = start(copy); HttpClient client = HttpClient.newHttpClient()) {
+            JsonNode existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
             update(client, server, existingId);
             newId = insert(client, server, "Phoenix compatibility check " + temp.getFileName()).path("id").asString();
 
@@ -148,8 +153,8 @@ class MigrationTest {
         }
 
         // Act
-        try (var server = start(copy); var client = HttpClient.newHttpClient()) {
-            var records = readPersisted(client, server, existingId, newId);
+        try (EmbeddedServer server = start(copy); HttpClient client = HttpClient.newHttpClient()) {
+            JsonNode records = readPersisted(client, server, existingId, newId);
 
             // Assert
             assertPersisted(records, newId);
@@ -164,7 +169,7 @@ class MigrationTest {
     private void update(HttpClient client, EmbeddedServer server, String id) throws Exception {
         String version = query(client, server, "{ preorder(id: \"" + id + "\") { version } }")
                 .at("/preorder/version").asString();
-        var result = query(client, server, """
+        JsonNode result = query(client, server, """
                 mutation {
                   updatePreorder(id: "%s", expectedVersion: "%s", input: {status: "received", price: "19.99"}) {
                     preorder { id }
@@ -197,25 +202,25 @@ class MigrationTest {
     private void assertPersisted(JsonNode records, String newId) {
         assertEquals("RECEIVED", records.path("edited").path("status").asString());
         assertEquals("19.99", records.path("edited").path("price").asString());
-        var inserted = records.path("added");
+        JsonNode inserted = records.path("added");
         assertEquals(newId, inserted.path("id").asString());
         assertTrue(inserted.path("artist").isNull());
         assertTrue(inserted.path("orderedAt").isNull());
         assertEquals("PREORDERED", inserted.path("status").asString());
         assertEquals("2027-01-02", inserted.path("releaseDate").asString());
         assertEquals("999999999.99", inserted.path("price").asString());
-        var createdAt = Instant.parse(inserted.path("insertedAt").asString());
+        Instant createdAt = Instant.parse(inserted.path("insertedAt").asString());
         assertEquals(createdAt, Instant.parse(inserted.path("updatedAt").asString()));
     }
 
     private JsonNode query(HttpClient client, EmbeddedServer server, String query) throws Exception {
         URI endpoint = server.getURI().resolve("/graphql");
-        var request = HttpRequest.newBuilder(endpoint)
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query)))).build();
-        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode(), response::body);
-        var payload = json.readTree(response.body());
+        JsonNode payload = json.readTree(response.body());
         assertFalse(payload.has("errors"), payload::toString);
         return payload.path("data");
     }

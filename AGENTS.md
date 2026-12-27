@@ -4,6 +4,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 
 ## Project-specific
 
+- **Java:** Use explicit types instead of `var`.
 - **Scope:** Keep the single-user app simple: no auth, roles, multi-tenancy, background jobs, external APIs or extra service layers.
 - **Status:** Define statuses in `Preorder.Status`, translate labels in the message bundles. "Open" = `PREORDERED` or `SHIPPED`.
 - **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.

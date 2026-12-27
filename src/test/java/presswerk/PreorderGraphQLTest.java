@@ -1,5 +1,6 @@
 package presswerk;
 
+import graphql.ExecutionResult;
 import graphql.GraphQL;
 import io.micronaut.context.ApplicationContext;
 import org.junit.jupiter.api.AfterEach;
@@ -10,7 +11,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,12 +41,12 @@ class PreorderGraphQLTest {
     @Test
     void returnsInstallationDefaultsEvenWhenTheCallerSuppliesDefaults() {
         // Arrange
-        var defaults = json.readTree("""
+        JsonNode defaults = json.readTree("""
                 {"clientConfig":{"preferredLanguages":["en"],"currency":"EUR"}}
                 """);
 
         // Act
-        var withCallerDefaults = query("""
+        JsonNode withCallerDefaults = query("""
                 {
                   clientConfig {
                     preferredLanguages(default: ["fr", "de"])
@@ -51,7 +54,7 @@ class PreorderGraphQLTest {
                   }
                 }
                 """);
-        var withoutCallerDefaults = query("{ clientConfig { preferredLanguages currency } }");
+        JsonNode withoutCallerDefaults = query("{ clientConfig { preferredLanguages currency } }");
 
         // Assert
         assertEquals(defaults, withCallerDefaults);
@@ -66,13 +69,13 @@ class PreorderGraphQLTest {
                 """;
 
         // Act
-        var saved = saveClientConfig(input);
-        var invalidLanguage = saveClientConfig("{language: {value: \"fr\", expectedVersion: \"2\"}}");
-        var unknownCurrency = saveClientConfig("{currency: {value: \"ZZZ\", expectedVersion: \"2\"}}");
-        var nonAsciiCurrency = saveClientConfig("{currency: {value: \"ßP\", expectedVersion: \"2\"}}");
+        JsonNode saved = saveClientConfig(input);
+        JsonNode invalidLanguage = saveClientConfig("{language: {value: \"fr\", expectedVersion: \"2\"}}");
+        JsonNode unknownCurrency = saveClientConfig("{currency: {value: \"ZZZ\", expectedVersion: \"2\"}}");
+        JsonNode nonAsciiCurrency = saveClientConfig("{currency: {value: \"ßP\", expectedVersion: \"2\"}}");
         stop();
         start();
-        var persisted = query("{ clientConfig { preferredLanguages(default: [\"en\"]) currency(default: \"EUR\") } }");
+        JsonNode persisted = query("{ clientConfig { preferredLanguages(default: [\"en\"]) currency(default: \"EUR\") } }");
 
         // Assert
         assertEquals(json.readTree("""
@@ -81,7 +84,7 @@ class PreorderGraphQLTest {
         assertEquals(json.readTree("""
                 [{"field":"language","code":"INVALID"}]
                 """), invalidLanguage.path("errors"));
-        var currencyError = json.readTree("""
+        JsonNode currencyError = json.readTree("""
                 [{"field":"currency","code":"INVALID"}]
                 """);
         assertEquals(currencyError, unknownCurrency.path("errors"));
@@ -94,17 +97,17 @@ class PreorderGraphQLTest {
     @Test
     void acceptsIndependentChangesAndRollsBackOnAStaleSetting() {
         // Arrange
-        var language = saveClientConfig("{language: {value: \"de\", expectedVersion: \"1\"}}");
+        JsonNode language = saveClientConfig("{language: {value: \"de\", expectedVersion: \"1\"}}");
 
         // Act
-        var saved = saveClientConfig("{currency: {value: \"USD\", expectedVersion: \"1\"}}");
-        var stale = saveClientConfig("""
+        JsonNode saved = saveClientConfig("{currency: {value: \"USD\", expectedVersion: \"1\"}}");
+        JsonNode stale = saveClientConfig("""
                 {language: {value: "en", expectedVersion: "2"}, currency: {value: "CAD", expectedVersion: "1"}}
                 """);
-        var invalidVersion = saveClientConfig("""
+        JsonNode invalidVersion = saveClientConfig("""
                 {language: {value: "en", expectedVersion: "2"}, currency: {value: "CAD", expectedVersion: "oops"}}
                 """);
-        var persisted = query("""
+        JsonNode persisted = query("""
                 { clientConfig { preferredLanguages currency languageVersion currencyVersion } }
                 """).path("clientConfig");
 
@@ -114,7 +117,7 @@ class PreorderGraphQLTest {
                 {"clientConfig":{"preferredLanguages":["de"],"currency":"USD","languageVersion":"2","currencyVersion":"2"},"errors":[]}
                 """), saved);
 
-        var staleError = json.readTree("""
+        JsonNode staleError = json.readTree("""
                 {"clientConfig":null,"errors":[{"field":"currency","code":"STALE_EDIT"}]}
                 """);
         assertEquals(staleError, stale);
@@ -144,7 +147,7 @@ class PreorderGraphQLTest {
         create("{artist: \"E Band\", album: \"Later\", releaseDate: \"2025-03-01\"}");
 
         // Act
-        var result = query("""
+        JsonNode result = query("""
                 {
                   byDate: preorders { album }
                   byArtist: preorders(sort: ARTIST) { album }
@@ -177,17 +180,17 @@ class PreorderGraphQLTest {
     void validationAndWritesReportTheSameFieldErrors() {
         // Arrange
         String invalid = "{album: \" \", status: \"unknown\", price: \"1.234\", releaseDate: \"2026-02-30\"}";
-        var errors = json.readTree("""
+        JsonNode errors = json.readTree("""
                 [{"field":"album","code":"REQUIRED"},{"field":"releaseDate","code":"INVALID"},
                  {"field":"status","code":"INVALID"},{"field":"price","code":"TOO_MANY_DECIMAL_PLACES"}]
                 """);
 
         // Act
-        var invalidPreview = query("{ validatePreorder(input: " + invalid + ") { field code } }")
+        JsonNode invalidPreview = query("{ validatePreorder(input: " + invalid + ") { field code } }")
                 .path("validatePreorder");
-        var rejected = query("mutation { createPreorder(input: " + invalid
+        JsonNode rejected = query("mutation { createPreorder(input: " + invalid
                 + ") { preorder { id } errors { field code } } }").path("createPreorder");
-        var afterRejection = query("{ preorders { id } }").path("preorders");
+        JsonNode afterRejection = query("{ preorders { id } }").path("preorders");
 
         // Assert
         assertEquals(errors, invalidPreview);
@@ -199,13 +202,13 @@ class PreorderGraphQLTest {
         String id = create("{album: \"Original\", notes: \"Kept\", price: \"24.99\"}").asString();
 
         // Act
-        var validation = query("""
+        JsonNode validation = query("""
                 { validatePreorder(id: "%s", input: {album: "Preview", price: "1000000000"}) { field code } }
                 """.formatted(id));
-        var validPreview = query("""
+        JsonNode validPreview = query("""
                 { validatePreorder(id: "%s", input: {album: "Preview"}) { field code } }
                 """.formatted(id)).path("validatePreorder");
-        var original = query("{ preorder(id: \"" + id + "\") { album notes price } }").path("preorder");
+        JsonNode original = query("{ preorder(id: \"" + id + "\") { album notes price } }").path("preorder");
 
         // Assert
         assertEquals(json.readTree("""
@@ -217,7 +220,7 @@ class PreorderGraphQLTest {
                 """), original);
 
         // Act
-        var updated = query("""
+        JsonNode updated = query("""
                 mutation {
                   updatePreorder(id: "%s", expectedVersion: "1", input: {album: " Changed ", price: null}) {
                     preorder { album notes price }
@@ -233,10 +236,10 @@ class PreorderGraphQLTest {
                 """), updated.path("preorder"));
 
         // Act
-        var deleted = query("mutation { deletePreorder(id: \"" + id
+        JsonNode deleted = query("mutation { deletePreorder(id: \"" + id
                 + "\") { preorder { id } errors { field code } } }").path("deletePreorder");
-        var afterDeletion = query("{ preorder(id: \"" + id + "\") { id } }").path("preorder");
-        var repeatedDeletion = query("mutation { deletePreorder(id: \"" + id
+        JsonNode afterDeletion = query("{ preorder(id: \"" + id + "\") { id } }").path("preorder");
+        String repeatedDeletion = query("mutation { deletePreorder(id: \"" + id
                 + "\") { errors { code } } }").at("/deletePreorder/errors/0/code").asString();
 
         // Assert
@@ -250,25 +253,25 @@ class PreorderGraphQLTest {
         // Arrange
         String id = create("{album: \"Record\"}").asString();
         String otherId = create("{album: \"record\"}").asString();
-        var duplicate = json.readTree("""
+        JsonNode duplicate = json.readTree("""
                 [{"field":"artist","code":"DUPLICATE"}]
                 """);
 
         // Act
-        var sameRecord = query("{ validatePreorder(id: \"" + id
+        JsonNode sameRecord = query("{ validatePreorder(id: \"" + id
                 + "\", input: {album: \"Record\"}) { code } }").path("validatePreorder");
-        var validation = query("""
+        JsonNode validation = query("""
                 { validatePreorder(input: {artist: " ", album: "Record"}) { field code } }
                 """).path("validatePreorder");
-        var creation = query("""
+        JsonNode creation = query("""
                 mutation { createPreorder(input: {artist: " ", album: "Record"}) { errors { field code } } }
                 """).at("/createPreorder/errors");
-        var update = query("""
+        JsonNode update = query("""
                  mutation { updatePreorder(id: "%s", expectedVersion: "1", input: {album: "Record"}) {
                    errors { field code }
                  } }
                 """.formatted(otherId)).at("/updatePreorder/errors");
-        var persisted = query("{ preorder(id: \"" + otherId + "\") { album } }").at("/preorder/album").asString();
+        String persisted = query("{ preorder(id: \"" + otherId + "\") { album } }").at("/preorder/album").asString();
 
         // Assert
         assertTrue(sameRecord.isEmpty());
@@ -283,7 +286,7 @@ class PreorderGraphQLTest {
         // Arrange
         String id = create("{album: \"Two-tab edit\", price: \"24.99\"}").asString();
         String version = query("{ preorder(id: \"" + id + "\") { version } }").at("/preorder/version").asString();
-        var saved = query("""
+        JsonNode saved = query("""
                 mutation {
                   updatePreorder(id: "%s", expectedVersion: "%s", input: {price: "29.99"}) {
                     preorder { version }
@@ -293,7 +296,7 @@ class PreorderGraphQLTest {
                 """.formatted(id, version)).path("updatePreorder");
 
         // Act
-        var stale = query("""
+        JsonNode stale = query("""
                 mutation {
                   updatePreorder(id: "%s", expectedVersion: "%s", input: {price: "24.99", notes: "Draft"}) {
                     preorder { id }
@@ -301,7 +304,7 @@ class PreorderGraphQLTest {
                   }
                 }
                 """.formatted(id, version)).path("updatePreorder");
-        var persisted = query("{ preorder(id: \"" + id + "\") { price notes version } }").path("preorder");
+        JsonNode persisted = query("{ preorder(id: \"" + id + "\") { price notes version } }").path("preorder");
 
         // Assert
         assertEquals("1", version);
@@ -323,13 +326,13 @@ class PreorderGraphQLTest {
                 """;
 
         // Act
-        var first = graphQL.executeAsync(input -> input.query(create));
-        var second = graphQL.executeAsync(input -> input.query(create));
-        var completed = Stream.of(first.join(), second.join()).toList();
-        var persisted = query("{ preorders { id } }").path("preorders");
+        CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input -> input.query(create));
+        CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input -> input.query(create));
+        List<ExecutionResult> completed = Stream.of(first.join(), second.join()).toList();
+        JsonNode persisted = query("{ preorders { id } }").path("preorders");
 
         // Assert
-        var results = completed.stream().map(result -> {
+        List<JsonNode> results = completed.stream().map(result -> {
             assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
             return json.<JsonNode>valueToTree(result.getData()).path("createPreorder");
         }).toList();
@@ -346,14 +349,14 @@ class PreorderGraphQLTest {
         String directId = create("{album: \"Arrived directly\"}").asString();
 
         // Act
-        var initial = query("{ preorder(id: \"" + id + "\") { status quickTargets } }").path("preorder");
-        var shipped = quickUpdate(id, "PREORDERED", "SHIPPED");
-        var stale = quickUpdate(id, "PREORDERED", "RECEIVED");
-        var afterStale = query("{ preorder(id: \"" + id + "\") { status } }").at("/preorder/status").asString();
-        var invalid = quickUpdate(id, "SHIPPED", "CANCELLED");
-        var received = quickUpdate(id, "SHIPPED", "RECEIVED");
-        var reopened = quickUpdate(id, "RECEIVED", "SHIPPED");
-        var direct = quickUpdate(directId, "PREORDERED", "RECEIVED");
+        JsonNode initial = query("{ preorder(id: \"" + id + "\") { status quickTargets } }").path("preorder");
+        JsonNode shipped = quickUpdate(id, "PREORDERED", "SHIPPED");
+        JsonNode stale = quickUpdate(id, "PREORDERED", "RECEIVED");
+        String afterStale = query("{ preorder(id: \"" + id + "\") { status } }").at("/preorder/status").asString();
+        JsonNode invalid = quickUpdate(id, "SHIPPED", "CANCELLED");
+        JsonNode received = quickUpdate(id, "SHIPPED", "RECEIVED");
+        JsonNode reopened = quickUpdate(id, "RECEIVED", "SHIPPED");
+        JsonNode direct = quickUpdate(directId, "PREORDERED", "RECEIVED");
 
         // Assert
         assertEquals("PREORDERED", initial.path("status").asString());
@@ -392,14 +395,14 @@ class PreorderGraphQLTest {
     }
 
     private JsonNode create(String input) {
-        var result = query("mutation { createPreorder(input: " + input
+        JsonNode result = query("mutation { createPreorder(input: " + input
                 + ") { preorder { id } errors { field code } } }").path("createPreorder");
         assertTrue(result.path("errors").isEmpty(), result::toString);
         return result.at("/preorder/id");
     }
 
     private JsonNode query(String document) {
-        var result = graphQL.execute(document);
+        ExecutionResult result = graphQL.execute(document);
         assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
         return json.valueToTree(result.getData());
     }

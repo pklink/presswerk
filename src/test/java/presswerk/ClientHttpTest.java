@@ -49,7 +49,7 @@ class ClientHttpTest {
         start();
         for (String path : new String[]{"/", "/preorders", "/preorders/42/edit", "/assets/test.js"}) {
             // Act
-            var response = get(path);
+            HttpResponse<String> response = get(path);
 
             // Assert
             assertEquals(404, response.statusCode(), path);
@@ -62,11 +62,11 @@ class ClientHttpTest {
         start();
 
         // Act
-        var bootstrap = send(graphql("/graphql", """
+        HttpResponse<String> bootstrap = send(graphql("/graphql", """
                 { clientConfig { preferredLanguages currency } }
                 """));
-        var oldConfig = get("/client-config");
-        var oldLocale = send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
+        HttpResponse<String> oldConfig = get("/client-config");
+        HttpResponse<String> oldLocale = send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("locale=en")));
 
         // Assert
@@ -86,11 +86,11 @@ class ClientHttpTest {
         String query = "{ preorders { album } }";
 
         // Act
-        var write = send(graphql("/graphql", """
+        HttpResponse<String> write = send(graphql("/graphql", """
                 mutation { createPreorder(input: {album: "New album"}) { preorder { album } } }
                 """).header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
-        var read = send(graphql("/graphql", query));
-        var oldEndpoint = send(graphql("/api/graphql", query));
+        HttpResponse<String> read = send(graphql("/graphql", query));
+        HttpResponse<String> oldEndpoint = send(graphql("/api/graphql", query));
 
         // Assert
         assertEquals(200, write.statusCode(), write::body);
@@ -109,11 +109,11 @@ class ClientHttpTest {
         String query = "{ preorders { id } }";
 
         // Act
-        var accepted = send(graphql("/graphql", query)
+        HttpResponse<String> accepted = send(graphql("/graphql", query)
                 .header("Origin", publicOrigin).header("Sec-Fetch-Site", "same-origin"));
-        var internalOrigin = send(graphql("/graphql", query)
+        HttpResponse<String> internalOrigin = send(graphql("/graphql", query)
                 .header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
-        var crossSite = send(graphql("/graphql", query)
+        HttpResponse<String> crossSite = send(graphql("/graphql", query)
                 .header("Origin", publicOrigin).header("Sec-Fetch-Site", "cross-site"));
 
         // Assert
@@ -130,8 +130,8 @@ class ClientHttpTest {
         start();
 
         // Act
-        var get = get("/graphql");
-        var textPost = send(request("/graphql").header("Content-Type", "text/plain")
+        HttpResponse<String> get = get("/graphql");
+        HttpResponse<String> textPost = send(request("/graphql").header("Content-Type", "text/plain")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"{ preorders { id } }\"}")));
 
         // Assert
@@ -148,21 +148,21 @@ class ClientHttpTest {
 
         for (String site : new String[]{"cross-site", "same-site"}) {
             // Act
-            var response = send(graphql("/graphql", mutation).header("Sec-Fetch-Site", site));
+            HttpResponse<String> response = send(graphql("/graphql", mutation).header("Sec-Fetch-Site", site));
 
             // Assert
             assertEquals(403, response.statusCode(), site);
         }
         for (String origin : new String[]{"http://127.0.0.1:1", "null"}) {
             // Act
-            var response = send(graphql("/graphql", mutation).header("Origin", origin));
+            HttpResponse<String> response = send(graphql("/graphql", mutation).header("Origin", origin));
 
             // Assert
             assertEquals(403, response.statusCode(), origin);
         }
 
         // Act
-        var read = send(graphql("/graphql", "{ preorders { id } }"));
+        HttpResponse<String> read = send(graphql("/graphql", "{ preorders { id } }"));
 
         // Assert
         assertEquals(200, read.statusCode(), read::body);

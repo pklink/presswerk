@@ -80,18 +80,18 @@ public class Preorders {
         if (!expected.quickTargets().contains(target)) {
             return new WriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.INVALID_TRANSITION)));
         }
-        var preorder = repository.quickUpdateStatus(id, expected, target);
+        Preorder preorder = repository.quickUpdateStatus(id, expected, target);
         return preorder == null
                 ? new WriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.CONFLICT)))
                 : result(preorder);
     }
 
     public List<FieldError> validate(Long id, Map<String, String> input) throws SQLException {
-        var draft = parse(input, id == null);
+        Draft draft = parse(input, id == null);
         if (!draft.errors().isEmpty()) {
             return draft.errors();
         }
-        var existing = id == null ? null : repository.find(id);
+        Preorder existing = id == null ? null : repository.find(id);
         if (id != null && existing == null) {
             return List.of(NOT_FOUND);
         }
@@ -102,7 +102,7 @@ public class Preorders {
     }
 
     private WriteResult save(Long id, long expectedVersion, Map<String, String> input) throws SQLException {
-        var draft = parse(input, id == null);
+        Draft draft = parse(input, id == null);
         if (!draft.errors().isEmpty()) {
             return new WriteResult(null, draft.errors());
         }
@@ -110,7 +110,7 @@ public class Preorders {
             if (id == null) {
                 return result(repository.insert(draft.values()));
             }
-            var updated = repository.update(id, expectedVersion, draft.values());
+            Preorder updated = repository.update(id, expectedVersion, draft.values());
             if (updated == null && repository.find(id) != null) {
                 return new WriteResult(null, List.of(STALE_EDIT));
             }
@@ -128,15 +128,15 @@ public class Preorders {
     }
 
     private static Draft parse(Map<String, String> input, boolean creating) {
-        var values = new EnumMap<Preorder.Field, Object>(Preorder.Field.class);
-        var errors = new ArrayList<FieldError>();
+        Map<Preorder.Field, Object> values = new EnumMap<>(Preorder.Field.class);
+        List<FieldError> errors = new ArrayList<>();
         if (creating) {
             values.put(STATUS, Preorder.Status.PREORDERED);
             if (!input.containsKey(ALBUM.key)) {
                 errors.add(new FieldError(ALBUM.key, ErrorCode.REQUIRED));
             }
         }
-        for (var field : Preorder.Field.values()) {
+        for (Preorder.Field field : Preorder.Field.values()) {
             if (!input.containsKey(field.key)) {
                 continue;
             }
@@ -162,7 +162,7 @@ public class Preorders {
                         }
                     }
                     case PRICE -> {
-                        var price = new BigDecimal(value);
+                        BigDecimal price = new BigDecimal(value);
                         if (price.signum() < 0 || price.compareTo(PRICE_LIMIT) >= 0) {
                             errors.add(new FieldError(field.key, ErrorCode.OUT_OF_RANGE));
                         }
