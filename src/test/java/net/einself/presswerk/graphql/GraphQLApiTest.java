@@ -223,6 +223,22 @@ class GraphQLApiTest {
     }
 
     @Test
+    void acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion() {
+        // Arrange
+        String arrange = document("GraphQLApiTest/acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion/arrange");
+        String id = create(arrange, Map.of("album", "Original")).asString();
+
+        // Act
+        String act = document("GraphQLApiTest/acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion/act");
+        JsonNode updated = execute(act, "UpdatePreorder",
+                Map.of("id", id, "version", "1")).path("updatePreorder");
+
+        // Assert
+        assertThatJson(updated).node("errors").isArray().isEmpty();
+        assertThatJson(updated).node("preorder.version").isStringEqualTo("1");
+    }
+
+    @Test
     void deletesPreorderAndAlsoSucceedsOnRetry() {
         // Arrange
         String arrange = document("GraphQLApiTest/deletesPreorderAndAlsoSucceedsOnRetry/arrange");
@@ -291,6 +307,32 @@ class GraphQLApiTest {
                 .isEqualTo(response("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/assert-rejected"));
         assertThatJson(persisted)
                 .isEqualTo(response("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/assert-persisted"));
+    }
+
+    @Test
+    void competingEditsWithTheSameVersionCannotBothSave() {
+        // Arrange
+        String arrange = document("GraphQLApiTest/competingEditsWithTheSameVersionCannotBothSave/arrange");
+        String id = create(arrange, Map.of("album", "Original")).asString();
+
+        // Act
+        String act = document("GraphQLApiTest/competingEditsWithTheSameVersionCannotBothSave/act");
+        CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input -> input.query(act)
+                .operationName("UpdatePreorder").variables(Map.of("id", id, "album", "First edit")));
+        CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input -> input.query(act)
+                .operationName("UpdatePreorder").variables(Map.of("id", id, "album", "Second edit")));
+        List<ExecutionResult> completed = List.of(first.join(), second.join());
+        JsonNode persisted = execute(act, "PreorderById", Map.of("id", id)).path("preorder");
+
+        // Assert
+        List<JsonNode> results = completed.stream().map(result -> {
+            assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
+            return json.valueToTree(result.getData()).path("updatePreorder");
+        }).toList();
+        assertEquals(1, results.stream().filter(result -> result.path("preorder").equals(persisted)).count());
+        assertEquals(1, results.stream().filter(result -> "STALE_EDIT".equals(result.at("/errors/0/code").asString()))
+                .count());
+        assertThatJson(persisted).node("version").isStringEqualTo("2");
     }
 
     @Test

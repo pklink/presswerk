@@ -11,7 +11,6 @@ import org.sqlite.SQLiteDataSource;
 
 import javax.sql.DataSource;
 import java.nio.file.Path;
-import java.sql.Connection;
 import java.sql.SQLException;
 
 @Context
@@ -32,10 +31,6 @@ public class Database {
         } catch (SQLException | FlywayException e) {
             throw new SQLException("Could not initialize Presswerk database " + path + ": " + e.getMessage(), e);
         }
-    }
-
-    public Connection connect() throws SQLException {
-        return dataSource.getConnection();
     }
 
     @Singleton

@@ -1,0 +1,6 @@
+mutation UpdatePreorder($id: ID!, $version: ID!) {
+  updatePreorder(id: $id, expectedVersion: $version, input: {}) {
+    preorder { version }
+    errors { field code }
+  }
+}
