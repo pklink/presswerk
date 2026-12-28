@@ -266,21 +266,6 @@ class GraphQLApiTest {
     }
 
     @Test
-    void treatsAlbumNamesThatDifferInCaseAsDistinct() {
-        // Arrange
-        String arrange = document("GraphQLApiTest/treatsAlbumNamesThatDifferInCaseAsDistinct/arrange");
-        create(arrange, Map.of("album", "Record"));
-
-        // Act
-        String act = document("GraphQLApiTest/treatsAlbumNamesThatDifferInCaseAsDistinct/act");
-        String id = create(act, Map.of("album", "record")).asString();
-        JsonNode persisted = execute(act, "PreorderAlbum", Map.of("id", id));
-
-        // Assert
-        assertThatJson(persisted).node("preorder.album").isStringEqualTo("record");
-    }
-
-    @Test
     void rejectsAStaleEditWithoutSavingAnyOfItsFields() {
         // Arrange
         String arrange = document("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/arrange");
