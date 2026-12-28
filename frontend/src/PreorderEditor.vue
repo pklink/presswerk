@@ -157,7 +157,8 @@ async function save() {
               <label :for="`spa-editor-${field}`" class="text-sm font-medium">
                 {{ t(field) }}{{ field === "album" ? " *" : "" }}{{ field === "price" ? ` (${display.currency})` : "" }}
               </label>
-              <select v-if="type === 'select'" v-bind="attributes(field)" v-model="draft[field]" class="select w-full">
+              <select v-if="type === 'select'" v-bind="attributes(field)" v-model="draft[field]"
+                      class="select w-full" @input.stop @change="validate">
                 <option v-for="status in statuses" :key="status" :value="status">{{ t(`status.${status}`) }}</option>
               </select>
               <textarea v-else-if="type === 'textarea'" v-bind="attributes(field)" v-model="draft[field]"
