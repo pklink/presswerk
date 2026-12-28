@@ -1,6 +1,6 @@
 mutation DeletePreorder($id: ID!) {
   deletePreorder(id: $id) {
-    preorder { id }
+    deleted
     errors { field code }
   }
 }

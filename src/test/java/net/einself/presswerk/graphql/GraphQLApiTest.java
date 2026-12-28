@@ -223,21 +223,21 @@ class GraphQLApiTest {
     }
 
     @Test
-    void deletesPreorderAndReportsNotFoundOnRetry() {
+    void deletesPreorderAndAlsoSucceedsOnRetry() {
         // Arrange
-        String arrange = document("GraphQLApiTest/deletesPreorderAndReportsNotFoundOnRetry/arrange");
+        String arrange = document("GraphQLApiTest/deletesPreorderAndAlsoSucceedsOnRetry/arrange");
         String id = create(arrange, Map.of("album", "To delete")).asString();
 
         // Act
-        String act = document("GraphQLApiTest/deletesPreorderAndReportsNotFoundOnRetry/act");
+        String act = document("GraphQLApiTest/deletesPreorderAndAlsoSucceedsOnRetry/act");
         JsonNode deleted = execute(act, "DeletePreorder", Map.of("id", id)).path("deletePreorder");
         JsonNode afterDeletion = execute(act, "PreorderById", Map.of("id", id));
         JsonNode repeatedDeletion = execute(act, "DeletePreorder", Map.of("id", id));
 
         // Assert
-        assertThatJson(deleted).node("preorder.id").isStringEqualTo(id);
+        assertThatJson(deleted).isEqualTo(Map.of("deleted", true, "errors", List.of()));
         assertThatJson(afterDeletion).node("preorder").isNull();
-        assertThatJson(repeatedDeletion).node("deletePreorder.errors[0].code").isStringEqualTo("NOT_FOUND");
+        assertThatJson(repeatedDeletion).node("deletePreorder").isEqualTo(deleted);
     }
 
     @Test

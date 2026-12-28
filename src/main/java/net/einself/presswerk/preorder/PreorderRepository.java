@@ -71,8 +71,12 @@ class PreorderRepository {
                 parameters.toArray());
     }
 
-    Preorder delete(long id) throws SQLException {
-        return fetch("DELETE FROM preorders WHERE id = ? RETURNING *", id);
+    void delete(long id) throws SQLException {
+        try (Connection connection = database.connect();
+             PreparedStatement statement = connection.prepareStatement("DELETE FROM preorders WHERE id = ?")) {
+            statement.setLong(1, id);
+            statement.executeUpdate();
+        }
     }
 
     Preorder quickUpdateStatus(long id, Preorder.Status expected, Preorder.Status target) throws SQLException {

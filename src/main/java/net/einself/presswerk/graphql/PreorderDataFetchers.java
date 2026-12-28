@@ -64,9 +64,9 @@ class PreorderDataFetchers {
                 : preorders.update(id, env.getArgument("expectedVersion"), env.getArgument("input"));
     }
 
-    Preorders.WriteResult deletePreorder(DataFetchingEnvironment env) throws SQLException {
+    Preorders.DeleteResult deletePreorder(DataFetchingEnvironment env) throws SQLException {
         Long id = parsePreorderId(env.getArgument("id"));
-        return id == null ? PREORDER_NOT_FOUND : preorders.delete(id);
+        return id == null ? new Preorders.DeleteResult(false, List.of(Preorders.NOT_FOUND)) : preorders.delete(id);
     }
 
     Preorders.WriteResult quickUpdateStatus(DataFetchingEnvironment env) throws SQLException {

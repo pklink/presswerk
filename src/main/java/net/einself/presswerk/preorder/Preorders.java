@@ -28,6 +28,8 @@ public class Preorders {
 
     public record WriteResult(Preorder preorder, List<FieldError> errors) {}
 
+    public record DeleteResult(boolean deleted, List<FieldError> errors) {}
+
     private record Draft(Map<Preorder.Field, Object> values, List<FieldError> errors) {}
 
     private static final FieldError DUPLICATE = new FieldError(ARTIST.key, ErrorCode.DUPLICATE);
@@ -67,8 +69,9 @@ public class Preorders {
         return save(id, version, input);
     }
 
-    public WriteResult delete(long id) throws SQLException {
-        return result(repository.delete(id));
+    public DeleteResult delete(long id) throws SQLException {
+        repository.delete(id);
+        return new DeleteResult(true, List.of());
     }
 
     public WriteResult quickUpdateStatus(long id, Preorder.Status expected, Preorder.Status target) throws SQLException {

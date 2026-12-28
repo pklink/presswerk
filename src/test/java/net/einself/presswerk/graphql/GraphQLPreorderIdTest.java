@@ -71,10 +71,12 @@ class GraphQLPreorderIdTest {
         // Assert
         assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
         JsonNode writes = json.valueToTree(result.getData());
-        for (String field : List.of("updatePreorder", "deletePreorder", "quickUpdateStatus")) {
+        for (String field : List.of("updatePreorder", "quickUpdateStatus")) {
             assertThatJson(writes).node(field + ".preorder").isNull();
             assertThatJson(writes).node(field + ".errors").isEqualTo(NOT_FOUND);
         }
+        assertThatJson(writes).node("deletePreorder.deleted").isEqualTo(false);
+        assertThatJson(writes).node("deletePreorder.errors").isEqualTo(NOT_FOUND);
         verifyNoInteractions(preorders);
     }
 }
