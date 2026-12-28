@@ -122,18 +122,6 @@ test("edits a preorder after opening and reloading its public edit URL", async (
     await expect(page.getByText("Record shop")).toHaveCount(0);
 });
 
-test("advances preorder status with a quick action", async ({page}) => {
-    // Arrange
-    await page.setViewportSize({width: 390, height: 844});
-    await createPreorder(page, "Quick action smoke test album");
-
-    // Act
-    await page.getByRole("button", {name: "Mark as shipped"}).click();
-
-    // Assert
-    await expect(page.locator("#spa-preorder-status")).toHaveText("Shipped");
-});
-
 test("deletes a preorder only after confirming", async ({page}) => {
     // Arrange
     await page.setViewportSize({width: 390, height: 844});
@@ -596,6 +584,7 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
 
 test("rejects a stale quick action and shows the latest status after refreshing", async ({page, context}) => {
     // Arrange
+    await page.setViewportSize({width: 390, height: 844});
     const detail = await createPreorder(page, "Conflicting quick action smoke test album");
     const other = await context.newPage();
     await other.goto(detail);
