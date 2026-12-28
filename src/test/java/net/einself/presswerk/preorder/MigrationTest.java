@@ -4,7 +4,7 @@ import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import io.micronaut.runtime.server.EmbeddedServer;
 import net.einself.presswerk.preorder.application.Preorder;
-import net.einself.presswerk.preorder.application.port.in.PreorderQueries;
+import net.einself.presswerk.preorder.application.port.in.GetPreorder;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,7 +64,7 @@ class MigrationTest {
         // Act
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
             JsonNode records = readPersisted(client, server, operations, oldId, newId);
-            Preorder existing = server.getApplicationContext().getBean(PreorderQueries.class).get(41);
+            Preorder existing = server.getApplicationContext().getBean(GetPreorder.class).execute(41);
 
             // Assert
             assertPersisted(records, newId);
