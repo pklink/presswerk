@@ -4,12 +4,14 @@ import io.micronaut.transaction.TransactionOperations;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.out.ClientConfigStore;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 import java.sql.Connection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@SecondaryAdapter
 @Singleton
 class SqliteClientConfigStore implements ClientConfigStore {
     private final ClientConfigRepository repository;

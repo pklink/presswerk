@@ -6,9 +6,11 @@ import jakarta.inject.Singleton;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.in.SaveClientConfig;
 import net.einself.presswerk.settings.application.port.in.SaveClientConfig.Edit;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.Map;
 
+@PrimaryAdapter
 @Singleton
 final class SaveClientConfigDataFetcher implements DataFetcher<ClientConfig.WriteResult> {
     private final SaveClientConfig saveClientConfig;

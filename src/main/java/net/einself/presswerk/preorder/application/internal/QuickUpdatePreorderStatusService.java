@@ -6,11 +6,13 @@ import net.einself.presswerk.preorder.application.port.in.QuickUpdatePreorderSta
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
 import net.einself.presswerk.shared.application.FieldError;
 import net.einself.presswerk.shared.application.FieldError.ErrorCode;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 
 import static net.einself.presswerk.preorder.application.internal.PreorderDraft.Field.STATUS;
 
+@Application
 public final class QuickUpdatePreorderStatusService implements QuickUpdatePreorderStatus {
     private final PreorderStore store;
 

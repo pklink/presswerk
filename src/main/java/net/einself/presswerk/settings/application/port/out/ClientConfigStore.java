@@ -1,10 +1,12 @@
 package net.einself.presswerk.settings.application.port.out;
 
 import net.einself.presswerk.settings.application.ClientConfig;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.util.List;
 import java.util.Map;
 
+@SecondaryPort
 public interface ClientConfigStore {
     record Change(String key, String value, long expectedVersion) {}
 

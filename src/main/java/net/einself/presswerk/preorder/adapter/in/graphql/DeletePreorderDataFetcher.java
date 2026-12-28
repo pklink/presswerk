@@ -4,9 +4,11 @@ import graphql.schema.DataFetcher;
 import graphql.schema.DataFetchingEnvironment;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.preorder.application.port.in.DeletePreorder;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.List;
 
+@PrimaryAdapter
 @Singleton
 final class DeletePreorderDataFetcher implements DataFetcher<DeletePreorder.Result> {
     private final DeletePreorder deletePreorder;

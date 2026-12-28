@@ -6,6 +6,7 @@ import jakarta.inject.Singleton;
 import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderSort;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.sqlite.SQLiteException;
 
 import java.sql.Connection;
@@ -18,6 +19,7 @@ import java.util.function.Supplier;
 
 import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
 
+@SecondaryAdapter
 @Singleton
 class SqlitePreorderStore implements PreorderStore {
     private final PreorderRepository repository;

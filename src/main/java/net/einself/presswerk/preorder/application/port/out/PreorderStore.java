@@ -2,6 +2,7 @@ package net.einself.presswerk.preorder.application.port.out;
 
 import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderSort;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+@SecondaryPort
 public interface PreorderStore {
     record Details(String artist, String album, String shop, LocalDate orderedAt, LocalDate releaseDate,
                    Preorder.Status status, String coverUrl, String articleUrl, String orderUrl, String notes,
