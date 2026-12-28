@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.1](https://github.com/pklink/presswerk/releases/tag/v0.10.1) - 2026-12-28
+
+- Keep the selected status when editing a preorder so status changes can be saved.
+
 ## [0.10.0](https://github.com/pklink/presswerk/releases/tag/v0.10.0) - 2026-12-27
 
 - Add a Settings page for the installation-wide UI language and display currency. Flyway initializes SQLite settings to English and EUR without changing stored prices. Remove the footer language selector and the `VITE_DEFAULT_LANGUAGES` and `VITE_DEFAULT_CURRENCY` build settings.
