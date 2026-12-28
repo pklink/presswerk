@@ -1,4 +1,4 @@
-package net.einself.presswerk.graphql;
+package net.einself.presswerk.adapter.in.graphql;
 
 import graphql.ExecutionResult;
 import graphql.GraphQL;
@@ -21,8 +21,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
-import static net.einself.presswerk.graphql.GraphQLFixtures.document;
-import static net.einself.presswerk.graphql.GraphQLFixtures.response;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.response;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

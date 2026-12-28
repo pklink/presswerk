@@ -1,4 +1,6 @@
-package net.einself.presswerk.preorder;
+package net.einself.presswerk.preorder.application;
+
+import net.einself.presswerk.preorder.Preorder;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

@@ -3,6 +3,7 @@ package net.einself.presswerk.preorder;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import io.micronaut.runtime.server.EmbeddedServer;
+import net.einself.presswerk.preorder.application.PreorderQueries;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,8 +26,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 
-import static net.einself.presswerk.graphql.GraphQLFixtures.document;
-import static net.einself.presswerk.graphql.GraphQLFixtures.response;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.response;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -62,8 +63,7 @@ class MigrationTest {
         // Act
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
             JsonNode records = readPersisted(client, server, operations, oldId, newId);
-            Preorders preorders = server.getApplicationContext().getBean(Preorders.class);
-            Preorder existing = preorders.find(41);
+            Preorder existing = server.getApplicationContext().getBean(PreorderQueries.class).get(41);
 
             // Assert
             assertPersisted(records, newId);

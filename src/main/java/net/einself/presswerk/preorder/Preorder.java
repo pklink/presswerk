@@ -20,16 +20,4 @@ public record Preorder(long id, String artist, String album, String shop, LocalD
             };
         }
     }
-
-    enum Field {
-        ARTIST("artist"), ALBUM("album"), SHOP("shop"), ORDERED_AT("orderedAt"),
-        RELEASE_DATE("releaseDate"), STATUS("status"), COVER_URL("coverUrl"),
-        ARTICLE_URL("articleUrl"), ORDER_URL("orderUrl"), NOTES("notes"), PRICE("price");
-
-        final String key;
-
-        Field(String key) {
-            this.key = key;
-        }
-    }
 }

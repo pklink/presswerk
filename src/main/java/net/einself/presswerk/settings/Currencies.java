@@ -1,6 +1,7 @@
 package net.einself.presswerk.settings;
 
 import java.util.List;
+import java.util.Locale;
 
 public final class Currencies {
     // shortcut: bundled ISO 4217 List One (2026-09-17); refresh when codes change.
@@ -21,4 +22,16 @@ public final class Currencies {
             """.strip().split("\\s+"));
 
     private Currencies() {}
+
+    static String validCode(String currency) {
+        if (currency == null) {
+            return null;
+        }
+        String input = currency.strip();
+        if (!input.matches("[A-Za-z]{3}")) {
+            return null;
+        }
+        String code = input.toUpperCase(Locale.ROOT);
+        return AVAILABLE.contains(code) ? code : null;
+    }
 }

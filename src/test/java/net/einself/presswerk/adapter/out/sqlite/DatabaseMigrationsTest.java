@@ -1,13 +1,16 @@
-package net.einself.presswerk.database;
+package net.einself.presswerk.adapter.out.sqlite;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import net.einself.presswerk.FieldError;
 import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.preorder.Preorder;
-import net.einself.presswerk.preorder.Preorders;
+import net.einself.presswerk.preorder.application.CreatePreorder;
+import net.einself.presswerk.preorder.application.PreorderQueries;
+import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.settings.ClientConfig;
-import net.einself.presswerk.settings.ClientConfigService;
+import net.einself.presswerk.settings.GetClientConfig;
+import net.einself.presswerk.settings.SaveClientConfig;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -45,7 +48,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(Preorders.class).find(41);
+            Preorder existing = context.getBean(PreorderQueries.class).get(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
             List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
@@ -80,9 +83,9 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorders preorders = context.getBean(Preorders.class);
-            Preorders.WriteResult inserted = preorders.create(Map.of("album", "existing album", "price", "24.99"));
-            Preorders.WriteResult duplicate = preorders.create(Map.of("album", "Existing album"));
+            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
+            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "existing album", "price", "24.99"));
+            PreorderWriteResult duplicate = createPreorder.execute(Map.of("album", "Existing album"));
 
             // Assert
             assertEquals(124, inserted.preorder().id());
@@ -90,7 +93,7 @@ class DatabaseMigrationsTest {
         }
         // Act
         try (ApplicationContext context = start()) {
-            Preorder persisted = context.getBean(Preorders.class).find(124);
+            Preorder persisted = context.getBean(PreorderQueries.class).get(124);
 
             // Assert
             assertEquals("24.99", persisted.price().toPlainString());
@@ -105,8 +108,8 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorders preorders = context.getBean(Preorders.class);
-            Preorders.WriteResult inserted = preorders.create(Map.of("album", "After the upgrade"));
+            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
+            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "After the upgrade"));
 
             // Assert
             assertEquals(124, inserted.preorder().id());
@@ -121,8 +124,8 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorders preorders = context.getBean(Preorders.class);
-            Preorders.WriteResult inserted = preorders.create(Map.of("album", "First preorder"));
+            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
+            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "First preorder"));
             List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
 
             // Assert
@@ -139,7 +142,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(Preorders.class).find(41);
+            Preorder existing = context.getBean(PreorderQueries.class).get(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
 
             // Assert
@@ -160,7 +163,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(Preorders.class).find(1);
+            Preorder existing = context.getBean(PreorderQueries.class).get(1);
             List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'");
             List<String> settings = values(url, "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key");
 
@@ -176,13 +179,14 @@ class DatabaseMigrationsTest {
         // Arrange
         try (ApplicationContext context = start()) {
             execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
-            ClientConfigService settings = context.getBean(ClientConfigService.class);
+            GetClientConfig getClientConfig = context.getBean(GetClientConfig.class);
+            SaveClientConfig saveClientConfig = context.getBean(SaveClientConfig.class);
 
             // Act
-            ClientConfig.Setting defaultCurrency = settings.clientConfig().currency();
-            ClientConfig.WriteResult saved = settings.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)));
-            ClientConfig.WriteResult stale = settings.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
-            ClientConfig.Setting persisted = settings.clientConfig().currency();
+            ClientConfig.Setting defaultCurrency = getClientConfig.execute().currency();
+            ClientConfig.WriteResult saved = saveClientConfig.execute(null, new SaveClientConfig.Edit("USD", "0"));
+            ClientConfig.WriteResult stale = saveClientConfig.execute(null, new SaveClientConfig.Edit("CAD", "0"));
+            ClientConfig.Setting persisted = getClientConfig.execute().currency();
 
             // Assert
             assertEquals(new ClientConfig.Setting("EUR", 0), defaultCurrency);
@@ -213,7 +217,7 @@ class DatabaseMigrationsTest {
     void rejectsSchemaDriftAfterFlywayHasTakenOver() throws Exception {
         // Arrange
         try (ApplicationContext context = start()) {
-            assertNotNull(context.getBean(Preorders.class));
+            assertNotNull(context.getBean(PreorderQueries.class));
         }
         execute(url(), "DROP INDEX preorders_artist_album_index");
         execute(url(), """

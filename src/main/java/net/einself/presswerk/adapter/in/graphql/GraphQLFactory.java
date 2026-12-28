@@ -1,4 +1,4 @@
-package net.einself.presswerk.graphql;
+package net.einself.presswerk.adapter.in.graphql;
 
 import graphql.GraphQL;
 import graphql.schema.AsyncDataFetcher;
@@ -12,7 +12,7 @@ import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.preorder.Preorder;
-import net.einself.presswerk.preorder.Preorders;
+import net.einself.presswerk.preorder.application.PreorderSort;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -28,7 +28,7 @@ class GraphQLFactory {
             throws IOException {
         RuntimeWiring wiring = RuntimeWiring.newRuntimeWiring()
                 .type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorder.Status.class)))
-                .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(Preorders.Sort.class)))
+                .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(PreorderSort.class)))
                 .type("ErrorCode", type -> type.enumValues(new NaturalEnumValuesProvider<>(ErrorCode.class)))
                 .type("Query", type -> type
                         .dataFetcher("clientConfig", AsyncDataFetcher.async(clientConfig::clientConfig, executor))

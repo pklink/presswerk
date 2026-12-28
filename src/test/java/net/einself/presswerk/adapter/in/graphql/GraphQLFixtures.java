@@ -1,4 +1,4 @@
-package net.einself.presswerk.graphql;
+package net.einself.presswerk.adapter.in.graphql;
 
 import java.io.IOException;
 import java.io.InputStream;

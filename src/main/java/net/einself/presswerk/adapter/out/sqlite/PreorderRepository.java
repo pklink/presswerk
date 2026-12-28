@@ -1,4 +1,4 @@
-package net.einself.presswerk.preorder;
+package net.einself.presswerk.adapter.out.sqlite;
 
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.annotation.GeneratedValue;
@@ -8,6 +8,7 @@ import io.micronaut.data.annotation.Query;
 import io.micronaut.data.jdbc.annotation.JdbcRepository;
 import io.micronaut.data.model.query.builder.sql.Dialect;
 import io.micronaut.data.repository.GenericRepository;
+import net.einself.presswerk.preorder.Preorder;
 
 import java.math.BigDecimal;
 import java.time.Instant;

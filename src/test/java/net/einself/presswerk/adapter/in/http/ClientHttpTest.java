@@ -1,4 +1,4 @@
-package net.einself.presswerk.http;
+package net.einself.presswerk.adapter.in.http;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.runtime.server.EmbeddedServer;
@@ -14,8 +14,8 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.Map;
 
-import static net.einself.presswerk.graphql.GraphQLFixtures.document;
-import static net.einself.presswerk.graphql.GraphQLFixtures.response;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.response;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

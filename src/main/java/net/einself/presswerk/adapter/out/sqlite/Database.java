@@ -1,4 +1,4 @@
-package net.einself.presswerk.database;
+package net.einself.presswerk.adapter.out.sqlite;
 
 import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Factory;

@@ -1,4 +1,4 @@
-package net.einself.presswerk.settings;
+package net.einself.presswerk.adapter.out.sqlite;
 
 import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.MappedEntity;

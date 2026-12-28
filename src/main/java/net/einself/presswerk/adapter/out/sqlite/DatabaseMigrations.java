@@ -1,4 +1,4 @@
-package net.einself.presswerk.database;
+package net.einself.presswerk.adapter.out.sqlite;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;

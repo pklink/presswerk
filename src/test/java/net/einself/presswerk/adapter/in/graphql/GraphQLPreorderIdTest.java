@@ -1,11 +1,15 @@
-package net.einself.presswerk.graphql;
+package net.einself.presswerk.adapter.in.graphql;
 
 import graphql.ExecutionResult;
 import graphql.GraphQL;
-import net.einself.presswerk.preorder.Preorders;
-import net.einself.presswerk.settings.ClientConfigService;
-import net.einself.presswerk.settings.CurrencyValidator;
-import net.einself.presswerk.settings.LanguageValidator;
+import net.einself.presswerk.preorder.application.CreatePreorder;
+import net.einself.presswerk.preorder.application.DeletePreorder;
+import net.einself.presswerk.preorder.application.PreorderQueries;
+import net.einself.presswerk.preorder.application.QuickUpdatePreorderStatus;
+import net.einself.presswerk.preorder.application.UpdatePreorder;
+import net.einself.presswerk.preorder.application.ValidatePreorder;
+import net.einself.presswerk.settings.GetClientConfig;
+import net.einself.presswerk.settings.SaveClientConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -16,7 +20,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-import static net.einself.presswerk.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.adapter.in.graphql.GraphQLFixtures.document;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,14 +32,20 @@ class GraphQLPreorderIdTest {
     private static final List<Map<String, String>> NOT_FOUND = List.of(Map.of("field", "id", "code", "NOT_FOUND"));
 
     private final ObjectMapper json = new ObjectMapper();
-    private final Preorders preorders = mock(Preorders.class);
+    private final PreorderQueries queries = mock(PreorderQueries.class);
+    private final ValidatePreorder validatePreorder = mock(ValidatePreorder.class);
+    private final UpdatePreorder updatePreorder = mock(UpdatePreorder.class);
+    private final DeletePreorder deletePreorder = mock(DeletePreorder.class);
+    private final QuickUpdatePreorderStatus quickUpdatePreorderStatus = mock(QuickUpdatePreorderStatus.class);
     private GraphQL graphQL;
 
     @BeforeEach
     void setupGraphQL() throws IOException {
         ClientConfigDataFetchers clientConfig = new ClientConfigDataFetchers(
-                mock(ClientConfigService.class), new LanguageValidator(), new CurrencyValidator());
-        graphQL = new GraphQLFactory().graphQL(new PreorderDataFetchers(preorders), clientConfig, Runnable::run);
+                mock(GetClientConfig.class), mock(SaveClientConfig.class));
+        PreorderDataFetchers preorders = new PreorderDataFetchers(queries, validatePreorder, mock(CreatePreorder.class),
+                updatePreorder, deletePreorder, quickUpdatePreorderStatus);
+        graphQL = new GraphQLFactory().graphQL(preorders, clientConfig, Runnable::run);
     }
 
     @Test
@@ -49,13 +59,13 @@ class GraphQLPreorderIdTest {
                 input.query(query).operationName("LookupInvalidId").variables(variables));
 
         // Assert
-        JsonNode queries = json.valueToTree(lookup.getData());
-        assertThatJson(queries).node("preorder").isNull();
+        JsonNode data = json.valueToTree(lookup.getData());
+        assertThatJson(data).node("preorder").isNull();
         assertEquals(1, lookup.getErrors().size());
         assertEquals(List.of("preorder"), lookup.getErrors().getFirst().getPath());
         assertEquals("NOT_FOUND", lookup.getErrors().getFirst().getExtensions().get("code"));
-        assertThatJson(queries).node("validatePreorder").isEqualTo(NOT_FOUND);
-        verifyNoInteractions(preorders);
+        assertThatJson(data).node("validatePreorder").isEqualTo(NOT_FOUND);
+        verifyNoInteractions(queries, validatePreorder);
     }
 
     @Test
@@ -77,6 +87,6 @@ class GraphQLPreorderIdTest {
         }
         assertThatJson(writes).node("deletePreorder.deleted").isEqualTo(false);
         assertThatJson(writes).node("deletePreorder.errors").isEqualTo(NOT_FOUND);
-        verifyNoInteractions(preorders);
+        verifyNoInteractions(updatePreorder, deletePreorder, quickUpdatePreorderStatus);
     }
 }
