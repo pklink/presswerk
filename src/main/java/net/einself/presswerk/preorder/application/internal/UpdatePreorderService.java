@@ -30,7 +30,7 @@ public final class UpdatePreorderService implements UpdatePreorder {
         if (!draft.errors().isEmpty()) {
             return new PreorderWriteResult(null, draft.errors());
         }
-        return PreorderWrites.save(store, () -> update(id, version, draft));
+        return PreorderWriteOperation.execute(store, () -> update(id, version, draft));
     }
 
     private PreorderWriteResult update(long id, long expectedVersion, PreorderDraft draft) {
@@ -45,8 +45,9 @@ public final class UpdatePreorderService implements UpdatePreorder {
             return new PreorderWriteResult(existing, List.of());
         }
 
-        return store.updateDetails(id, expectedVersion, draft.applyTo(existing), PreorderWrites.now())
-                ? PreorderWrites.saved(store, id)
-                : new PreorderWriteResult(null, List.of(STALE_EDIT));
+        if (!store.updateDetails(id, expectedVersion, draft.applyTo(existing))) {
+            return new PreorderWriteResult(null, List.of(STALE_EDIT));
+        }
+        return new PreorderWriteResult(store.findById(id).orElseThrow(), List.of());
     }
 }

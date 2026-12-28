@@ -4,7 +4,6 @@ import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderSort;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -30,11 +29,11 @@ public interface PreorderStore {
 
     boolean duplicate(Long id, String artist, String album);
 
-    long insert(Details details, Instant now);
+    long insert(Details details);
 
-    boolean updateDetails(long id, long expectedVersion, Details details, Instant now);
+    boolean updateDetails(long id, long expectedVersion, Details details);
 
-    boolean updateStatus(long id, Preorder.Status expected, Preorder.Status target, Instant now);
+    boolean updateStatus(long id, Preorder.Status expected, Preorder.Status target);
 
     void deleteById(long id);
 }

@@ -23,8 +23,11 @@ public final class QuickUpdatePreorderStatusService implements QuickUpdatePreord
         if (!expected.quickTargets().contains(target)) {
             return new PreorderWriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.INVALID_TRANSITION)));
         }
-        return store.inWriteTransaction(() -> store.updateStatus(id, expected, target, PreorderWrites.now())
-                ? PreorderWrites.saved(store, id)
-                : new PreorderWriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.CONFLICT))));
+        return PreorderWriteOperation.execute(store, () -> {
+            if (!store.updateStatus(id, expected, target)) {
+                return new PreorderWriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.CONFLICT)));
+            }
+            return new PreorderWriteResult(store.findById(id).orElseThrow(), List.of());
+        });
     }
 }

@@ -4,6 +4,7 @@ import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
 
+import java.util.List;
 import java.util.Map;
 
 public final class CreatePreorderService implements CreatePreorder {
@@ -20,9 +21,9 @@ public final class CreatePreorderService implements CreatePreorder {
             return new PreorderWriteResult(null, draft.errors());
         }
 
-        return PreorderWrites.save(store, () -> {
-            long id = store.insert(draft.details(), PreorderWrites.now());
-            return PreorderWrites.saved(store, id);
+        return PreorderWriteOperation.execute(store, () -> {
+            long id = store.insert(draft.details());
+            return new PreorderWriteResult(store.findById(id).orElseThrow(), List.of());
         });
     }
 }

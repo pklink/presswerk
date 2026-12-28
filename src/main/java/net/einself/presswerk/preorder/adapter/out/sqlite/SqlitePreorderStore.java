@@ -9,7 +9,7 @@ import net.einself.presswerk.preorder.application.port.out.PreorderStore;
 import org.sqlite.SQLiteException;
 
 import java.sql.Connection;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -22,10 +22,12 @@ import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
 class SqlitePreorderStore implements PreorderStore {
     private final PreorderRepository repository;
     private final TransactionOperations<Connection> transactions;
+    private final Clock clock;
 
-    SqlitePreorderStore(PreorderRepository repository, TransactionOperations<Connection> transactions) {
+    SqlitePreorderStore(PreorderRepository repository, TransactionOperations<Connection> transactions, Clock clock) {
         this.repository = repository;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     @Override
@@ -62,8 +64,8 @@ class SqlitePreorderStore implements PreorderStore {
     }
 
     @Override
-    public long insert(Details details, Instant now) {
-        String timestamp = now.toString();
+    public long insert(Details details) {
+        String timestamp = clock.instant().toString();
         return repository.save(new PreorderRepository.Row(null, details.artist(), details.album(), details.shop(),
                 Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
@@ -71,16 +73,16 @@ class SqlitePreorderStore implements PreorderStore {
     }
 
     @Override
-    public boolean updateDetails(long id, long expectedVersion, Details details, Instant now) {
+    public boolean updateDetails(long id, long expectedVersion, Details details) {
         return repository.updateDetails(id, expectedVersion, details.artist(), details.album(), details.shop(),
                 Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
-                details.notes(), details.price(), now.toString()) != 0;
+                details.notes(), details.price(), clock.instant().toString()) != 0;
     }
 
     @Override
-    public boolean updateStatus(long id, Preorder.Status expected, Preorder.Status target, Instant now) {
-        return repository.updateStatus(id, storedStatus(expected), storedStatus(target), now.toString()) != 0;
+    public boolean updateStatus(long id, Preorder.Status expected, Preorder.Status target) {
+        return repository.updateStatus(id, storedStatus(expected), storedStatus(target), clock.instant().toString()) != 0;
     }
 
     @Override
