@@ -1,4 +1,4 @@
-package net.einself.presswerk.http;
+package net.einself.presswerk.adapter.in.http;
 
 import io.micronaut.context.annotation.Replaces;
 import io.micronaut.context.annotation.Value;

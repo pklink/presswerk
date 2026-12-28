@@ -1,4 +1,4 @@
-package net.einself.presswerk.http;
+package net.einself.presswerk.adapter.in.http;
 
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpRequest;
