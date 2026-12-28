@@ -1,0 +1,10 @@
+query ClientConfig {
+  clientConfig { preferredLanguages currency }
+}
+
+query ClientConfigWithDefaults($languages: [String!], $currency: String) {
+  clientConfig {
+    preferredLanguages(default: $languages)
+    currency(default: $currency)
+  }
+}

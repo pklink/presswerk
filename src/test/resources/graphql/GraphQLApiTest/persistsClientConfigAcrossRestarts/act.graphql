@@ -1,0 +1,13 @@
+mutation SaveClientConfig($input: ClientConfigInput!) {
+  saveClientConfig(input: $input) {
+    clientConfig { preferredLanguages currency languageVersion currencyVersion }
+    errors { field code }
+  }
+}
+
+query ClientConfigWithDefaults($languages: [String!], $currency: String) {
+  clientConfig {
+    preferredLanguages(default: $languages)
+    currency(default: $currency)
+  }
+}

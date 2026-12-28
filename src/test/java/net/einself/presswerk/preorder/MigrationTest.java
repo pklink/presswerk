@@ -3,6 +3,7 @@ package net.einself.presswerk.preorder;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
 import io.micronaut.runtime.server.EmbeddedServer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -24,9 +25,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 
+import static net.einself.presswerk.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.graphql.GraphQLFixtures.response;
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+@Tag("integration")
 class MigrationTest {
     @TempDir Path temp;
     private final ObjectMapper json = new ObjectMapper();
@@ -34,49 +39,29 @@ class MigrationTest {
     @Test
     void roundTripsPhoenixRecordsThroughGraphQL() throws Exception {
         // Arrange
-        Path db = temp.resolve("phoenix.db");
-        try (InputStream fixture = getClass().getResourceAsStream("/phoenix-preorders.sql");
-             Connection connection = DriverManager.getConnection("jdbc:sqlite:" + db);
-             Statement sql = connection.createStatement()) {
-            for (String ddl : new String(fixture.readAllBytes(), StandardCharsets.UTF_8).split(";\\s*")) {
-                sql.executeUpdate(ddl);
-            }
-        }
-
+        Path db = phoenixFixture();
         String oldId = "41";
         String newId;
 
         // Act
+        String operations = document("MigrationTest/roundTripsPhoenixRecordsThroughGraphQL/act");
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
-            JsonNode old = query(client, server, """
-                    { preorder(id: "41") {
-                        id artist album shop orderedAt releaseDate status coverUrl articleUrl orderUrl
-                        notes insertedAt updatedAt price
-                    } }
-                """).path("preorder");
+            JsonNode old = execute(client, server, operations, "LegacyPreorder", Map.of("id", oldId))
+                    .path("preorder");
 
             // Assert
-            assertEquals(json.readTree("""
-                    {"id":"41","artist":null,"album":"Existing album","shop":null,"orderedAt":"2026-10-02",
-                     "releaseDate":null,"status":"SHIPPED","coverUrl":null,"articleUrl":null,"orderUrl":null,
-                     "notes":"First pressing","insertedAt":"2026-10-02T13:14:15Z",
-                     "updatedAt":"2026-10-03T14:15:16Z","price":"12.3"}
-                    """), old);
+            assertThatJson(old).isEqualTo(response("MigrationTest/roundTripsPhoenixRecordsThroughGraphQL/assert"));
 
             // Act
-            update(client, server, oldId);
-            newId = insert(client, server, "existing album").path("id").asString();
-            JsonNode duplicate = query(client, server, """
-                    mutation { createPreorder(input: { artist: " ", album: "Existing album" }) { errors { code } } }
-                    """);
+            update(client, server, operations, oldId);
+            newId = insert(client, server, operations, "existing album").path("id").asString();
 
             // Assert
             assertTrue(Long.parseLong(newId) > 41);
-            assertEquals("DUPLICATE", duplicate.at("/createPreorder/errors/0/code").asString());
         }
         // Act
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
-            JsonNode records = readPersisted(client, server, oldId, newId);
+            JsonNode records = readPersisted(client, server, operations, oldId, newId);
             PreorderRepository repository = server.getApplicationContext().getBean(PreorderRepository.class);
             Preorder existing = repository.find(41);
 
@@ -90,16 +75,32 @@ class MigrationTest {
     }
 
     @Test
+    void rejectsDuplicatesOfMigratedPhoenixRecords() throws Exception {
+        // Arrange
+        Path db = phoenixFixture();
+        try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
+            // Act
+            String operations = document("MigrationTest/rejectsDuplicatesOfMigratedPhoenixRecords/act");
+            JsonNode duplicate = execute(client, server, operations, "CreatePreorder",
+                    Map.of("input", Map.of("artist", " ", "album", "Existing album")));
+
+            // Assert
+            assertThatJson(duplicate).node("createPreorder.errors[0].code").isStringEqualTo("DUPLICATE");
+        }
+    }
+
+    @Test
     void initializesFreshDatabase() throws Exception {
         // Arrange
         Path db = temp.resolve("new.db");
 
         // Act
+        String operations = document("MigrationTest/initializesFreshDatabase/act");
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
-            JsonNode inserted = insert(client, server, "New installation");
+            JsonNode inserted = insert(client, server, operations, "New installation");
 
             // Assert
-            assertEquals("1", inserted.path("id").asString());
+            assertThatJson(inserted).node("id").isStringEqualTo("1");
         }
     }
 
@@ -143,22 +144,36 @@ class MigrationTest {
         String newId;
 
         // Act
+        String operations = document("MigrationTest/roundTripsCopyOfExistingPhoenixDatabase/act");
         try (EmbeddedServer server = start(copy); HttpClient client = HttpClient.newHttpClient()) {
-            JsonNode existing = query(client, server, "{ preorder(id: \"" + existingId + "\") { id album } }");
-            update(client, server, existingId);
-            newId = insert(client, server, "Phoenix compatibility check " + temp.getFileName()).path("id").asString();
+            JsonNode existing = execute(client, server, operations, "PreorderAlbum", Map.of("id", existingId));
+            update(client, server, operations, existingId);
+            newId = insert(client, server, operations, "Phoenix compatibility check " + temp.getFileName())
+                    .path("id").asString();
 
             // Assert
-            assertEquals(existingId, existing.path("preorder").path("id").asString());
+            assertThatJson(existing).node("preorder.id").isStringEqualTo(existingId);
         }
 
         // Act
         try (EmbeddedServer server = start(copy); HttpClient client = HttpClient.newHttpClient()) {
-            JsonNode records = readPersisted(client, server, existingId, newId);
+            JsonNode records = readPersisted(client, server, operations, existingId, newId);
 
             // Assert
             assertPersisted(records, newId);
         }
+    }
+
+    private Path phoenixFixture() throws Exception {
+        Path db = temp.resolve("phoenix.db");
+        try (InputStream fixture = getClass().getResourceAsStream("/phoenix-preorders.sql");
+             Connection connection = DriverManager.getConnection("jdbc:sqlite:" + db);
+             Statement sql = connection.createStatement()) {
+            for (String ddl : new String(fixture.readAllBytes(), StandardCharsets.UTF_8).split(";\\s*")) {
+                sql.executeUpdate(ddl);
+            }
+        }
+        return db;
     }
 
     private EmbeddedServer start(Path db) {
@@ -166,62 +181,50 @@ class MigrationTest {
                 Map.of("micronaut.server.port", -1, "presswerk.database-path", db.toString()));
     }
 
-    private void update(HttpClient client, EmbeddedServer server, String id) throws Exception {
-        String version = query(client, server, "{ preorder(id: \"" + id + "\") { version } }")
+    private void update(HttpClient client, EmbeddedServer server, String operations, String id) throws Exception {
+        String version = execute(client, server, operations, "PreorderVersion", Map.of("id", id))
                 .at("/preorder/version").asString();
-        JsonNode result = query(client, server, """
-                mutation {
-                  updatePreorder(id: "%s", expectedVersion: "%s", input: {status: "received", price: "19.99"}) {
-                    preorder { id }
-                    errors { field code }
-                  }
-                }
-                """.formatted(id, version));
-        assertEquals(id, result.at("/updatePreorder/preorder/id").asString(), result::toString);
+        JsonNode result = execute(client, server, operations, "UpdatePreorder",
+                Map.of("id", id, "version", version, "input", Map.of("status", "received", "price", "19.99")));
+        assertThatJson(result).node("updatePreorder.preorder.id").isStringEqualTo(id);
     }
 
-    private JsonNode insert(HttpClient client, EmbeddedServer server, String album) throws Exception {
-        return query(client, server, """
-                mutation {
-                  createPreorder(input: { album: %s, releaseDate: "2027-01-02", price: "999999999.99" }) {
-                    preorder { id }
-                  }
-                }
-                """.formatted(json.writeValueAsString(album))).at("/createPreorder/preorder");
+    private JsonNode insert(HttpClient client, EmbeddedServer server, String operations, String album) throws Exception {
+        return execute(client, server, operations, "CreatePreorder",
+                Map.of("input", Map.of("album", album, "releaseDate", "2027-01-02", "price", "999999999.99")))
+                .at("/createPreorder/preorder");
     }
 
-    private JsonNode readPersisted(HttpClient client, EmbeddedServer server, String oldId, String newId) throws Exception {
-        return query(client, server, """
-                {
-                  edited: preorder(id: "%s") { status price }
-                  added: preorder(id: "%s") { id artist orderedAt status releaseDate price insertedAt updatedAt }
-                }
-                """.formatted(oldId, newId));
+    private JsonNode readPersisted(HttpClient client, EmbeddedServer server, String operations, String oldId, String newId)
+            throws Exception {
+        return execute(client, server, operations, "PersistedPreorders", Map.of("oldId", oldId, "newId", newId));
     }
 
     private void assertPersisted(JsonNode records, String newId) {
-        assertEquals("RECEIVED", records.path("edited").path("status").asString());
-        assertEquals("19.99", records.path("edited").path("price").asString());
+        assertThatJson(records).node("edited.status").isStringEqualTo("RECEIVED");
+        assertThatJson(records).node("edited.price").isStringEqualTo("19.99");
         JsonNode inserted = records.path("added");
-        assertEquals(newId, inserted.path("id").asString());
-        assertTrue(inserted.path("artist").isNull());
-        assertTrue(inserted.path("orderedAt").isNull());
-        assertEquals("PREORDERED", inserted.path("status").asString());
-        assertEquals("2027-01-02", inserted.path("releaseDate").asString());
-        assertEquals("999999999.99", inserted.path("price").asString());
+        assertThatJson(inserted).node("id").isStringEqualTo(newId);
+        assertThatJson(inserted).node("artist").isNull();
+        assertThatJson(inserted).node("orderedAt").isNull();
+        assertThatJson(inserted).node("status").isStringEqualTo("PREORDERED");
+        assertThatJson(inserted).node("releaseDate").isStringEqualTo("2027-01-02");
+        assertThatJson(inserted).node("price").isStringEqualTo("999999999.99");
         Instant createdAt = Instant.parse(inserted.path("insertedAt").asString());
         assertEquals(createdAt, Instant.parse(inserted.path("updatedAt").asString()));
     }
 
-    private JsonNode query(HttpClient client, EmbeddedServer server, String query) throws Exception {
+    private JsonNode execute(HttpClient client, EmbeddedServer server, String document,
+                             String operation, Map<String, Object> variables) throws Exception {
         URI endpoint = server.getURI().resolve("/graphql");
+        String body = json.writeValueAsString(Map.of("query", document, "operationName", operation, "variables", variables));
         HttpRequest request = HttpRequest.newBuilder(endpoint)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query)))).build();
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode(), response::body);
         JsonNode payload = json.readTree(response.body());
-        assertFalse(payload.has("errors"), payload::toString);
+        assertThatJson(payload).node("errors").isAbsent();
         return payload.path("data");
     }
 }

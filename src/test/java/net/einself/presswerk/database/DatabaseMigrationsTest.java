@@ -9,6 +9,7 @@ import net.einself.presswerk.preorder.Preorders;
 import net.einself.presswerk.settings.ClientConfig;
 import net.einself.presswerk.settings.ClientConfigRepository;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +32,7 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("integration")
 class DatabaseMigrationsTest {
     @TempDir Path temp;
 
@@ -43,10 +45,9 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorders preorders = context.getBean(Preorders.class);
-            Preorder existing = preorders.find(41);
-            Preorders.WriteResult inserted = preorders.create(Map.of("album", "existing album", "price", "24.99"));
-            Preorders.WriteResult duplicate = preorders.create(Map.of("album", "Existing album"));
+            Preorder existing = context.getBean(Preorders.class).find(41);
+            List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
+            List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
             // Assert
             assertEquals(41, existing.id());
@@ -64,22 +65,35 @@ class DatabaseMigrationsTest {
             assertEquals(Instant.parse("2026-10-03T14:15:16Z"), existing.updatedAt());
             assertEquals("First pressing", existing.notes());
             assertNull(existing.price());
+            assertEquals(version + ":BASELINE", history.getFirst());
+            assertEquals("6:SQL", history.getLast());
+            assertEquals(7 - version, history.size());
+            assertEquals(phoenixHistory, retainedPhoenixHistory);
+        }
+    }
 
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void acceptsWritesAfterUpgradingOlderPhoenixSchemas(int version) throws Exception {
+        // Arrange
+        fixture("phoenix-preorders-v" + version + ".sql");
+
+        // Act
+        try (ApplicationContext context = start()) {
+            Preorders preorders = context.getBean(Preorders.class);
+            Preorders.WriteResult inserted = preorders.create(Map.of("album", "existing album", "price", "24.99"));
+            Preorders.WriteResult duplicate = preorders.create(Map.of("album", "Existing album"));
+
+            // Assert
             assertEquals(124, inserted.preorder().id());
             assertEquals(List.of(new FieldError("artist", ErrorCode.DUPLICATE)), duplicate.errors());
         }
         // Act
         try (ApplicationContext context = start()) {
             Preorder persisted = context.getBean(Preorders.class).find(124);
-            List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
-            List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
             // Assert
             assertEquals("24.99", persisted.price().toPlainString());
-            assertEquals(version + ":BASELINE", history.getFirst());
-            assertEquals("6:SQL", history.getLast());
-            assertEquals(7 - version, history.size());
-            assertEquals(phoenixHistory, retainedPhoenixHistory);
         }
     }
 

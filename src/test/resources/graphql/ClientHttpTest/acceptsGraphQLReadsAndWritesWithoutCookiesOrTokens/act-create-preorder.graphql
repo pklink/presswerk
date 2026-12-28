@@ -1,0 +1,5 @@
+mutation CreatePreorder($album: String!) {
+  createPreorder(input: {album: $album}) {
+    preorder { album }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "41",
+  "artist": null,
+  "album": "Existing album",
+  "shop": null,
+  "orderedAt": "2026-10-02",
+  "releaseDate": null,
+  "status": "SHIPPED",
+  "coverUrl": null,
+  "articleUrl": null,
+  "orderUrl": null,
+  "notes": "First pressing",
+  "insertedAt": "2026-10-02T13:14:15Z",
+  "updatedAt": "2026-10-03T14:15:16Z",
+  "price": "12.3"
+}

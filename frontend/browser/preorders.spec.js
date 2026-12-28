@@ -11,7 +11,7 @@ test.beforeAll(async ({request}) => {
     }, {timeout: 30_000}).toBe(200);
 });
 
-async function createPreorder(page, album) {
+async function createPreorder(page, album, notes) {
     // Arrange
     await page.goto("/preorders/new");
     await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
@@ -19,6 +19,9 @@ async function createPreorder(page, album) {
     await page.getByLabel("Album").fill(album);
     await page.getByLabel("Shop").fill("Record shop");
     await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
+    if (notes !== undefined) {
+        await page.getByLabel("Notes").fill(notes);
+    }
 
     // Act
     await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
@@ -29,14 +32,12 @@ async function createPreorder(page, album) {
     return new URL(page.url()).pathname;
 }
 
-test("reads and writes preorders on the public URLs", async ({page, context, baseURL}) => {
+test("loads the public dashboard and sends the proxy cookie with client config", async ({page, context, baseURL}) => {
     // Arrange
     await page.setViewportSize({width: 390, height: 844});
     await context.addCookies([{name: "proxy_auth", value: "test", url: baseURL, httpOnly: true}]);
     const bootstrap = page.waitForRequest(request =>
         new URL(request.url()).pathname === "/graphql" && request.postDataJSON()?.query.includes("query ClientConfig"));
-    const album = "Smoke test album";
-    const filtered = "/preorders?q=Smoke%20test%20album&status=preordered&sort=artist";
 
     // Act
     const dashboard = await page.goto("/");
@@ -57,12 +58,14 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
     await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
+});
 
-    // Act
+test("restores list filters when navigating back from a preorder", async ({page}) => {
+    // Arrange
+    await page.setViewportSize({width: 390, height: 844});
+    const album = "Filtered smoke test album";
+    const filtered = `/preorders?q=${encodeURIComponent(album)}&status=preordered&sort=artist`;
     const detail = await createPreorder(page, album);
-
-    // Assert
-    await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
 
     // Act
     await page.goto(filtered);
@@ -91,6 +94,14 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     // Assert
     await expect(page).toHaveURL(filtered);
     await expect(page.getByRole("link", {name: album})).toBeVisible();
+});
+
+test("edits a preorder after opening and reloading its public edit URL", async ({page}) => {
+    // Arrange
+    await page.setViewportSize({width: 390, height: 844});
+    const album = "Editable smoke test album";
+    const detail = await createPreorder(page, album);
+    await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
 
     // Act
     const edit = await page.goto(`${detail}/edit`);
@@ -112,12 +123,13 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     await expect(page).toHaveURL(detail);
     await expect(page.getByRole("heading", {name: "Edited smoke test album"})).toBeVisible();
     await expect(page.getByText("Record shop")).toHaveCount(0);
+});
 
-    // Act
-    await page.getByRole("button", {name: "Mark as shipped"}).click();
-
-    // Assert
-    await expect(page.locator("#spa-preorder-status")).toHaveText("Shipped");
+test("deletes a preorder only after confirming", async ({page}) => {
+    // Arrange
+    await page.setViewportSize({width: 390, height: 844});
+    const album = "Deletable smoke test album";
+    const detail = await createPreorder(page, album);
 
     // Act
     await page.getByRole("link", {name: "Delete", exact: true}).click();
@@ -129,7 +141,7 @@ test("reads and writes preorders on the public URLs", async ({page, context, bas
     await page.getByRole("link", {name: "Cancel"}).click();
 
     // Assert
-    await expect(page.getByRole("heading", {name: "Edited smoke test album"})).toBeVisible();
+    await expect(page.getByRole("heading", {name: album})).toBeVisible();
 
     // Arrange
     await page.getByRole("link", {name: "Delete", exact: true}).click();
@@ -185,9 +197,22 @@ test("serves known routes and distinguishes unknown pages from missing assets", 
 test.describe("with a German browser locale", () => {
     test.use({locale: "de-DE"});
 
-    test("shares display settings across browsers without changing the preorder price", async ({
-        baseURL, browser, page, context, request
-    }) => {
+    test.afterEach(async ({request}) => {
+        const config = await request.post("/graphql", {data: {query: "{ clientConfig { languageVersion currencyVersion } }"}});
+        const {data: {clientConfig}} = await config.json();
+        const response = await request.post("/graphql", {data: {
+            query: `mutation ResetSettings($input: ClientConfigInput!) {
+                saveClientConfig(input: $input) { errors { code } }
+            }`,
+            variables: {input: {
+                language: {value: "en", expectedVersion: clientConfig.languageVersion},
+                currency: {value: "EUR", expectedVersion: clientConfig.currencyVersion}
+            }}
+        }});
+        expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
+    });
+
+    test("shows installation defaults and rejects invalid display currencies", async ({page}) => {
         // Arrange
         const language = page.locator("#spa-settings-language");
         const currency = page.locator("#spa-settings-currency");
@@ -195,14 +220,7 @@ test.describe("with a German browser locale", () => {
         const save = page.getByRole("button", {name: "Save", exact: true});
 
         // Act
-        const detail = await createPreorder(page, "Display settings smoke test album");
-
-        // Assert
-        await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
-        await expect(page.getByRole("contentinfo").getByRole("combobox")).toHaveCount(0);
-
-        // Act
-        await page.getByRole("navigation").getByRole("link", {name: "Settings"}).click();
+        await page.goto("/settings");
 
         // Assert
         await expect(language).toHaveValue("en");
@@ -227,14 +245,18 @@ test.describe("with a German browser locale", () => {
 
         // Assert
         await expect(currency).toHaveValue("EUR");
+    });
 
+    test("keeps the language draft when saving display settings cannot be confirmed", async ({page, context}) => {
         // Arrange
+        await page.goto("/settings");
+        const language = page.locator("#spa-settings-language");
         await language.selectOption("de");
-        await currency.fill("usd");
+        await page.locator("#spa-settings-currency").fill("usd");
         await context.setOffline(true);
         try {
             // Act
-            await save.click();
+            await page.getByRole("button", {name: "Save", exact: true}).click();
 
             // Assert
             await expect(page.getByRole("alert")).toContainText("The change could not be confirmed.");
@@ -243,23 +265,29 @@ test.describe("with a German browser locale", () => {
         } finally {
             await context.setOffline(false);
         }
+    });
 
+    test("shares display settings across browsers without changing the preorder price", async ({baseURL, browser, page}) => {
         // Arrange
+        const detail = await createPreorder(page, "Display settings smoke test album");
+        await expect(page.locator("#spa-preorder-price")).toHaveText("24.99 EUR");
+        await expect(page.getByRole("contentinfo").getByRole("combobox")).toHaveCount(0);
+        await page.getByRole("navigation").getByRole("link", {name: "Settings"}).click();
+        await page.locator("#spa-settings-language").selectOption("de");
         const other = await browser.newContext({baseURL, locale: "en-US"});
         try {
             const secondBrowser = await other.newPage();
             await secondBrowser.goto("/settings");
             await secondBrowser.getByLabel("Display currency").fill("USD");
 
-            await currency.fill("EUR");
-
             // Act
-            await save.click();
+            await page.getByRole("button", {name: "Save", exact: true}).click();
 
             // Assert
             await expect(page.getByRole("heading", {name: "Einstellungen"})).toBeVisible();
             await expect(page.locator("html")).toHaveAttribute("lang", "de");
-            await expect(usdOption).toHaveAttribute("label", "US-Dollar");
+            await expect(page.locator('#spa-settings-currency-options option[value="USD"]'))
+                .toHaveAttribute("label", "US-Dollar");
 
             // Act
             await secondBrowser.getByRole("button", {name: "Save", exact: true}).click();
@@ -267,6 +295,34 @@ test.describe("with a German browser locale", () => {
             // Assert
             await expect(secondBrowser.getByRole("heading", {name: "Einstellungen"})).toBeVisible();
             await expect(secondBrowser.getByLabel("Anzeigewährung")).toHaveValue("USD");
+
+            // Act
+            await secondBrowser.goto(detail);
+
+            // Assert
+            await expect(secondBrowser.locator("html")).toHaveAttribute("lang", "de");
+            await expect(secondBrowser.locator("#spa-preorder-price")).toHaveText("24,99 USD");
+        } finally {
+            await other.close();
+        }
+    });
+
+    test("preserves the currency draft after another browser saves a change", async ({baseURL, browser, page}) => {
+        // Arrange
+        await page.goto("/settings");
+        const language = page.locator("#spa-settings-language");
+        const currency = page.locator("#spa-settings-currency");
+        await language.selectOption("de");
+        await page.getByRole("button", {name: "Save", exact: true}).click();
+        await expect(page.getByRole("heading", {name: "Einstellungen"})).toBeVisible();
+
+        const other = await browser.newContext({baseURL, locale: "en-US"});
+        try {
+            const secondBrowser = await other.newPage();
+            await secondBrowser.goto("/settings");
+            await secondBrowser.getByLabel("Anzeigewährung").fill("USD");
+            await secondBrowser.getByRole("button", {name: "Speichern", exact: true}).click();
+            await expect(secondBrowser.getByRole("status")).toContainText("Einstellungen gespeichert");
 
             // Arrange
             await currency.fill("CAD");
@@ -288,27 +344,8 @@ test.describe("with a German browser locale", () => {
             // Assert
             await expect(language).toHaveValue("de");
             await expect(currency).toHaveValue("USD");
-
-            // Act
-            await secondBrowser.goto(detail);
-
-            // Assert
-            await expect(secondBrowser.locator("html")).toHaveAttribute("lang", "de");
-            await expect(secondBrowser.locator("#spa-preorder-price")).toHaveText("24,99 USD");
         } finally {
             await other.close();
-            const config = await request.post("/graphql", {data: {query: "{ clientConfig { languageVersion currencyVersion } }"}});
-            const {data: {clientConfig}} = await config.json();
-            const response = await request.post("/graphql", {data: {
-                query: `mutation ResetSettings($input: ClientConfigInput!) {
-                    saveClientConfig(input: $input) { errors { code } }
-                }`,
-                variables: {input: {
-                    language: {value: "en", expectedVersion: clientConfig.languageVersion},
-                    currency: {value: "EUR", expectedVersion: clientConfig.currencyVersion}
-                }}
-            }});
-            expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
         }
     });
 });
@@ -511,10 +548,10 @@ test("restores the list scroll position after a failed load and retry", async ({
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
 });
 
-test("rejects duplicate records and stale writes without losing the draft", async ({page, context}) => {
+test("rejects a duplicate preorder without losing the draft", async ({page}) => {
     // Arrange
-    const album = "Conflicting smoke test album";
-    const detail = await createPreorder(page, album);
+    const album = "Duplicate smoke test album";
+    await createPreorder(page, album);
     await page.goto("/preorders/new");
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
     await page.getByLabel("Album").fill(album);
@@ -526,8 +563,11 @@ test("rejects duplicate records and stale writes without losing the draft", asyn
     // Assert
     await expect(page.locator("#spa-editor-artist-errors")).toHaveText("This record has already been added.");
     await expect(page.getByLabel("Notes")).toHaveValue("Duplicate draft");
+});
 
+test("rejects a stale edit without losing the draft", async ({page, context}) => {
     // Arrange
+    const detail = await createPreorder(page, "Conflicting edit smoke test album");
     const other = await context.newPage();
     await other.goto(`${detail}/edit`);
     await page.goto(`${detail}/edit`);
@@ -543,8 +583,14 @@ test("rejects duplicate records and stale writes without losing the draft", asyn
     // Assert
     await expect(other.locator("#spa-edit-conflict")).toContainText("This edit is out of date.");
     await expect(other.getByLabel("Notes")).toHaveValue("Keep this draft");
+});
 
+test("rejects a stale quick action and shows the latest status after refreshing", async ({page, context}) => {
     // Arrange
+    await page.setViewportSize({width: 390, height: 844});
+    const notes = "Keep this note after the status change";
+    const detail = await createPreorder(page, "Conflicting quick action smoke test album", notes);
+    const other = await context.newPage();
     await other.goto(detail);
     await expect(other.getByRole("button", {name: "Mark as received"})).toBeVisible();
     await page.getByRole("button", {name: "Mark as shipped"}).click();
@@ -555,10 +601,11 @@ test("rejects duplicate records and stale writes without losing the draft", asyn
 
     // Assert
     await expect(other.locator("#spa-status-errors")).toContainText("Please reload and try again.");
+
     // Act
     await other.getByRole("button", {name: "Refresh preorder"}).click();
 
     // Assert
     await expect(other.locator("#spa-preorder-status")).toHaveText("Shipped");
-    await expect(other.getByText("Saved in the first tab")).toBeVisible();
+    await expect(other.getByText(notes, {exact: true})).toBeVisible();
 });

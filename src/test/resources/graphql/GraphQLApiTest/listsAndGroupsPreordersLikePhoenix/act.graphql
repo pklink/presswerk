@@ -1,0 +1,16 @@
+query PreordersAndDashboard {
+  byDate: preorders { album }
+  byArtist: preorders(sort: ARTIST) { album }
+  literal: preorders(q: " %_ ", status: SHIPPED) { album }
+  byArtistSubstring: preorders(q: " ZEBRA ") { album }
+  filtered: preorders(status: PREORDERED) { album }
+  dashboard {
+    open
+    received
+    cancelled
+    months {
+      month
+      preorders { album }
+    }
+  }
+}

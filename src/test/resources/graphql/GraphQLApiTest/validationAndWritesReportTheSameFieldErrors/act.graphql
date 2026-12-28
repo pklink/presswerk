@@ -1,0 +1,14 @@
+query ValidatePreorder($id: ID, $input: PreorderInput!) {
+  validatePreorder(id: $id, input: $input) { field code }
+}
+
+mutation CreatePreorder($input: PreorderInput!) {
+  createPreorder(input: $input) {
+    preorder { id }
+    errors { field code }
+  }
+}
+
+query PreorderIds {
+  preorders { id }
+}

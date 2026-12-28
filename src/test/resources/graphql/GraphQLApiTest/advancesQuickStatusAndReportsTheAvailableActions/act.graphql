@@ -1,0 +1,10 @@
+query PreorderStatus($id: ID!) {
+  preorder(id: $id) { status quickTargets }
+}
+
+mutation QuickUpdateStatus($id: ID!, $expected: Status!, $target: Status!) {
+  quickUpdateStatus(id: $id, expectedStatus: $expected, targetStatus: $target) {
+    preorder { status price quickTargets }
+    errors { field code }
+  }
+}

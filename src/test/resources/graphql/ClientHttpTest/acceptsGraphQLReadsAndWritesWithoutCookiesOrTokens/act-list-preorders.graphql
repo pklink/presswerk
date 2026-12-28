@@ -1,0 +1,3 @@
+query PreorderAlbums {
+  preorders { album }
+}

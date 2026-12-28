@@ -1,0 +1,6 @@
+{
+  "preorder": null,
+  "errors": [
+    {"field": "version", "code": "STALE_EDIT"}
+  ]
+}

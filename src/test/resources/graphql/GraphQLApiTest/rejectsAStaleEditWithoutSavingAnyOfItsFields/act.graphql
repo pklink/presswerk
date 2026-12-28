@@ -1,0 +1,10 @@
+mutation UpdatePreorder($id: ID!, $version: ID!, $input: PreorderInput!) {
+  updatePreorder(id: $id, expectedVersion: $version, input: $input) {
+    preorder { id version }
+    errors { field code }
+  }
+}
+
+query VersionedPreorderDetails($id: ID!) {
+  preorder(id: $id) { price notes version }
+}

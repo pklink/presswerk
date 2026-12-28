@@ -1,0 +1,13 @@
+mutation CreatePreorder($input: PreorderInput!) {
+  createPreorder(input: $input) {
+    preorder { id }
+    errors { field code }
+  }
+}
+
+mutation QuickUpdateStatus($id: ID!, $expected: Status!, $target: Status!) {
+  quickUpdateStatus(id: $id, expectedStatus: $expected, targetStatus: $target) {
+    preorder { status price quickTargets }
+    errors { field code }
+  }
+}
