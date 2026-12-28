@@ -1,0 +1,9 @@
+{
+  "clientConfig": {
+    "preferredLanguages": ["de"],
+    "currency": "USD",
+    "languageVersion": "2",
+    "currencyVersion": "2"
+  },
+  "errors": []
+}

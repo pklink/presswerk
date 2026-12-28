@@ -1,0 +1,3 @@
+query ClientConfig {
+  clientConfig { preferredLanguages currency }
+}

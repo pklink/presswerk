@@ -1,0 +1,3 @@
+query PreorderIds {
+  preorders { id }
+}

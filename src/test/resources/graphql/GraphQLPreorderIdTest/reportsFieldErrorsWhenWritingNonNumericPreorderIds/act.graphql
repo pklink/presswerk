@@ -1,0 +1,14 @@
+mutation WriteInvalidId($id: ID!) {
+  updatePreorder(id: $id, expectedVersion: "1", input: {}) {
+    preorder { id }
+    errors { field code }
+  }
+  deletePreorder(id: $id) {
+    preorder { id }
+    errors { field code }
+  }
+  quickUpdateStatus(id: $id, expectedStatus: PREORDERED, targetStatus: SHIPPED) {
+    preorder { id }
+    errors { field code }
+  }
+}

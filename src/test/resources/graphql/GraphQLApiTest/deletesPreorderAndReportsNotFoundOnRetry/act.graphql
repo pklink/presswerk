@@ -1,0 +1,10 @@
+mutation DeletePreorder($id: ID!) {
+  deletePreorder(id: $id) {
+    preorder { id }
+    errors { field code }
+  }
+}
+
+query PreorderById($id: ID!) {
+  preorder(id: $id) { id }
+}

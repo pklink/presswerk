@@ -1,0 +1,6 @@
+{
+  "clientConfig": null,
+  "errors": [
+    {"field": "currency", "code": "STALE_EDIT"}
+  ]
+}

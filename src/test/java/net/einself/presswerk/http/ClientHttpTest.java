@@ -13,6 +13,9 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static net.einself.presswerk.graphql.GraphQLFixtures.document;
+import static net.einself.presswerk.graphql.GraphQLFixtures.response;
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,43 +65,51 @@ class ClientHttpTest {
         start();
 
         // Act
-        HttpResponse<String> bootstrap = send(graphql("/graphql", """
-                { clientConfig { preferredLanguages currency } }
-                """));
-        HttpResponse<String> oldConfig = get("/client-config");
-        HttpResponse<String> oldLocale = send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("locale=en")));
+        String query = document("ClientHttpTest/returnsClientConfigWithoutSettingCookies/act");
+        HttpResponse<String> bootstrap = send(graphql("/graphql", query));
 
         // Assert
         assertEquals(200, bootstrap.statusCode(), bootstrap::body);
         assertTrue(bootstrap.headers().allValues("Set-Cookie").isEmpty());
-        assertEquals(json.readTree("""
-                {"data":{"clientConfig":{"preferredLanguages":["en"],"currency":"EUR"}}}
-                """), json.readTree(bootstrap.body()));
-        assertEquals(404, oldConfig.statusCode());
-        assertEquals(404, oldLocale.statusCode());
+        assertThatJson(bootstrap.body()).isEqualTo(response("ClientHttpTest/returnsClientConfigWithoutSettingCookies/assert"));
     }
 
     @Test
     void acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens() throws Exception {
         // Arrange
         start();
-        String query = "{ preorders { album } }";
 
         // Act
-        HttpResponse<String> write = send(graphql("/graphql", """
-                mutation { createPreorder(input: {album: "New album"}) { preorder { album } } }
-                """).header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
+        String mutation = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-create-preorder");
+        String query = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-list-preorders");
+        HttpResponse<String> write = send(createPreorder(mutation, "New album")
+                .header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
         HttpResponse<String> read = send(graphql("/graphql", query));
-        HttpResponse<String> oldEndpoint = send(graphql("/api/graphql", query));
 
         // Assert
         assertEquals(200, write.statusCode(), write::body);
         assertTrue(write.headers().allValues("Set-Cookie").isEmpty());
-        assertEquals("New album", json.readTree(write.body()).at("/data/createPreorder/preorder/album").asString());
+        assertThatJson(write.body()).node("data.createPreorder.preorder.album").isStringEqualTo("New album");
         assertEquals(200, read.statusCode(), read::body);
-        assertEquals("New album", json.readTree(read.body()).at("/data/preorders/0/album").asString());
-        assertEquals(404, oldEndpoint.statusCode());
+        assertThatJson(read.body()).node("data.preorders[0].album").isStringEqualTo("New album");
+    }
+
+    @Test
+    void doesNotServeRemovedEndpoints() throws Exception {
+        // Arrange
+        start();
+
+        // Act
+        String query = document("ClientHttpTest/doesNotServeRemovedEndpoints/act");
+        HttpResponse<String> oldConfig = get("/client-config");
+        HttpResponse<String> oldLocale = send(request("/locale").header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("locale=en")));
+        HttpResponse<String> oldGraphql = send(graphql("/api/graphql", query));
+
+        // Assert
+        assertEquals(404, oldConfig.statusCode());
+        assertEquals(404, oldLocale.statusCode());
+        assertEquals(404, oldGraphql.statusCode());
     }
 
     @Test
@@ -106,9 +117,9 @@ class ClientHttpTest {
         // Arrange
         String publicOrigin = "https://presswerk.example.test";
         start(publicOrigin);
-        String query = "{ preorders { id } }";
 
         // Act
+        String query = document("ClientHttpTest/usesConfiguredPublicOriginForHttpRequestsBehindHttpsProxy/act");
         HttpResponse<String> accepted = send(graphql("/graphql", query)
                 .header("Origin", publicOrigin).header("Sec-Fetch-Site", "same-origin"));
         HttpResponse<String> internalOrigin = send(graphql("/graphql", query)
@@ -119,24 +130,36 @@ class ClientHttpTest {
         // Assert
         assertEquals("http", server.getURI().getScheme());
         assertEquals(200, accepted.statusCode(), accepted::body);
-        assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(accepted.body()));
+        assertThatJson(accepted.body())
+                .isEqualTo(response("ClientHttpTest/usesConfiguredPublicOriginForHttpRequestsBehindHttpsProxy/assert"));
         assertEquals(403, internalOrigin.statusCode());
         assertEquals(403, crossSite.statusCode());
     }
 
     @Test
-    void requiresJsonPostForGraphQL() throws Exception {
+    void requiresPostForGraphQL() throws Exception {
         // Arrange
         start();
 
         // Act
         HttpResponse<String> get = get("/graphql");
-        HttpResponse<String> textPost = send(request("/graphql").header("Content-Type", "text/plain")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"{ preorders { id } }\"}")));
 
         // Assert
         assertEquals(405, get.statusCode());
         assertEquals("POST", get.headers().firstValue("Allow").orElseThrow());
+    }
+
+    @Test
+    void requiresJsonForGraphQLPosts() throws Exception {
+        // Arrange
+        start();
+
+        // Act
+        String query = document("ClientHttpTest/requiresJsonForGraphQLPosts/act");
+        HttpResponse<String> textPost = send(request("/graphql").header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query)))));
+
+        // Assert
         assertEquals(415, textPost.statusCode());
     }
 
@@ -144,29 +167,32 @@ class ClientHttpTest {
     void rejectsCrossOriginWrites() throws Exception {
         // Arrange
         start();
-        String mutation = "mutation { createPreorder(input: {album: \"Blocked\"}) { preorder { id } } }";
+
+        // Act
+        String mutation = document("ClientHttpTest/rejectsCrossOriginWrites/act-create-preorder");
 
         for (String site : new String[]{"cross-site", "same-site"}) {
             // Act
-            HttpResponse<String> response = send(graphql("/graphql", mutation).header("Sec-Fetch-Site", site));
+            HttpResponse<String> response = send(createPreorder(mutation, "Blocked").header("Sec-Fetch-Site", site));
 
             // Assert
             assertEquals(403, response.statusCode(), site);
         }
         for (String origin : new String[]{"http://127.0.0.1:1", "null"}) {
             // Act
-            HttpResponse<String> response = send(graphql("/graphql", mutation).header("Origin", origin));
+            HttpResponse<String> response = send(createPreorder(mutation, "Blocked").header("Origin", origin));
 
             // Assert
             assertEquals(403, response.statusCode(), origin);
         }
 
         // Act
-        HttpResponse<String> read = send(graphql("/graphql", "{ preorders { id } }"));
+        String query = document("ClientHttpTest/rejectsCrossOriginWrites/act-list-preorders");
+        HttpResponse<String> read = send(graphql("/graphql", query));
 
         // Assert
         assertEquals(200, read.statusCode(), read::body);
-        assertEquals(json.readTree("{\"data\":{\"preorders\":[]}}"), json.readTree(read.body()));
+        assertThatJson(read.body()).isEqualTo(response("ClientHttpTest/rejectsCrossOriginWrites/assert"));
     }
 
     private HttpResponse<String> get(String path) throws Exception {
@@ -178,8 +204,16 @@ class ClientHttpTest {
     }
 
     private HttpRequest.Builder graphql(String path, String query) {
+        return graphql(path, Map.of("query", query));
+    }
+
+    private HttpRequest.Builder createPreorder(String mutation, String album) {
+        return graphql("/graphql", Map.of("query", mutation, "variables", Map.of("album", album)));
+    }
+
+    private HttpRequest.Builder graphql(String path, Map<String, Object> body) {
         return request(path).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("query", query))));
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
