@@ -12,7 +12,6 @@ import net.einself.presswerk.preorder.Preorder;
 import net.einself.presswerk.preorder.Preorders;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,7 +27,7 @@ class PreorderDataFetchers {
         this.preorders = preorders;
     }
 
-    DataFetcherResult<Preorder> preorder(DataFetchingEnvironment env) throws SQLException {
+    DataFetcherResult<Preorder> preorder(DataFetchingEnvironment env) {
         Long id = parsePreorderId(env.getArgument("id"));
         if (id == null) {
             return DataFetcherResult.<Preorder>newResult().error(GraphqlErrorBuilder.newError(env)
@@ -39,37 +38,37 @@ class PreorderDataFetchers {
         return DataFetcherResult.<Preorder>newResult().data(preorders.find(id)).build();
     }
 
-    List<Preorder> preorders(DataFetchingEnvironment env) throws SQLException {
+    List<Preorder> preorders(DataFetchingEnvironment env) {
         return preorders.list(env.getArgument("q"), env.getArgument("status"), env.getArgument("sort"));
     }
 
-    Dashboard dashboard(DataFetchingEnvironment env) throws SQLException {
+    Dashboard dashboard(DataFetchingEnvironment env) {
         return preorders.dashboard();
     }
 
-    List<FieldError> validatePreorder(DataFetchingEnvironment env) throws SQLException {
+    List<FieldError> validatePreorder(DataFetchingEnvironment env) {
         String existingId = env.getArgument("id");
         Long id = existingId == null ? null : parsePreorderId(existingId);
         return existingId != null && id == null ? List.of(Preorders.NOT_FOUND)
                 : preorders.validate(id, env.getArgument("input"));
     }
 
-    Preorders.WriteResult createPreorder(DataFetchingEnvironment env) throws SQLException {
+    Preorders.WriteResult createPreorder(DataFetchingEnvironment env) {
         return preorders.create(env.getArgument("input"));
     }
 
-    Preorders.WriteResult updatePreorder(DataFetchingEnvironment env) throws SQLException {
+    Preorders.WriteResult updatePreorder(DataFetchingEnvironment env) {
         Long id = parsePreorderId(env.getArgument("id"));
         return id == null ? PREORDER_NOT_FOUND
                 : preorders.update(id, env.getArgument("expectedVersion"), env.getArgument("input"));
     }
 
-    Preorders.WriteResult deletePreorder(DataFetchingEnvironment env) throws SQLException {
+    Preorders.DeleteResult deletePreorder(DataFetchingEnvironment env) {
         Long id = parsePreorderId(env.getArgument("id"));
-        return id == null ? PREORDER_NOT_FOUND : preorders.delete(id);
+        return id == null ? new Preorders.DeleteResult(false, List.of(Preorders.NOT_FOUND)) : preorders.delete(id);
     }
 
-    Preorders.WriteResult quickUpdateStatus(DataFetchingEnvironment env) throws SQLException {
+    Preorders.WriteResult quickUpdateStatus(DataFetchingEnvironment env) {
         Long id = parsePreorderId(env.getArgument("id"));
         return id == null ? PREORDER_NOT_FOUND
                 : preorders.quickUpdateStatus(id, env.getArgument("expectedStatus"), env.getArgument("targetStatus"));

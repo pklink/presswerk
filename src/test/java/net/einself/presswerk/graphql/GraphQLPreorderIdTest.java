@@ -3,7 +3,7 @@ package net.einself.presswerk.graphql;
 import graphql.ExecutionResult;
 import graphql.GraphQL;
 import net.einself.presswerk.preorder.Preorders;
-import net.einself.presswerk.settings.ClientConfigRepository;
+import net.einself.presswerk.settings.ClientConfigService;
 import net.einself.presswerk.settings.CurrencyValidator;
 import net.einself.presswerk.settings.LanguageValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class GraphQLPreorderIdTest {
     @BeforeEach
     void setupGraphQL() throws IOException {
         ClientConfigDataFetchers clientConfig = new ClientConfigDataFetchers(
-                mock(ClientConfigRepository.class), new LanguageValidator(), new CurrencyValidator());
+                mock(ClientConfigService.class), new LanguageValidator(), new CurrencyValidator());
         graphQL = new GraphQLFactory().graphQL(new PreorderDataFetchers(preorders), clientConfig, Runnable::run);
     }
 
@@ -71,10 +71,12 @@ class GraphQLPreorderIdTest {
         // Assert
         assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
         JsonNode writes = json.valueToTree(result.getData());
-        for (String field : List.of("updatePreorder", "deletePreorder", "quickUpdateStatus")) {
+        for (String field : List.of("updatePreorder", "quickUpdateStatus")) {
             assertThatJson(writes).node(field + ".preorder").isNull();
             assertThatJson(writes).node(field + ".errors").isEqualTo(NOT_FOUND);
         }
+        assertThatJson(writes).node("deletePreorder.deleted").isEqualTo(false);
+        assertThatJson(writes).node("deletePreorder.errors").isEqualTo(NOT_FOUND);
         verifyNoInteractions(preorders);
     }
 }

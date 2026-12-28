@@ -39,7 +39,8 @@ type Mutation {
   createPreorder(input: PreorderInput!): PreorderWriteResult!
   """Save only if the expected version still matches. Omitted fields are left unchanged; null clears an optional field."""
   updatePreorder(id: ID!, expectedVersion: ID!, input: PreorderInput!): PreorderWriteResult!
-  deletePreorder(id: ID!): PreorderWriteResult!
+  """Ensure the preorder is absent. Succeeds if it was already absent."""
+  deletePreorder(id: ID!): PreorderDeleteResult!
   """Apply a quick action only if the preorder still has the expected status."""
   quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
 }
@@ -61,6 +62,11 @@ type ClientConfigWriteResult {
 
 type PreorderWriteResult {
   preorder: Preorder
+  errors: [FieldError!]!
+}
+
+type PreorderDeleteResult {
+  deleted: Boolean!
   errors: [FieldError!]!
 }
 

@@ -4,7 +4,7 @@ mutation WriteInvalidId($id: ID!) {
     errors { field code }
   }
   deletePreorder(id: $id) {
-    preorder { id }
+    deleted
     errors { field code }
   }
   quickUpdateStatus(id: $id, expectedStatus: PREORDERED, targetStatus: SHIPPED) {

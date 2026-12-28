@@ -12,15 +12,15 @@ const {notice, t} = inject("client");
 const {data, loading, error, retry} = useRead(`
     query ConfirmDelete($id: ID!) { preorder(id: $id) { artist album } }
 `, () => ({id: props.id}));
-const {pending, errors, write} = useWrite();
+const {pending, errors, write} = useWrite("deleted");
 
 async function remove() {
-    const preorder = await write("deletePreorder", `
+    const deleted = await write("deletePreorder", `
         mutation DeletePreorder($id: ID!) {
-            deletePreorder(id: $id) { preorder { id } errors { field code } }
+            deletePreorder(id: $id) { deleted errors { field code } }
         }
     `, {id: props.id});
-    if (preorder) {
+    if (deleted) {
         await router.push({name: "preorders"});
         notice.value = "deleted";
     }

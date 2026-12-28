@@ -62,8 +62,8 @@ class MigrationTest {
         // Act
         try (EmbeddedServer server = start(db); HttpClient client = HttpClient.newHttpClient()) {
             JsonNode records = readPersisted(client, server, operations, oldId, newId);
-            PreorderRepository repository = server.getApplicationContext().getBean(PreorderRepository.class);
-            Preorder existing = repository.find(41);
+            Preorders preorders = server.getApplicationContext().getBean(Preorders.class);
+            Preorder existing = preorders.find(41);
 
             // Assert
             assertPersisted(records, newId);

@@ -7,7 +7,7 @@ import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.preorder.Preorder;
 import net.einself.presswerk.preorder.Preorders;
 import net.einself.presswerk.settings.ClientConfig;
-import net.einself.presswerk.settings.ClientConfigRepository;
+import net.einself.presswerk.settings.ClientConfigService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -176,13 +176,13 @@ class DatabaseMigrationsTest {
         // Arrange
         try (ApplicationContext context = start()) {
             execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
-            ClientConfigRepository repository = context.getBean(ClientConfigRepository.class);
+            ClientConfigService settings = context.getBean(ClientConfigService.class);
 
             // Act
-            ClientConfig.Setting defaultCurrency = repository.clientConfig().currency();
-            ClientConfig.WriteResult saved = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)));
-            ClientConfig.WriteResult stale = repository.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
-            ClientConfig.Setting persisted = repository.clientConfig().currency();
+            ClientConfig.Setting defaultCurrency = settings.clientConfig().currency();
+            ClientConfig.WriteResult saved = settings.saveClientConfig(List.of(new ClientConfig.Change("currency", "USD", 0)));
+            ClientConfig.WriteResult stale = settings.saveClientConfig(List.of(new ClientConfig.Change("currency", "CAD", 0)));
+            ClientConfig.Setting persisted = settings.clientConfig().currency();
 
             // Assert
             assertEquals(new ClientConfig.Setting("EUR", 0), defaultCurrency);

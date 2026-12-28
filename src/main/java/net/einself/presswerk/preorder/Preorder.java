@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 
 public record Preorder(long id, String artist, String album, String shop, LocalDate orderedAt,
                        LocalDate releaseDate, Status status, String coverUrl, String articleUrl,
@@ -31,10 +30,6 @@ public record Preorder(long id, String artist, String album, String shop, LocalD
 
         Field(String key) {
             this.key = key;
-        }
-
-        String column() {
-            return name().toLowerCase(Locale.ROOT);
         }
     }
 }
