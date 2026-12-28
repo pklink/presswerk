@@ -5,7 +5,10 @@ import graphql.GraphQL;
 import net.einself.presswerk.infrastructure.graphql.GraphQLFactory;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
 import net.einself.presswerk.preorder.application.port.in.DeletePreorder;
-import net.einself.presswerk.preorder.application.port.in.PreorderQueries;
+import net.einself.presswerk.preorder.application.port.in.GetDashboard;
+import net.einself.presswerk.preorder.application.port.in.GetPreorder;
+import net.einself.presswerk.preorder.application.port.in.GetQuickTargets;
+import net.einself.presswerk.preorder.application.port.in.ListPreorders;
 import net.einself.presswerk.preorder.application.port.in.QuickUpdatePreorderStatus;
 import net.einself.presswerk.preorder.application.port.in.UpdatePreorder;
 import net.einself.presswerk.preorder.application.port.in.ValidatePreorder;
@@ -31,7 +34,7 @@ class GraphQLPreorderIdTest {
     private static final List<Map<String, String>> NOT_FOUND = List.of(Map.of("field", "id", "code", "NOT_FOUND"));
 
     private final ObjectMapper json = new ObjectMapper();
-    private final PreorderQueries queries = mock(PreorderQueries.class);
+    private final GetPreorder getPreorder = mock(GetPreorder.class);
     private final ValidatePreorder validatePreorder = mock(ValidatePreorder.class);
     private final UpdatePreorder updatePreorder = mock(UpdatePreorder.class);
     private final DeletePreorder deletePreorder = mock(DeletePreorder.class);
@@ -40,8 +43,16 @@ class GraphQLPreorderIdTest {
 
     @BeforeEach
     void setupGraphQL() throws IOException {
-        PreorderDataFetchers preorders = new PreorderDataFetchers(queries, validatePreorder, mock(CreatePreorder.class),
-                updatePreorder, deletePreorder, quickUpdatePreorderStatus);
+        PreorderGraphQLWiring preorders = new PreorderGraphQLWiring(
+                new GetPreorderDataFetcher(getPreorder),
+                new ListPreordersDataFetcher(mock(ListPreorders.class)),
+                new GetDashboardDataFetcher(mock(GetDashboard.class)),
+                new GetQuickTargetsDataFetcher(mock(GetQuickTargets.class)),
+                new ValidatePreorderDataFetcher(validatePreorder),
+                new CreatePreorderDataFetcher(mock(CreatePreorder.class)),
+                new UpdatePreorderDataFetcher(updatePreorder),
+                new DeletePreorderDataFetcher(deletePreorder),
+                new QuickUpdatePreorderStatusDataFetcher(quickUpdatePreorderStatus));
         graphQL = new GraphQLFactory().graphQL(List.of(preorders), Runnable::run);
     }
 
@@ -62,7 +73,7 @@ class GraphQLPreorderIdTest {
         assertEquals(List.of("preorder"), lookup.getErrors().getFirst().getPath());
         assertEquals("NOT_FOUND", lookup.getErrors().getFirst().getExtensions().get("code"));
         assertThatJson(data).node("validatePreorder").isEqualTo(NOT_FOUND);
-        verifyNoInteractions(queries, validatePreorder);
+        verifyNoInteractions(getPreorder, validatePreorder);
     }
 
     @Test

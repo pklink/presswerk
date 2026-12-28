@@ -4,7 +4,7 @@ import net.einself.presswerk.preorder.application.Dashboard;
 import net.einself.presswerk.preorder.application.Dashboard.ReleaseMonth;
 import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderSort;
-import net.einself.presswerk.preorder.application.port.in.PreorderQueries;
+import net.einself.presswerk.preorder.application.port.in.GetDashboard;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
 
 import java.time.LocalDate;
@@ -13,25 +13,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class PreorderQueryService implements PreorderQueries {
+public final class GetDashboardService implements GetDashboard {
     private final PreorderStore store;
 
-    public PreorderQueryService(PreorderStore store) {
+    public GetDashboardService(PreorderStore store) {
         this.store = store;
     }
 
     @Override
-    public Preorder get(long id) {
-        return store.findById(id).orElse(null);
-    }
-
-    @Override
-    public List<Preorder> list(String search, Preorder.Status status, PreorderSort sort) {
-        return store.list(search, status, sort);
-    }
-
-    @Override
-    public Dashboard dashboard() {
+    public Dashboard execute() {
         int open = 0;
         int received = 0;
         int cancelled = 0;
@@ -53,10 +43,5 @@ public final class PreorderQueryService implements PreorderQueries {
                 .map(entry -> new ReleaseMonth(entry.getKey().toString(), entry.getValue()))
                 .toList();
         return new Dashboard(open, received, cancelled, groups);
-    }
-
-    @Override
-    public List<Preorder.Status> quickTargets(Preorder.Status status) {
-        return status.quickTargets();
     }
 }

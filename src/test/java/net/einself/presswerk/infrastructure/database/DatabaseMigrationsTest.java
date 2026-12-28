@@ -5,7 +5,7 @@ import io.micronaut.context.exceptions.BeanInstantiationException;
 import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
-import net.einself.presswerk.preorder.application.port.in.PreorderQueries;
+import net.einself.presswerk.preorder.application.port.in.GetPreorder;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.in.GetClientConfig;
 import net.einself.presswerk.settings.application.port.in.SaveClientConfig;
@@ -48,7 +48,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(PreorderQueries.class).get(41);
+            Preorder existing = context.getBean(GetPreorder.class).execute(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
             List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
@@ -93,7 +93,7 @@ class DatabaseMigrationsTest {
         }
         // Act
         try (ApplicationContext context = start()) {
-            Preorder persisted = context.getBean(PreorderQueries.class).get(124);
+            Preorder persisted = context.getBean(GetPreorder.class).execute(124);
 
             // Assert
             assertEquals("24.99", persisted.price().toPlainString());
@@ -142,7 +142,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(PreorderQueries.class).get(41);
+            Preorder existing = context.getBean(GetPreorder.class).execute(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
 
             // Assert
@@ -163,7 +163,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(PreorderQueries.class).get(1);
+            Preorder existing = context.getBean(GetPreorder.class).execute(1);
             List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'");
             List<String> settings = values(url, "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key");
 
@@ -217,7 +217,7 @@ class DatabaseMigrationsTest {
     void rejectsSchemaDriftAfterFlywayHasTakenOver() throws Exception {
         // Arrange
         try (ApplicationContext context = start()) {
-            assertNotNull(context.getBean(PreorderQueries.class));
+            assertNotNull(context.getBean(GetPreorder.class));
         }
         execute(url(), "DROP INDEX preorders_artist_album_index");
         execute(url(), """

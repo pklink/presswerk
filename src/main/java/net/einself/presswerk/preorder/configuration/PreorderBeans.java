@@ -2,15 +2,19 @@ package net.einself.presswerk.preorder.configuration;
 
 import io.micronaut.context.annotation.Factory;
 import jakarta.inject.Singleton;
+import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.internal.CreatePreorderService;
 import net.einself.presswerk.preorder.application.internal.DeletePreorderService;
-import net.einself.presswerk.preorder.application.internal.PreorderQueryService;
+import net.einself.presswerk.preorder.application.internal.GetDashboardService;
 import net.einself.presswerk.preorder.application.internal.QuickUpdatePreorderStatusService;
 import net.einself.presswerk.preorder.application.internal.UpdatePreorderService;
 import net.einself.presswerk.preorder.application.internal.ValidatePreorderService;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
 import net.einself.presswerk.preorder.application.port.in.DeletePreorder;
-import net.einself.presswerk.preorder.application.port.in.PreorderQueries;
+import net.einself.presswerk.preorder.application.port.in.GetDashboard;
+import net.einself.presswerk.preorder.application.port.in.GetPreorder;
+import net.einself.presswerk.preorder.application.port.in.GetQuickTargets;
+import net.einself.presswerk.preorder.application.port.in.ListPreorders;
 import net.einself.presswerk.preorder.application.port.in.QuickUpdatePreorderStatus;
 import net.einself.presswerk.preorder.application.port.in.UpdatePreorder;
 import net.einself.presswerk.preorder.application.port.in.ValidatePreorder;
@@ -27,8 +31,23 @@ class PreorderBeans {
     }
 
     @Singleton
-    PreorderQueries preorderQueries(PreorderStore store) {
-        return new PreorderQueryService(store);
+    GetPreorder getPreorder(PreorderStore store) {
+        return id -> store.findById(id).orElse(null);
+    }
+
+    @Singleton
+    ListPreorders listPreorders(PreorderStore store) {
+        return store::list;
+    }
+
+    @Singleton
+    GetDashboard getDashboard(PreorderStore store) {
+        return new GetDashboardService(store);
+    }
+
+    @Singleton
+    GetQuickTargets getQuickTargets() {
+        return Preorder.Status::quickTargets;
     }
 
     @Singleton
