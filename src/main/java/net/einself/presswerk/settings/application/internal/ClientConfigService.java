@@ -29,11 +29,6 @@ public final class ClientConfigService implements GetClientConfig, SaveClientCon
     }
 
     @Override
-    public List<String> availableCurrencies() {
-        return SupportedCurrencies.AVAILABLE;
-    }
-
-    @Override
     public ClientConfig.WriteResult execute(Edit language, Edit currency) {
         List<Change> changes = new ArrayList<>();
         List<FieldError> errors = new ArrayList<>();

@@ -1,12 +1,14 @@
 package net.einself.presswerk.settings.application.internal;
 
+import net.einself.presswerk.settings.application.port.in.ListAvailableCurrencies;
+
 import java.util.List;
 import java.util.Locale;
 
-final class SupportedCurrencies {
+public final class SupportedCurrencies implements ListAvailableCurrencies {
     // shortcut: bundled ISO 4217 List One (2026-09-17); refresh when codes change.
     // https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml
-    static final List<String> AVAILABLE = List.of("""
+    private static final List<String> AVAILABLE = List.of("""
             AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND
             BOB BOV BRL BSD BTN BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY
             COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP
@@ -21,7 +23,10 @@ final class SupportedCurrencies {
             ZMW ZWG
             """.strip().split("\\s+"));
 
-    private SupportedCurrencies() {}
+    @Override
+    public List<String> execute() {
+        return AVAILABLE;
+    }
 
     static String normalizeAndValidate(String currency) {
         if (currency == null) {
