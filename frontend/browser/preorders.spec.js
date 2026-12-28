@@ -11,7 +11,7 @@ test.beforeAll(async ({request}) => {
     }, {timeout: 30_000}).toBe(200);
 });
 
-async function createPreorder(page, album) {
+async function createPreorder(page, album, notes) {
     // Arrange
     await page.goto("/preorders/new");
     await expect(page.getByRole("heading", {name: "New preorder"})).toBeVisible();
@@ -19,6 +19,9 @@ async function createPreorder(page, album) {
     await page.getByLabel("Album").fill(album);
     await page.getByLabel("Shop").fill("Record shop");
     await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
+    if (notes !== undefined) {
+        await page.getByLabel("Notes").fill(notes);
+    }
 
     // Act
     await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
@@ -585,7 +588,8 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
 test("rejects a stale quick action and shows the latest status after refreshing", async ({page, context}) => {
     // Arrange
     await page.setViewportSize({width: 390, height: 844});
-    const detail = await createPreorder(page, "Conflicting quick action smoke test album");
+    const notes = "Keep this note after the status change";
+    const detail = await createPreorder(page, "Conflicting quick action smoke test album", notes);
     const other = await context.newPage();
     await other.goto(detail);
     await expect(other.getByRole("button", {name: "Mark as received"})).toBeVisible();
@@ -603,5 +607,5 @@ test("rejects a stale quick action and shows the latest status after refreshing"
 
     // Assert
     await expect(other.locator("#spa-preorder-status")).toHaveText("Shipped");
-    await expect(other.getByRole("heading", {name: "Conflicting quick action smoke test album"})).toBeVisible();
+    await expect(other.getByText(notes, {exact: true})).toBeVisible();
 });
