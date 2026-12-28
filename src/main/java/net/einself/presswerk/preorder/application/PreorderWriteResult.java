@@ -1,7 +1,6 @@
 package net.einself.presswerk.preorder.application;
 
-import net.einself.presswerk.FieldError;
-import net.einself.presswerk.preorder.Preorder;
+import net.einself.presswerk.shared.application.FieldError;
 
 import java.util.List;
 
