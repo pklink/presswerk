@@ -1,10 +1,12 @@
 package net.einself.presswerk.settings.application.internal;
 
 import net.einself.presswerk.settings.application.port.in.ListAvailableCurrencies;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Locale;
 
+@Application
 public final class SupportedCurrencies implements ListAvailableCurrencies {
     // shortcut: bundled ISO 4217 List One (2026-09-17); refresh when codes change.
     // https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml

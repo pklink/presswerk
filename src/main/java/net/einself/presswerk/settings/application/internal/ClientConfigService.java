@@ -8,11 +8,13 @@ import net.einself.presswerk.settings.application.port.out.ClientConfigStore;
 import net.einself.presswerk.settings.application.port.out.ClientConfigStore.Change;
 import net.einself.presswerk.shared.application.FieldError;
 import net.einself.presswerk.shared.application.FieldError.ErrorCode;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@Application
 public final class ClientConfigService implements GetClientConfig, SaveClientConfig {
     private static final Setting DEFAULT_LANGUAGE = new Setting("en", 0);
     private static final Setting DEFAULT_CURRENCY = new Setting("EUR", 0);

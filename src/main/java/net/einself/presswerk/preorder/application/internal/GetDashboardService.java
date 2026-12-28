@@ -6,6 +6,7 @@ import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderSort;
 import net.einself.presswerk.preorder.application.port.in.GetDashboard;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+@Application
 public final class GetDashboardService implements GetDashboard {
     private final PreorderStore store;
 

@@ -3,10 +3,12 @@ package net.einself.presswerk.preorder.application.internal;
 import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
 
+@Application
 public final class CreatePreorderService implements CreatePreorder {
     private final PreorderStore store;
 

@@ -5,7 +5,9 @@ import graphql.schema.DataFetchingEnvironment;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
+@PrimaryAdapter
 @Singleton
 final class CreatePreorderDataFetcher implements DataFetcher<PreorderWriteResult> {
     private final CreatePreorder createPreorder;

@@ -4,6 +4,7 @@ import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.PreorderWriteResult;
 import net.einself.presswerk.preorder.application.port.in.UpdatePreorder;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Map;
 import static net.einself.presswerk.preorder.application.internal.PreorderErrors.NOT_FOUND;
 import static net.einself.presswerk.preorder.application.internal.PreorderErrors.STALE_EDIT;
 
+@Application
 public final class UpdatePreorderService implements UpdatePreorder {
     private final PreorderStore store;
 

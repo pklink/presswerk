@@ -8,9 +8,11 @@ import jakarta.inject.Singleton;
 import net.einself.presswerk.preorder.application.Preorder;
 import net.einself.presswerk.preorder.application.port.in.GetPreorder;
 import net.einself.presswerk.shared.application.FieldError.ErrorCode;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.Map;
 
+@PrimaryAdapter
 @Singleton
 final class GetPreorderDataFetcher implements DataFetcher<DataFetcherResult<Preorder>> {
     private final GetPreorder getPreorder;

@@ -5,7 +5,9 @@ import graphql.schema.DataFetchingEnvironment;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.in.GetClientConfig;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
+@PrimaryAdapter
 @Singleton
 final class GetClientConfigDataFetcher implements DataFetcher<ClientConfig> {
     private final GetClientConfig getClientConfig;

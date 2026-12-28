@@ -5,9 +5,11 @@ import graphql.schema.DataFetchingEnvironment;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.preorder.application.port.in.ValidatePreorder;
 import net.einself.presswerk.shared.application.FieldError;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.List;
 
+@PrimaryAdapter
 @Singleton
 final class ValidatePreorderDataFetcher implements DataFetcher<List<FieldError>> {
     private final ValidatePreorder validatePreorder;

@@ -5,6 +5,7 @@ import net.einself.presswerk.preorder.application.port.in.ValidatePreorder;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore;
 import net.einself.presswerk.preorder.application.port.out.PreorderStore.Details;
 import net.einself.presswerk.shared.application.FieldError;
+import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Map;
 import static net.einself.presswerk.preorder.application.internal.PreorderErrors.DUPLICATE;
 import static net.einself.presswerk.preorder.application.internal.PreorderErrors.NOT_FOUND;
 
+@Application
 public final class ValidatePreorderService implements ValidatePreorder {
     private final PreorderStore store;
 
