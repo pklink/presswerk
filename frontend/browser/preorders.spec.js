@@ -160,6 +160,29 @@ test("deletes a preorder only after confirming", async ({page}) => {
     await expect(page.getByRole("heading", {name: "Preorder not found."})).toBeVisible();
 });
 
+test("keeps a status selected in the editor after saving and reloading", async ({page}) => {
+    // Arrange
+    const detail = await createPreorder(page, "Status editor smoke test album");
+    const status = page.getByLabel("Status", {exact: true});
+    await page.getByRole("link", {name: "Edit", exact: true}).click();
+    await expect(status).toHaveValue("PREORDERED");
+
+    // Act
+    // Native select typeahead exercises the browser's input/change sequence.
+    await status.press("s");
+
+    // Assert
+    await expect(status).toHaveValue("SHIPPED");
+
+    // Act
+    await page.getByRole("button", {name: "Save", exact: true}).click();
+    await expect(page).toHaveURL(detail);
+    await page.reload();
+
+    // Assert
+    await expect(page.locator("#spa-preorder-status")).toHaveText("Shipped");
+});
+
 test("serves known routes and distinguishes unknown pages from missing assets", async ({page, request}) => {
     // Arrange
     const knownRoutes = ["/preorders", "/preorders?q=Test&sort=artist", "/preorders/new",
