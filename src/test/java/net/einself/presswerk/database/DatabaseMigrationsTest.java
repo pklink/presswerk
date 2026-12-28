@@ -9,6 +9,7 @@ import net.einself.presswerk.preorder.Preorders;
 import net.einself.presswerk.settings.ClientConfig;
 import net.einself.presswerk.settings.ClientConfigRepository;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +32,7 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("integration")
 class DatabaseMigrationsTest {
     @TempDir Path temp;
 

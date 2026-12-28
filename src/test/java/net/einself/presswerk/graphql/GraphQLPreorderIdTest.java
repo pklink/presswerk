@@ -7,6 +7,7 @@ import net.einself.presswerk.settings.ClientConfigRepository;
 import net.einself.presswerk.settings.CurrencyValidator;
 import net.einself.presswerk.settings.LanguageValidator;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+@Tag("integration")
 class GraphQLPreorderIdTest {
     private static final List<Map<String, String>> NOT_FOUND = List.of(Map.of("field", "id", "code", "NOT_FOUND"));
 

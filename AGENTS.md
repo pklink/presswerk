@@ -11,6 +11,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Index page:** Keep search, status and sorting in the URL (`q`, `status`, `sort`). The data set is small.
 - **UI:** Use the dedicated delete confirmation page. JavaScript is required for the SPA; keep the UI usable on mobile and desktop. Use the existing GraphQL API and initialize the client with the `clientConfig` query. daisyUI for basic components (`btn`, `badge`, `table`, `input`), Tailwind for the rest. Amber accent color, subtle vinyl motif (`.vinyl` in `frontend/css/app.css`), no kitschy retro look.
 - **Tests:** Use `// Arrange`, `// Act`, and `// Assert` to mark test phases. Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
+- **Test categories:** Use `@Tag("integration")` on JUnit integration test classes only.
 - **Test scenarios:** Test one scenario per method. Parameterize input variants and keep dependent steps together.
 - **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-preorder.graphql`). Do not share fixtures across tests.
 - **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
