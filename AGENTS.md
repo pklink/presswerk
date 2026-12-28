@@ -2,23 +2,16 @@
 
 Personal web app for tracking vinyl preorders (single user, no login). The Java backend uses Micronaut, GraphQL, and SQLite. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
 
-## Project-specific
+## Product rules
 
-- **Java:** Use explicit types instead of `var`.
 - **Scope:** Single user. No auth, roles, multi-tenancy, background jobs, or external APIs.
 - **Status:** Define statuses in `Preorder.Status`, translate labels in the message bundles. "Open" = `PREORDERED` or `SHIPPED`.
 - **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.
-- **Index page:** Keep search, status and sorting in the URL (`q`, `status`, `sort`). The data set is small.
-- **UI:** Use the dedicated delete confirmation page. JavaScript is required for the SPA; keep the UI usable on mobile and desktop. Use the existing GraphQL API and initialize the client with the `clientConfig` query. daisyUI for basic components (`btn`, `badge`, `table`, `input`), Tailwind for the rest. Amber accent color, subtle vinyl motif (`.vinyl` in `frontend/css/app.css`), no kitschy retro look.
-- **Tests:** Use `// Arrange`, `// Act`, and `// Assert` to mark test phases. Run integration and browser tests against temporary SQLite databases. Give new screens stable, unique DOM IDs. Run the Playwright smoke suite with `mise run browser`.
-- **Test categories:** Use `@Tag("integration")` on JUnit integration test classes only.
-- **Test scenarios:** Test one scenario per method. Parameterize input variants and keep dependent steps together.
-- **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-preorder.graphql`). Do not share fixtures across tests.
-- **Workflow:** `mise run setup` for local developer setup; run `mise run check` (`./gradlew check`) before finishing.
-- **Commits & PRs:** Conventional Commits. Keep each commit focused on one purpose. Split unrelated changes into separate commits. No commit body; concise PR descriptions.
-- **Branch names:** Name new work branches `<type>/<short-slug>`, or `<type>/<issue-number>-<short-slug>` when the work belongs to a GitHub issue. Use `feat` for features, `fix` for bugs, and `task` for technical work or when the type is unclear. Use a short English slug in kebab-case.
-- **Renovate branches:** When working on a Renovate branch, add the `stop-updating` label to its pull request.
-- **Frontend:** Reuse Vue components and Heroicons. Keep Tailwind v4 imports; no `@apply`, third-party scripts or inline scripts. Keep the Caddy page matcher in sync with Vue Router. Serve the SPA with HTTP 200 on known navigation routes and with HTTP 404 on unknown pages. Missing assets return HTTP 404 without the SPA.
+
+## Backend
+
+- **Java:** Use explicit types instead of `var`.
+- **Database:** Add versioned Flyway SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged.
 
 ## Hexagonal architecture
 
@@ -27,6 +20,29 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 - **Wiring:** Micronaut factories in `configuration`. Skip pass-through services (see `ListPreorders` in `PreorderBeans`).
 - **Boundaries:** No dependencies from `application` to `adapter` or `infrastructure`. Follow existing jMolecules annotations. See `ArchitectureTest`.
 - **Example:** `CreatePreorderDataFetcher` → `CreatePreorder` (implemented by `CreatePreorderService`) → `PreorderStore`.
+
+## Frontend
+
+- **UI:** Use the dedicated delete confirmation page. Keep the JavaScript SPA usable on mobile and desktop. Give new screens stable, unique DOM IDs.
+- **Index page:** Keep search, status, and sorting in the URL (`q`, `status`, `sort`). The data set is small.
+- **API:** Use the existing GraphQL API. Initialize the client with `clientConfig`.
+- **Localization:** Add UI strings to both `frontend/src/messages.properties` and `frontend/src/messages_de.properties`.
+- **Styling:** Reuse Vue components and Heroicons. Use daisyUI for basic components (`btn`, `badge`, `table`, `input`) and Tailwind for the rest. Keep Tailwind v4 imports; no `@apply`. Use an amber accent and the subtle `.vinyl` motif in `frontend/css/app.css`; no kitschy retro look.
+- **Scripts:** No third-party or inline scripts.
+- **Routing:** Keep the Caddy page matcher in sync with Vue Router. Serve the SPA with HTTP 200 on known navigation routes and HTTP 404 on unknown pages. Missing assets return HTTP 404 without the SPA.
+
+## Tests
+
+- **JUnit:** Use `// Arrange`, `// Act`, and `// Assert`. Test one scenario per method; parameterize input variants and keep dependent steps together. Use `@Tag("integration")` on integration test classes only.
+- **Test databases:** Run integration and browser tests against temporary SQLite databases.
+- **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-preorder.graphql`). Do not share fixtures across tests.
+
+## Workflow
+
+- **Commands:** `mise run setup` for local setup, `mise run check` (`./gradlew check`) before finishing, `mise run browser` for the Playwright smoke suite.
+- **Commits & PRs:** Conventional Commits. One purpose per commit; split unrelated changes. No commit body; concise PR descriptions.
+- **Branches:** Use `<type>/<short-slug>` or `<type>/<issue-number>-<short-slug>` for issue work. Use `feat` for features, `fix` for bugs, and `task` for technical work or when the type is unclear. Use a short English slug in kebab-case.
+- **Renovate:** Add `stop-updating` to the PR when working on a Renovate branch.
 
 ## Review guidelines
 
