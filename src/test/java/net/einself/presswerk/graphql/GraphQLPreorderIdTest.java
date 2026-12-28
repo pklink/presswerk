@@ -3,7 +3,7 @@ package net.einself.presswerk.graphql;
 import graphql.ExecutionResult;
 import graphql.GraphQL;
 import net.einself.presswerk.preorder.Preorders;
-import net.einself.presswerk.settings.ClientSettings;
+import net.einself.presswerk.settings.ClientConfigService;
 import net.einself.presswerk.settings.CurrencyValidator;
 import net.einself.presswerk.settings.LanguageValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class GraphQLPreorderIdTest {
     @BeforeEach
     void setupGraphQL() throws IOException {
         ClientConfigDataFetchers clientConfig = new ClientConfigDataFetchers(
-                mock(ClientSettings.class), new LanguageValidator(), new CurrencyValidator());
+                mock(ClientConfigService.class), new LanguageValidator(), new CurrencyValidator());
         graphQL = new GraphQLFactory().graphQL(new PreorderDataFetchers(preorders), clientConfig, Runnable::run);
     }
 

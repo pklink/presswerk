@@ -6,7 +6,7 @@ import jakarta.inject.Singleton;
 import net.einself.presswerk.FieldError;
 import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.settings.ClientConfig;
-import net.einself.presswerk.settings.ClientSettings;
+import net.einself.presswerk.settings.ClientConfigService;
 import net.einself.presswerk.settings.Currencies;
 import net.einself.presswerk.settings.CurrencyValidator;
 import net.einself.presswerk.settings.LanguageValidator;
@@ -17,11 +17,11 @@ import java.util.Map;
 
 @Singleton
 class ClientConfigDataFetchers {
-    private final ClientSettings settings;
+    private final ClientConfigService settings;
     private final LanguageValidator languageValidator;
     private final CurrencyValidator currencyValidator;
 
-    ClientConfigDataFetchers(ClientSettings settings, LanguageValidator languageValidator,
+    ClientConfigDataFetchers(ClientConfigService settings, LanguageValidator languageValidator,
                              CurrencyValidator currencyValidator) {
         this.settings = settings;
         this.languageValidator = languageValidator;

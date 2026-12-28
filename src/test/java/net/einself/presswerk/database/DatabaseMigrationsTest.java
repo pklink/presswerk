@@ -7,7 +7,7 @@ import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.preorder.Preorder;
 import net.einself.presswerk.preorder.Preorders;
 import net.einself.presswerk.settings.ClientConfig;
-import net.einself.presswerk.settings.ClientSettings;
+import net.einself.presswerk.settings.ClientConfigService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -176,7 +176,7 @@ class DatabaseMigrationsTest {
         // Arrange
         try (ApplicationContext context = start()) {
             execute(url(), "DELETE FROM client_config WHERE key = 'currency'");
-            ClientSettings settings = context.getBean(ClientSettings.class);
+            ClientConfigService settings = context.getBean(ClientConfigService.class);
 
             // Act
             ClientConfig.Setting defaultCurrency = settings.clientConfig().currency();

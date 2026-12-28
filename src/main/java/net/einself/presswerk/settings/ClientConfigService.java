@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Map;
 
 @Singleton
-public class ClientSettings {
+public class ClientConfigService {
     private final ClientConfigRepository repository;
     private final TransactionOperations<Connection> transactions;
 
-    ClientSettings(ClientConfigRepository repository, TransactionOperations<Connection> transactions) {
+    ClientConfigService(ClientConfigRepository repository, TransactionOperations<Connection> transactions) {
         this.repository = repository;
         this.transactions = transactions;
     }
