@@ -6,34 +6,33 @@ import jakarta.inject.Singleton;
 import net.einself.presswerk.FieldError;
 import net.einself.presswerk.FieldError.ErrorCode;
 import net.einself.presswerk.settings.ClientConfig;
-import net.einself.presswerk.settings.ClientConfigRepository;
+import net.einself.presswerk.settings.ClientSettings;
 import net.einself.presswerk.settings.Currencies;
 import net.einself.presswerk.settings.CurrencyValidator;
 import net.einself.presswerk.settings.LanguageValidator;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 @Singleton
 class ClientConfigDataFetchers {
-    private final ClientConfigRepository settings;
+    private final ClientSettings settings;
     private final LanguageValidator languageValidator;
     private final CurrencyValidator currencyValidator;
 
-    ClientConfigDataFetchers(ClientConfigRepository settings, LanguageValidator languageValidator,
+    ClientConfigDataFetchers(ClientSettings settings, LanguageValidator languageValidator,
                              CurrencyValidator currencyValidator) {
         this.settings = settings;
         this.languageValidator = languageValidator;
         this.currencyValidator = currencyValidator;
     }
 
-    ClientConfig clientConfig(DataFetchingEnvironment env) throws SQLException {
+    ClientConfig clientConfig(DataFetchingEnvironment env) {
         return settings.clientConfig();
     }
 
-    ClientConfig.WriteResult saveClientConfig(DataFetchingEnvironment env) throws SQLException {
+    ClientConfig.WriteResult saveClientConfig(DataFetchingEnvironment env) {
         Map<String, Map<String, String>> input = env.getArgument("input");
         List<ClientConfig.Change> changes = new ArrayList<>();
         List<FieldError> errors = new ArrayList<>();

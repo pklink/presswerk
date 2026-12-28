@@ -116,7 +116,7 @@ class GraphQLApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1", "oops"})
+    @ValueSource(strings = {"0", "1", "oops"})
     void rollsBackClientConfigChangesWithAStaleOrInvalidVersion(String currencyVersion) {
         // Arrange
         String arrange = document("GraphQLApiTest/rollsBackClientConfigChangesWithAStaleOrInvalidVersion/arrange");
