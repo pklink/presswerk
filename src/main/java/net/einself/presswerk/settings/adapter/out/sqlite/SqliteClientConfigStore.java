@@ -23,9 +23,11 @@ class SqliteClientConfigStore implements ClientConfigStore {
     @Override
     public Map<String, ClientConfig.Setting> load() {
         Map<String, ClientConfig.Setting> settings = new HashMap<>();
+
         for (ClientConfigRepository.Row row : repository.findAll()) {
             settings.put(row.key(), new ClientConfig.Setting(row.value(), row.version()));
         }
+
         return settings;
     }
 
@@ -33,15 +35,22 @@ class SqliteClientConfigStore implements ClientConfigStore {
     public SaveResult save(List<Change> changes) {
         return transactions.executeWrite(status -> {
             for (Change change : changes) {
-                int updated = change.expectedVersion() == 0
-                        ? repository.insertSetting(change.key(), change.value())
-                        : repository.updateSetting(change.key(), change.value(), change.expectedVersion());
-                if (updated != 1) {
+                int affectedRows = applyChange(change);
+                if (affectedRows != 1) {
                     status.setRollbackOnly();
                     return new SaveResult(Map.of(), change.key());
                 }
             }
+
             return new SaveResult(load(), null);
         });
+    }
+
+    private int applyChange(Change change) {
+        if (change.expectedVersion() == 0) {
+            return repository.insertSetting(change.key(), change.value());
+        }
+
+        return repository.updateSetting(change.key(), change.value(), change.expectedVersion());
     }
 }
