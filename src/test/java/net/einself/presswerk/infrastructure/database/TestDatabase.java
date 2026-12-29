@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public final class TestDatabase implements AutoCloseable {
     private static class Server {
-        private static final PostgreSQLContainer INSTANCE = new PostgreSQLContainer("postgres:17-bookworm")
+        private static final PostgreSQLContainer INSTANCE = new PostgreSQLContainer("postgres:19-bookworm")
                 .withDatabaseName("postgres");
 
         static {
