@@ -54,9 +54,6 @@ jobs:
       - name: Run browser smoke tests
         run: npm --prefix frontend run test:browser
 
-      - name: Run SQLite import tests
-        run: node --test src/test/scripts/sqlite-import.test.mjs
-
   check:
     if: always()
     needs: [gradle, browser]

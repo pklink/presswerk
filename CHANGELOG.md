@@ -2,12 +2,16 @@
 
 ## Unreleased
 
+- Remove the SQLite import tooling. If you still use SQLite, upgrade in this order:
+  1. Stop the old app and start `v0.12.0` with the [split Compose deployment](https://github.com/pklink/presswerk/blob/v0.12.0/docker-compose.yml). Keep the Compose project name so `backend` mounts the existing `presswerk-data` volume at `/data`. Phoenix installations can skip `v0.6.0`; remove the old `presswerk.json` mount and `PRESSWERK_CONFIG`. Set your language and currency in **Settings** instead of using the old configuration or overrides.
+  2. Run the import from a `v0.13.0` checkout using the [v0.13.0 import instructions](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md). Verify your orders and settings in PostgreSQL. Replace numeric order bookmarks and stored IDs with the assigned UUIDv7 IDs.
+  3. Upgrade to the current release using the same PostgreSQL database. If you already use PostgreSQL, you can skip straight to this step.
 - Simplify order details: move the ID below the order data, place Edit and a menu for Delete by the title, and highlight the next status action.
 - Keep the order list search when returning within the app, restore filters and sorting when reopening the list, and manage or reset them from one menu. Give search the full width on mobile.
 
 ## [0.13.0](https://github.com/pklink/presswerk/releases/tag/v0.13.0) - 2026-12-29
 
-- Store orders and settings in PostgreSQL 19. Existing SQLite installations must follow the [migration guide](docs/migrate-to-postgresql.md) to carry their data forward.
+- Store orders and settings in PostgreSQL 19. Existing SQLite installations must follow the [v0.13.0 import instructions](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md) to carry their data forward.
 - Track multiple orders for the same album, with or without an artist. Show the order ID on the details and delete confirmation pages, and include any notes in the delete confirmation.
 - Use UUIDv7 IDs for existing, imported, and new orders. Old numeric order URLs return HTTP 404. GraphQL clients must use the new IDs; the `DUPLICATE` error code has been removed.
 - Align dashboard counts when labels wrap on narrow screens.
