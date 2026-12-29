@@ -69,6 +69,7 @@ async function updateStatus(targetStatus) {
         <div class="min-w-0">
           <p v-if="record.artist" class="wrap-anywhere text-muted">{{ record.artist }}</p>
           <h1 class="wrap-anywhere max-sm:text-2xl">{{ record.album }}</h1>
+          <p id="spa-order-id" class="mt-1 wrap-anywhere text-sm text-muted">{{ t("orderId") }}: {{ record.id }}</p>
           <div id="spa-order-status" class="mt-2">
             <StatusBadge :status="record.status" :preorder="record.preorder" preorder-id="spa-order-preorder" />
           </div>

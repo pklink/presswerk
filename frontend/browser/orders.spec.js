@@ -278,6 +278,7 @@ test("deletes an order only after confirming", async ({page}) => {
 
     // Assert
     await expect(page.getByRole("heading", {name: "Really delete this order?"})).toBeVisible();
+    await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${detail.split("/").at(-1)}`);
 
     // Act
     await page.getByRole("link", {name: "Cancel"}).click();
