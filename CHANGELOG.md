@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Introduce Record Archive with responsive navigation, appearance modes, and redesigned order views.
+
 ## [0.11.0](https://github.com/pklink/presswerk/releases/tag/v0.11.0) - 2026-12-29
 
 - Track regular vinyl orders and preorders with a separate preorder flag. Add an order-type filter and show open orders with release dates on the dashboard, including past releases.
