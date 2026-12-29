@@ -34,6 +34,14 @@ function utcTimestamp(value) {
     return timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`;
 }
 
+function checkText(row, label) {
+    for (const [field, value] of Object.entries(row)) {
+        if (typeof value === "string" && value.includes("\0")) {
+            throw new Error(`${label}: ${field} contains U+0000. Correct the field in a copy of the SQLite database and retry.`);
+        }
+    }
+}
+
 function readBackup(source) {
     const sqlite = new DatabaseSync(source, {readOnly: true});
     try {
@@ -81,15 +89,17 @@ function readBackup(source) {
         for (const statement of [orders, settings, sequence]) {
             statement.setReadBigInts(true);
         }
-        return {
-            orders: orders.all().map(order => ({
-                ...order,
-                inserted_at: utcTimestamp(order.inserted_at),
-                updated_at: utcTimestamp(order.updated_at)
-            })),
-            settings: settings.all(),
-            nextId: BigInt(sequence.get().id) + 1n
-        };
+        const orderRows = orders.all();
+        for (const order of orderRows) {
+            checkText(order, `SQLite order ${order.id}`);
+            order.inserted_at = utcTimestamp(order.inserted_at);
+            order.updated_at = utcTimestamp(order.updated_at);
+        }
+        const settingRows = settings.all();
+        for (const setting of settingRows) {
+            checkText(setting, `SQLite setting ${JSON.stringify(setting.key)}`);
+        }
+        return {orders: orderRows, settings: settingRows, nextId: BigInt(sequence.get().id) + 1n};
     } finally {
         sqlite.close();
     }

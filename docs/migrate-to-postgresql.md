@@ -36,6 +36,8 @@ mise run db:import -- "../presswerk-sqlite-backup/presswerk.db" "postgresql://12
 
 Enter the database password when prompted, or set `DATABASE_PASSWORD` for a non-interactive run. For an existing PostgreSQL server, skip the Compose startup, initialize the unused database with Presswerk and pass its URL and username to the task.
 
+If the import reports `U+0000` (a null character), correct the named field in a copy of the SQLite backup and retry.
+
 ## 3. Verify and switch over
 
 ```sh

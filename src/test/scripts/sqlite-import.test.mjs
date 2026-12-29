@@ -150,13 +150,32 @@ test("refuses to merge with an existing PostgreSQL installation", () => {
     assert.equal(sql("import_used", "SELECT value, version FROM client_config WHERE key = 'language'"), "de|2");
 });
 
+test("reports the order and field containing U+0000 before connecting", () => {
+    const file = source("nul-order", db => db.exec("UPDATE orders SET notes = 'A' || char(0) || 'B' WHERE id = 9007199254740993"));
+
+    const result = importFile(file, "postgres");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /^SQLite order 9007199254740993: notes contains U\+0000\./);
+});
+
+test("reports the setting and field containing U+0000 before connecting", () => {
+    const file = source("nul-setting", db => db.exec("UPDATE client_config SET value = 'USD' || char(0) WHERE key = 'currency'"));
+
+    const result = importFile(file, "postgres");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /^SQLite setting "currency": value contains U\+0000\./);
+});
+
 test("rolls back all rows when PostgreSQL rejects a setting", () => {
-    const file = source("rollback", db => db.exec("UPDATE client_config SET value = 'USD' || char(0) WHERE key = 'currency'"));
+    const file = source("rollback", db => db.exec("UPDATE client_config SET version = 1.5 WHERE key = 'currency'"));
     createTarget("import_rollback");
 
     const result = importFile(file, "import_rollback");
 
     assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /invalid input syntax for type bigint/);
     assert.equal(sql("import_rollback", "SELECT count(*) FROM orders"), "0");
     assert.equal(sql("import_rollback", "SELECT value, version FROM client_config WHERE key = 'currency'"), "EUR|1");
     assert.equal(sql("import_rollback", "SELECT last_value, is_called FROM orders_id_seq"), "1|f");

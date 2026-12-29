@@ -173,7 +173,7 @@ class GraphQLApiTest {
     void validationAndWritesReportTheSameFieldErrors() {
         // Arrange
         Map<String, Object> invalid = Map.of(
-                "album", " ", "status", "unknown", "price", "1.234", "releaseDate", "2026-02-30");
+                "album", " ", "status", "unknown", "notes", "A\0B", "price", "1.234", "releaseDate", "2026-02-30");
 
         // Act
         String act = document("GraphQLApiTest/validationAndWritesReportTheSameFieldErrors/act");

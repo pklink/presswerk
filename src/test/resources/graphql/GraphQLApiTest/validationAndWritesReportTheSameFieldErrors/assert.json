@@ -2,5 +2,6 @@
   {"field": "album", "code": "REQUIRED"},
   {"field": "releaseDate", "code": "INVALID"},
   {"field": "status", "code": "INVALID"},
+  {"field": "notes", "code": "INVALID"},
   {"field": "price", "code": "TOO_MANY_DECIMAL_PLACES"}
 ]
