@@ -66,12 +66,29 @@ async function updateStatus(targetStatus) {
             <span class="rounded-field bg-base-100 px-2 py-1 text-xs text-muted">{{ t("noCover") }}</span>
           </div>
         </div>
-        <div class="min-w-0">
-          <p v-if="record.artist" class="wrap-anywhere text-muted">{{ record.artist }}</p>
-          <h1 class="wrap-anywhere max-sm:text-2xl">{{ record.album }}</h1>
-          <p id="spa-order-id" class="mt-1 wrap-anywhere text-sm text-muted">{{ t("orderId") }}: {{ record.id }}</p>
-          <div id="spa-order-status" class="mt-2">
-            <StatusBadge :status="record.status" :preorder="record.preorder" preorder-id="spa-order-preorder" />
+        <div class="flex min-w-0 max-w-xl flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div class="min-w-0 flex-[1_1_12rem]">
+            <p v-if="record.artist" class="wrap-anywhere text-muted">{{ record.artist }}</p>
+            <h1 class="wrap-anywhere max-sm:text-2xl">{{ record.album }}</h1>
+            <div id="spa-order-status" class="mt-2">
+              <StatusBadge :status="record.status" :preorder="record.preorder" preorder-id="spa-order-preorder" />
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <RouterLink :to="{name: 'order-edit', params: {id: record.id}}" class="btn btn-ghost btn-sm">
+              <span class="hero-pencil-square-micro" aria-hidden="true"></span>{{ t("edit") }}
+            </RouterLink>
+            <button type="button" class="btn btn-ghost btn-square btn-sm" popovertarget="spa-order-actions"
+                    :aria-label="t('moreOrderActions')">
+              <span class="hero-ellipsis-horizontal-mini" aria-hidden="true"></span>
+            </button>
+            <div id="spa-order-actions" popover
+                 class="rounded-box border border-base-300 bg-base-100 p-1 shadow-lg
+                        [position-area:block-end_span-inline-start] supports-[position-area:block-end]:m-0">
+              <RouterLink :to="{name: 'order-delete', params: {id: record.id}}" class="btn btn-ghost btn-sm text-error">
+                <span class="hero-trash-micro" aria-hidden="true"></span>{{ t("delete") }}
+              </RouterLink>
+            </div>
           </div>
         </div>
         <div class="col-span-2 min-w-0 space-y-4 sm:col-span-1">
@@ -99,6 +116,7 @@ async function updateStatus(targetStatus) {
                 <span v-else class="text-sm">{{ t(link.field) }} · {{ link.value }}</span>
               </li>
             </ul>
+            <p id="spa-order-id" class="wrap-anywhere text-xs text-muted">{{ t("orderId") }}: {{ record.id }}</p>
           </section>
           <div v-if="record.notes?.trim()">
             <h2 class="font-sans text-sm font-bold">{{ t("notes") }}</h2>
@@ -106,20 +124,13 @@ async function updateStatus(targetStatus) {
           </div>
           <WriteErrors id="spa-status-errors" :errors="errors" />
           <button v-if="needsRefresh" type="button" class="btn btn-sm" @click="refresh">{{ t("refresh") }}</button>
-          <div v-if="record.quickTargets.length" id="spa-status-actions" class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div v-if="record.quickTargets.length" id="spa-status-actions" class="flex flex-wrap gap-2">
             <button v-for="(target, index) in record.quickTargets" :key="target" type="button"
-                    class="btn btn-sm" :class="index === 0 ? 'btn-primary' : 'btn-outline'"
+                    class="btn btn-sm"
+                    :class="index === 0 ? 'btn-primary' : 'btn-ghost font-normal underline-offset-4 enabled:hover:underline'"
                     :disabled="pending || needsRefresh" @click="updateStatus(target)">
               {{ t(`mark.${target}`) }}
             </button>
-          </div>
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <RouterLink :to="{name: 'order-edit', params: {id: record.id}}" class="btn btn-outline btn-sm">
-              <span class="hero-pencil-square-micro" aria-hidden="true"></span>{{ t("edit") }}
-            </RouterLink>
-            <RouterLink :to="{name: 'order-delete', params: {id: record.id}}" class="btn btn-outline btn-error btn-sm">
-              <span class="hero-trash-micro" aria-hidden="true"></span>{{ t("delete") }}
-            </RouterLink>
           </div>
         </div>
       </div>

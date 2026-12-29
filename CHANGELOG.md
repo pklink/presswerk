@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Simplify order details: move the ID below the order data, place Edit and a menu for Delete by the title, and highlight the next status action.
+
 ## [0.13.0](https://github.com/pklink/presswerk/releases/tag/v0.13.0) - 2026-12-29
 
 - Store orders and settings in PostgreSQL 19. Existing SQLite installations must follow the [migration guide](docs/migrate-to-postgresql.md) to carry their data forward.

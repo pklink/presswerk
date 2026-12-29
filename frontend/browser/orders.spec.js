@@ -289,6 +289,14 @@ test("deletes an order only after confirming", async ({page}) => {
     await expect(page.getByRole("heading", {name: album})).toBeVisible();
 
     // Arrange
+    const moreActions = page.getByRole("button", {name: "More order actions"});
+    await moreActions.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", {name: "Delete", exact: true})).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(moreActions).toBeFocused();
+    await moreActions.click();
     await page.getByRole("link", {name: "Delete", exact: true}).click();
 
     // Act
@@ -783,6 +791,7 @@ test("saves and deletes matching orders independently", async ({page}) => {
     await expect(page.getByText("First pressing", {exact: true})).toBeVisible();
     const firstId = first.split("/").at(-1);
     await expect(page.locator("#spa-order-id")).toHaveText(`ID: ${firstId}`);
+    await page.getByRole("button", {name: "More order actions"}).click();
     await page.getByRole("link", {name: "Delete", exact: true}).click();
     await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${firstId}`);
     await expect(page.getByText("First pressing", {exact: true})).toBeVisible();
@@ -793,6 +802,7 @@ test("saves and deletes matching orders independently", async ({page}) => {
     await expect(page).toHaveURL(second);
     const secondId = second.split("/").at(-1);
     await expect(page.locator("#spa-order-id")).toHaveText(`ID: ${secondId}`);
+    await page.getByRole("button", {name: "More order actions"}).click();
     await page.getByRole("link", {name: "Delete", exact: true}).click();
     await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${secondId}`);
     await expect(page.getByText("Replacement pressing", {exact: true})).toBeVisible();
