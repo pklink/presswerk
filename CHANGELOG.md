@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/pklink/presswerk/releases/tag/v0.11.0) - 2026-12-29
+
+- Track regular vinyl orders and preorders with a separate preorder flag. Add an order-type filter and show open orders with release dates on the dashboard, including past releases.
+- Migrate SQLite preorders to orders, preserving IDs, marking existing records as preorders, and converting `PREORDERED` to `ORDERED`. Redirect legacy `/preorders` URLs to `/orders` and map the old status filter.
+- Replace preorder-specific GraphQL fields and types with order equivalents. `deleteOrder` returns `OrderDeleteResult` and succeeds if the order is already absent.
+- Move SQLite persistence to Micronaut Data JDBC, organize the backend into order and settings modules, and enforce hexagonal architecture with jMolecules tests.
+- Run Gradle and browser checks in parallel under the required `check` job, and build release images on pushes.
+
 ## [0.10.1](https://github.com/pklink/presswerk/releases/tag/v0.10.1) - 2026-12-28
 
 - Keep the selected status when editing a preorder so status changes can be saved.
