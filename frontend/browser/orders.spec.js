@@ -29,6 +29,7 @@ async function createOrder(page, album, notes) {
     // Assert
     await expect(page.getByRole("heading", {name: album})).toBeVisible();
     await expect(page.locator("#spa-page-notice")).toHaveText("Order saved.");
+    await expect(page).toHaveURL(/\/orders\/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     return new URL(page.url()).pathname;
 }
 
@@ -274,9 +275,10 @@ test("deletes an order only after confirming", async ({page}) => {
     const detail = await createOrder(page, album);
 
     // Act
-    await page.getByRole("link", {name: "Delete", exact: true}).click();
+    const confirmation = await page.goto(`${detail}/delete`);
 
     // Assert
+    expect(confirmation.status()).toBe(200);
     await expect(page.getByRole("heading", {name: "Really delete this order?"})).toBeVisible();
     await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${detail.split("/").at(-1)}`);
 
@@ -328,9 +330,11 @@ test("keeps a status selected in the editor after saving and reloading", async (
 
 test("serves known routes and distinguishes unknown pages from missing assets", async ({page, request}) => {
     // Arrange
+    const id = "019b76d0-0000-7000-8000-000000000042";
     const knownRoutes = ["/orders", "/orders?q=Test&sort=artist", "/orders/new",
-        "/orders/-42", "/orders/42/delete", "/Orders/42/Edit/", "/Settings/"];
-    const unknownRoutes = ["/unknown", "/orders/new/edit", "/orders/42/status"];
+        `/orders/${id}`, `/orders/${id}/delete`, `/Orders/${id.toUpperCase()}/Edit/`, "/Settings/"];
+    const unknownRoutes = ["/unknown", "/orders/new/edit", `/orders/${id}/status`,
+        "/orders/42", "/orders/-42", "/orders/42/edit", "/orders/42/delete", "/preorders/42"];
 
     for (const path of knownRoutes) {
         // Act
@@ -704,7 +708,7 @@ test("restores the list scroll position after a failed load and retry", async ({
     const detail = await createOrder(page, album);
     const id = detail.split("/").at(-1);
     const orders = Array.from({length: 30}, (_, index) => ({
-        id: `-${index + 1}`,
+        id: `019b76d0-0000-7000-8000-${String(index + 1).padStart(12, "0")}`,
         artist: "Smoke test artist",
         album: `Record ${index + 1}`,
         shop: "Record shop",

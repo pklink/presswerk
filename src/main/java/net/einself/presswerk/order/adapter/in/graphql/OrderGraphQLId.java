@@ -5,6 +5,7 @@ import net.einself.presswerk.shared.application.FieldError;
 import net.einself.presswerk.shared.application.FieldError.ErrorCode;
 
 import java.util.List;
+import java.util.UUID;
 
 final class OrderGraphQLId {
     static final FieldError NOT_FOUND = new FieldError("id", ErrorCode.NOT_FOUND);
@@ -12,10 +13,11 @@ final class OrderGraphQLId {
 
     private OrderGraphQLId() {}
 
-    static Long parse(String value) {
+    static UUID parse(String value) {
         try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
+            UUID id = UUID.fromString(value);
+            return id.version() == 7 && id.variant() == 2 && id.toString().equalsIgnoreCase(value) ? id : null;
+        } catch (IllegalArgumentException e) {
             return null;
         }
     }

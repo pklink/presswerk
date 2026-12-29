@@ -5,6 +5,7 @@ import net.einself.presswerk.order.application.port.out.OrderStore;
 import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
+import java.util.UUID;
 
 @Application
 public final class DeleteOrderService implements DeleteOrder {
@@ -15,7 +16,7 @@ public final class DeleteOrderService implements DeleteOrder {
     }
 
     @Override
-    public Result execute(long id) {
+    public Result execute(UUID id) {
         store.deleteById(id);
         return new Result(true, List.of());
     }

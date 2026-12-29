@@ -11,6 +11,7 @@ import net.einself.presswerk.shared.application.FieldError.ErrorCode;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.Map;
+import java.util.UUID;
 
 @PrimaryAdapter
 @Singleton
@@ -23,7 +24,7 @@ final class GetOrderDataFetcher implements DataFetcher<DataFetcherResult<Order>>
 
     @Override
     public DataFetcherResult<Order> get(DataFetchingEnvironment env) {
-        Long id = OrderGraphQLId.parse(env.getArgument("id"));
+        UUID id = OrderGraphQLId.parse(env.getArgument("id"));
         if (id == null) {
             return DataFetcherResult.<Order>newResult().error(GraphqlErrorBuilder.newError(env)
                     .message("Order not found")

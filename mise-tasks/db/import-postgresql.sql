@@ -1,7 +1,7 @@
 DO $$
 BEGIN
     IF to_regclass('public.orders') IS NULL OR to_regclass('public.client_config') IS NULL
-        OR to_regclass('public.flyway_schema_history') IS NULL OR to_regclass('public.orders_id_seq') IS NULL THEN
+        OR to_regclass('public.flyway_schema_history') IS NULL THEN
         RAISE EXCEPTION 'The PostgreSQL target must be initialized by Presswerk in the public schema.';
     END IF;
 END
@@ -52,16 +52,11 @@ BEGIN
         OR EXISTS (
             SELECT 1 FROM pg_inherits WHERE inhrelid IN ('public.orders'::regclass, 'public.client_config'::regclass)
                                         OR inhparent IN ('public.orders'::regclass, 'public.client_config'::regclass)
-        )
-        OR pg_get_serial_sequence('public.orders', 'id') IS DISTINCT FROM 'public.orders_id_seq'
-        OR (SELECT to_jsonb(s) - 'seqrelid' FROM pg_sequence s WHERE seqrelid = 'public.orders_id_seq'::regclass)
-           IS DISTINCT FROM
-           (SELECT to_jsonb(s) - 'seqrelid' FROM pg_sequence s WHERE seqrelid = 'pg_temp.orders_id_seq'::regclass) THEN
+        ) THEN
         RAISE EXCEPTION 'The PostgreSQL target does not have the expected Presswerk schema in public.';
     END IF;
 
     IF EXISTS (SELECT 1 FROM public.orders)
-        OR NOT (SELECT last_value = 1 AND NOT is_called FROM public.orders_id_seq)
         OR EXISTS ((SELECT * FROM public.client_config EXCEPT SELECT * FROM pg_temp.client_config)
                    UNION ALL (SELECT * FROM pg_temp.client_config EXCEPT SELECT * FROM public.client_config)) THEN
         RAISE EXCEPTION 'Import requires an unused Presswerk PostgreSQL database.';

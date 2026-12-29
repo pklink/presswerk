@@ -14,6 +14,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 @SecondaryAdapter
@@ -35,7 +36,7 @@ class PostgresOrderStore implements OrderStore {
     }
 
     @Override
-    public Optional<Order> findById(long id) {
+    public Optional<Order> findById(UUID id) {
         return repository.findById(id).map(OrderRepository.Row::toOrder);
     }
 
@@ -51,7 +52,7 @@ class PostgresOrderStore implements OrderStore {
     }
 
     @Override
-    public long insert(Details details) {
+    public UUID insert(Details details) {
         OffsetDateTime timestamp = now();
         return repository.save(new OrderRepository.Row(null, details.artist(), details.album(), details.shop(),
                 details.orderedAt(), details.releaseDate(),
@@ -60,7 +61,7 @@ class PostgresOrderStore implements OrderStore {
     }
 
     @Override
-    public boolean updateDetails(long id, long expectedVersion, Details details) {
+    public boolean updateDetails(UUID id, long expectedVersion, Details details) {
         return repository.updateDetails(id, expectedVersion, details.artist(), details.album(), details.shop(),
                 details.orderedAt(), details.releaseDate(),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
@@ -68,12 +69,12 @@ class PostgresOrderStore implements OrderStore {
     }
 
     @Override
-    public boolean updateStatus(long id, Order.Status expected, Order.Status target) {
+    public boolean updateStatus(UUID id, Order.Status expected, Order.Status target) {
         return repository.updateStatus(id, storedStatus(expected), storedStatus(target), now()) != 0;
     }
 
     @Override
-    public void deleteById(long id) {
+    public void deleteById(UUID id) {
         repository.deleteById(id);
     }
 

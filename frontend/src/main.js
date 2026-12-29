@@ -11,6 +11,9 @@ import Settings from "./Settings.vue";
 import {restoreListScroll} from "./listScroll.js";
 import "../css/app.css";
 
+// Keep this pattern in sync with Caddyfile.
+const orderPath = "/orders/:id([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})";
+
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     scrollBehavior(to, from, savedPosition) {
@@ -22,10 +25,10 @@ const router = createRouter({
     routes: [
         {path: "/", name: "dashboard", component: Dashboard, meta: {title: "dashboard"}},
         {path: "/orders", name: "orders", component: OrderList, meta: {title: "orders"}},
-        {path: "/orders/:id(-?[0-9]+)", name: "order", component: OrderDetail, meta: {title: "orders"}},
+        {path: orderPath, name: "order", component: OrderDetail, meta: {title: "orders"}},
         {path: "/orders/new", name: "order-new", component: OrderEditor, meta: {title: "newOrder"}},
-        {path: "/orders/:id(-?[0-9]+)/edit", name: "order-edit", component: OrderEditor, props: true, meta: {title: "edit"}},
-        {path: "/orders/:id(-?[0-9]+)/delete", name: "order-delete", component: OrderDelete, props: true, meta: {title: "delete"}},
+        {path: `${orderPath}/edit`, name: "order-edit", component: OrderEditor, props: true, meta: {title: "edit"}},
+        {path: `${orderPath}/delete`, name: "order-delete", component: OrderDelete, props: true, meta: {title: "delete"}},
         {path: "/settings", name: "settings", component: Settings, meta: {title: "settings"}},
         {path: "/:pathMatch(.*)*", name: "not-found", component: NotFound, meta: {title: "pageNotFound"}}
     ].flatMap(route => route.path.startsWith("/orders") ? [

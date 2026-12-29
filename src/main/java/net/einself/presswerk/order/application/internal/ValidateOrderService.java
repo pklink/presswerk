@@ -7,6 +7,7 @@ import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static net.einself.presswerk.order.application.internal.OrderErrors.NOT_FOUND;
 
@@ -19,7 +20,7 @@ public final class ValidateOrderService implements ValidateOrder {
     }
 
     @Override
-    public List<FieldError> execute(Long id, Map<String, ?> input) {
+    public List<FieldError> execute(UUID id, Map<String, ?> input) {
         OrderDraft draft = OrderDraft.parse(input, id == null);
         if (!draft.errors().isEmpty()) {
             return draft.errors();

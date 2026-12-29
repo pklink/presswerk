@@ -14,7 +14,8 @@ import net.einself.presswerk.order.application.port.in.UpdateOrder;
 import net.einself.presswerk.order.application.port.in.ValidateOrder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -56,13 +57,14 @@ class GraphQLOrderIdTest {
         graphQL = new GraphQLFactory().graphQL(List.of(orders), Runnable::run);
     }
 
-    @Test
-    void reportsNotFoundWhenQueryingNonNumericOrderIds() {
+    @ParameterizedTest
+    @ValueSource(strings = {"42", "abc", "1-0-7000-8000-42"})
+    void reportsNotFoundWhenQueryingInvalidOrderIds(String id) {
         // Arrange
-        Map<String, Object> variables = Map.of("id", "abc");
+        Map<String, Object> variables = Map.of("id", id);
 
         // Act
-        String query = document("GraphQLOrderIdTest/reportsNotFoundWhenQueryingNonNumericOrderIds/act");
+        String query = document("GraphQLOrderIdTest/reportsNotFoundWhenQueryingInvalidOrderIds/act");
         ExecutionResult lookup = graphQL.execute(input ->
                 input.query(query).operationName("LookupInvalidId").variables(variables));
 
@@ -76,13 +78,14 @@ class GraphQLOrderIdTest {
         verifyNoInteractions(getOrder, validateOrder);
     }
 
-    @Test
-    void reportsFieldErrorsWhenWritingNonNumericOrderIds() {
+    @ParameterizedTest
+    @ValueSource(strings = {"42", "abc", "1-0-7000-8000-42"})
+    void reportsFieldErrorsWhenWritingInvalidOrderIds(String id) {
         // Arrange
-        Map<String, Object> variables = Map.of("id", "abc");
+        Map<String, Object> variables = Map.of("id", id);
 
         // Act
-        String mutation = document("GraphQLOrderIdTest/reportsFieldErrorsWhenWritingNonNumericOrderIds/act");
+        String mutation = document("GraphQLOrderIdTest/reportsFieldErrorsWhenWritingInvalidOrderIds/act");
         ExecutionResult result = graphQL.execute(input ->
                 input.query(mutation).operationName("WriteInvalidId").variables(variables));
 

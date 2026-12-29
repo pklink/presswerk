@@ -18,11 +18,12 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @JdbcRepository(dialect = Dialect.POSTGRES)
-interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
+interface OrderRepository extends GenericRepository<OrderRepository.Row, UUID> {
     @MappedEntity("orders")
-    record Row(@Id @GeneratedValue @Nullable Long id, @Nullable String artist, String album, @Nullable String shop,
+    record Row(@Id @GeneratedValue @Nullable UUID id, @Nullable String artist, String album, @Nullable String shop,
                @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate orderedAt,
                @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate releaseDate,
                String status,
@@ -42,11 +43,11 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
               AND (CAST(:status AS text) IS NULL OR status = :status)
             """;
 
-    Optional<Row> findById(long id);
+    Optional<Row> findById(UUID id);
 
     Row save(Row row);
 
-    void deleteById(long id);
+    void deleteById(UUID id);
 
     @Query("""
             UPDATE orders
@@ -56,7 +57,7 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
                 preorder = :preorder, updated_at = :updatedAt, version = version + 1
             WHERE id = :id AND version = :expectedVersion
             """)
-    int updateDetails(long id, long expectedVersion, @Nullable String artist, String album, @Nullable String shop,
+    int updateDetails(UUID id, long expectedVersion, @Nullable String artist, String album, @Nullable String shop,
                       @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate orderedAt,
                       @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate releaseDate,
                       String status,
@@ -67,7 +68,7 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
             UPDATE orders SET status = :target, updated_at = :updatedAt, version = version + 1
             WHERE id = :id AND status = :expected
             """)
-    int updateStatus(long id, String expected, String target, OffsetDateTime updatedAt);
+    int updateStatus(UUID id, String expected, String target, OffsetDateTime updatedAt);
 
     @Query(FILTERED + "ORDER BY lower(artist) NULLS FIRST, lower(album), id")
     List<Row> listByArtist(@Nullable String pattern, @Nullable String status);
