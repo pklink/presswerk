@@ -33,6 +33,7 @@ const selectedStatuses = computed({
     set: selection => applyFilters({selection})
 });
 const search = ref(filters.value.q);
+const failedCovers = ref(new Map());
 let timer;
 
 watch(() => route.query, () => {
@@ -136,9 +137,9 @@ watchPostEffect(() => {
                 class="relative grid hover:bg-base-200 focus-within:bg-base-200 grid-cols-[minmax(0,1fr)_7rem] items-start gap-x-3 gap-y-1 py-3 sm:table-row sm:p-0">
               <td class="order-1 min-w-0 p-0 sm:p-3">
                 <div class="flex items-start gap-3 sm:items-center">
-                  <img v-if="record.cover" :src="record.cover" alt=""
+                  <img v-if="record.cover && failedCovers.get(record.id) !== record.cover" :src="record.cover" alt=""
                        class="size-11 shrink-0 rounded-field object-cover" loading="lazy"
-                       @error="event => event.target.hidden = true">
+                       @error="failedCovers.set(record.id, record.cover)">
                   <span v-else class="archive-cover size-11 shrink-0 rounded-field" aria-hidden="true"></span>
                   <div class="min-w-0 wrap-anywhere">
                     <RouterLink :to="{name: 'order', params: {id: record.id}}"

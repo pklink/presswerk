@@ -61,6 +61,26 @@ test("loads the public dashboard and sends the proxy cookie with client config",
     await expect(page.locator("#spa-stat-open")).toBeVisible();
 });
 
+test("shows the cover placeholder when a list image fails to load", async ({page}) => {
+    // Arrange
+    const album = "Unavailable cover smoke test album";
+    const coverUrl = "https://example.test/unavailable-cover.jpg";
+    await page.route(coverUrl, route => route.abort());
+    await page.goto("/orders/new");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByLabel("Cover URL", {exact: true}).fill(coverUrl);
+    await page.getByRole("button", {name: "Save", exact: true}).click();
+    await expect(page.getByRole("heading", {name: album, exact: true})).toBeVisible();
+
+    // Act
+    await page.goto(`/orders?q=${encodeURIComponent(album)}`);
+
+    // Assert
+    const row = page.getByRole("row").filter({hasText: album});
+    await expect(row.locator(".archive-cover")).toBeVisible();
+    await expect(row.locator("img")).toHaveCount(0);
+});
+
 test("restores list filters when navigating back from an order", async ({page}) => {
     // Arrange
     await page.setViewportSize({width: 390, height: 844});
