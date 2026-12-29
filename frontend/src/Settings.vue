@@ -46,16 +46,8 @@ async function save() {
 </script>
 
 <template>
-  <section id="spa-settings" class="max-w-md space-y-4">
-    <h1>{{ t("settings") }}</h1>
-    <div class="grid gap-1 rounded-box border border-base-300 bg-base-100 p-4">
-      <label for="spa-settings-theme" class="text-sm font-bold">{{ t("theme") }}</label>
-      <select id="spa-settings-theme" class="select w-full" :value="theme" @change="selectTheme($event.target.value)"
-              aria-describedby="spa-settings-theme-hint">
-        <option v-for="option in themes" :key="option" :value="option">{{ t(`theme.${option}`) }}</option>
-      </select>
-      <p id="spa-settings-theme-hint" class="text-sm text-muted">{{ t("themeHint") }}</p>
-    </div>
+  <section id="spa-settings" class="grid max-w-md items-start gap-4 lg:max-w-4xl lg:grid-cols-2 lg:gap-x-6">
+    <h1 class="sr-only lg:not-sr-only lg:col-span-2 lg:pb-2">{{ t("settings") }}</h1>
     <form id="spa-settings-form" class="rounded-box border border-base-300 bg-base-100 p-4" @submit.prevent="save">
       <fieldset :disabled="settingsPending" class="space-y-4">
         <div class="grid gap-1">
@@ -88,5 +80,13 @@ async function save() {
         <button type="submit" class="btn btn-primary">{{ t("save") }}</button>
       </fieldset>
     </form>
+    <div class="grid gap-1 rounded-box border border-base-300 bg-base-100 p-4">
+      <label for="spa-settings-theme" class="text-sm font-bold">{{ t("theme") }}</label>
+      <select id="spa-settings-theme" class="select w-full" :value="theme" @change="selectTheme($event.target.value)"
+              aria-describedby="spa-settings-theme-hint">
+        <option v-for="option in themes" :key="option" :value="option">{{ t(`theme.${option}`) }}</option>
+      </select>
+      <p id="spa-settings-theme-hint" class="text-sm text-muted">{{ t("themeHint") }}</p>
+    </div>
   </section>
 </template>
