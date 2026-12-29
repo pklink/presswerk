@@ -123,19 +123,20 @@ watchPostEffect(() => {
          class="rounded-box border border-dashed border-base-300 p-8 text-center text-muted">
         {{ t("noOrders") }}
       </p>
-      <div v-else class="rounded-box border border-base-300 bg-base-100 px-2 sm:px-4">
+      <div v-else class="overflow-hidden rounded-box border border-base-300 bg-base-100">
         <table id="spa-order-results" class="table archive-order-table block w-full sm:table">
           <thead class="sr-only sm:not-sr-only sm:text-muted">
             <tr>
-              <th v-for="field in ['album', 'shop', 'release', 'status']" :key="field" scope="col">
+              <th v-for="field in ['album', 'shop', 'release', 'status']" :key="field" scope="col"
+                  class="first:pl-8 last:pr-8">
                 {{ t(field) }}
               </th>
             </tr>
           </thead>
           <tbody class="block sm:table-row-group">
             <tr v-for="record in matchingOrders" :id="`spa-order-${record.id}`" :key="record.id"
-                class="relative grid hover:bg-base-200 focus-within:bg-base-200 grid-cols-[minmax(0,1fr)_7rem] items-start gap-x-3 gap-y-1 py-3 sm:table-row sm:p-0">
-              <td class="order-1 min-w-0 p-0 sm:p-3">
+                class="relative grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-x-3 gap-y-1 px-2 py-3 hover:bg-base-200/50 focus-within:bg-base-200/50 sm:table-row sm:p-0">
+              <td class="order-1 min-w-0 p-0 sm:p-3 sm:pl-7">
                 <div class="flex items-start gap-3 sm:items-center">
                   <img v-if="record.cover && failedCovers.get(record.id) !== record.cover" :src="record.cover" alt=""
                        class="size-11 shrink-0 rounded-field object-cover" loading="lazy"
@@ -143,8 +144,8 @@ watchPostEffect(() => {
                   <span v-else class="archive-cover size-11 shrink-0 rounded-field" aria-hidden="true"></span>
                   <div class="min-w-0 wrap-anywhere">
                     <RouterLink :to="{name: 'order', params: {id: record.id}}"
-                                class="font-bold hover:underline after:absolute after:inset-0">
-                      {{ record.album }}
+                                class="font-bold focus-visible:underline after:absolute after:inset-0">
+                      <span class="relative z-10 hover:underline">{{ record.album }}</span>
                     </RouterLink>
                     <p v-if="record.artist" class="text-sm text-muted">{{ record.artist }}</p>
                     <p v-if="record.releaseDate" class="text-xs text-muted sm:hidden">
@@ -155,7 +156,7 @@ watchPostEffect(() => {
               </td>
               <td class="hidden wrap-anywhere sm:table-cell">{{ record.shop }}</td>
               <td class="hidden text-sm sm:table-cell">{{ formatDate(record.releaseDate, display.language) }}</td>
-              <td class="order-2 p-0 sm:p-3">
+              <td class="order-2 p-0 sm:p-3 sm:pr-7">
                 <StatusBadge class="flex-col items-start sm:flex-row sm:items-center" :status="record.status"
                              :preorder="record.preorder" :preorder-id="`spa-order-${record.id}-preorder`" />
               </td>

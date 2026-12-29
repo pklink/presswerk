@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Soften the Orders table hover across the full row and underline the album title on direct hover or keyboard focus.
+
 ## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
 - Introduce the Record Archive design with a desktop sidebar, mobile bottom navigation, and Light, Dark, and System appearance modes saved per browser.
