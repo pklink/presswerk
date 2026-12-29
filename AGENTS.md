@@ -41,6 +41,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 
 - **Commands:** `mise run setup` for local setup; `mise run browser` for the Playwright smoke suite.
 - **Checks:** Run or rerun `mise run check` only after changes that could affect its result.
+- **Changelog:** Summarize user-facing changes under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md). Group related changes in one concise entry. See the [release command](.opencode/commands/release.md) for release preparation.
 - **Commits & PRs:** Conventional Commits. One purpose per commit; split unrelated changes. No commit body; concise PR descriptions.
 - **Branches:** Use `<type>/<short-slug>` or `<type>/<issue-number>-<short-slug>` for issue work. Use `feat` for features, `fix` for bugs, and `task` for technical work or when the type is unclear. Use a short English slug in kebab-case.
 - **Renovate:** Add `stop-updating` to the PR when working on a Renovate branch.
