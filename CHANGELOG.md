@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Simplify order details: move the ID below the order data, place Edit and a menu for Delete by the title, and highlight the next status action.
+- Keep the order list search when returning within the app, restore filters and sorting when reopening the list, and manage or reset them from one menu. Give search the full width on mobile.
 
 ## [0.13.0](https://github.com/pklink/presswerk/releases/tag/v0.13.0) - 2026-12-29
 

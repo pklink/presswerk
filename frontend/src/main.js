@@ -9,6 +9,7 @@ import OrderEditor from "./OrderEditor.vue";
 import OrderList from "./OrderList.vue";
 import Settings from "./Settings.vue";
 import {restoreListScroll} from "./listScroll.js";
+import {rememberOrderListLocation, restoreOrderListLocation} from "./orderListLocation.js";
 import "../css/app.css";
 
 // Keep this pattern in sync with Caddyfile.
@@ -40,6 +41,8 @@ const router = createRouter({
     ] : [route])
 });
 
+router.beforeEach(restoreOrderListLocation);
+
 router.beforeEach(to => {
     if (to.path.toLowerCase().startsWith("/orders") && to.name !== "not-found") {
         const status = [to.query.status].flat();
@@ -49,5 +52,7 @@ router.beforeEach(to => {
         }
     }
 });
+
+router.afterEach(rememberOrderListLocation);
 
 createApp(App).use(router).mount("#app");

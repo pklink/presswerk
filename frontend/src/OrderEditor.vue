@@ -2,6 +2,7 @@
 import {computed, inject, nextTick, onScopeDispose, ref, watch} from "vue";
 import {useRouter} from "vue-router";
 import {graphql} from "./graphql.js";
+import {orderListLocation} from "./orderListLocation.js";
 import ReadState from "./ReadState.vue";
 import {statuses} from "./statuses.js";
 import {useRead} from "./useRead.js";
@@ -207,7 +208,7 @@ async function save() {
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary" :disabled="stale">{{ t("save") }}</button>
-            <RouterLink :to="id ? detail : {name: 'orders'}" class="btn btn-ghost">{{ t("cancel") }}</RouterLink>
+            <RouterLink :to="id ? detail : orderListLocation" class="btn btn-ghost">{{ t("cancel") }}</RouterLink>
           </div>
         </fieldset>
       </form>
