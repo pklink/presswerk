@@ -19,9 +19,12 @@ function storedQuery() {
 export const orderListLocation = shallowRef({name: "orders", query: storedQuery()});
 
 export function restoreOrderListLocation(to, from) {
+    if (from !== START_LOCATION || to.name !== "orders") {
+        return;
+    }
+
     const savedLocation = orderListLocation.value;
-    if (from === START_LOCATION && to.name === "orders"
-        && !Object.keys(to.query).length && Object.keys(savedLocation.query).length) {
+    if (!Object.keys(to.query).length && Object.keys(savedLocation.query).length) {
         return {...savedLocation, hash: to.hash, replace: true};
     }
 }
