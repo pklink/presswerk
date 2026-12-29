@@ -46,6 +46,10 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
   and the app version. Give both mobile bars the same surface and a subtle
   divider against the content. Use a Brass accent for the active navigation icon.
 
+- Pair cover thumbnails with album and artist in a single release cell.
+  Reuse the abstract brand-colored placeholder in the list and detail views
+  when no cover is available.
+
 - Use a 4 px spacing grid, 4–12 px corner radii, and restrained borders. Use
   a distinct surface behind tables, forms, and summary cards. Keep data and
   actions readable on narrow screens and allow long record titles to wrap.

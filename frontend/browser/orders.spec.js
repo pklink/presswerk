@@ -76,7 +76,7 @@ test("restores list filters when navigating back from an order", async ({page}) 
     await expect(page.locator("#spa-sort")).toHaveValue("artist");
 
     // Act
-    await page.getByRole("button", {name: "Status (1)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters (1)", exact: true}).click();
 
     // Assert
     await expect(page.getByRole("checkbox", {name: "Ordered", exact: true})).toBeChecked();
@@ -166,7 +166,9 @@ test("updates preorder classification independently of status and release date",
     await page.goto("/orders?q=Classification&kind=invalid");
     await expect(page.getByRole("link", {name: regular})).toBeVisible();
     await expect(page.getByRole("link", {name: preorder})).toBeVisible();
+    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
     await page.getByLabel("Order type").selectOption("preorder");
+    await expect(page.getByRole("button", {name: "Filters (3)", exact: true})).toBeVisible();
     await page.reload();
 
     // Assert
@@ -372,6 +374,7 @@ test.describe("with a German browser locale", () => {
         // Assert
         await expect(navigation).toBeInViewport({ratio: 1});
         await expect(orders).toHaveAttribute("aria-current", "page");
+        await expect(page.getByRole("link", {name: "Bestellung erfassen"})).toBeInViewport({ratio: 1});
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     });
 
@@ -536,7 +539,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
         }});
         expect(await response.json()).toEqual({data: {createOrder: {order: {album}, errors: []}}});
     }
-    const filter = page.getByRole("button", {name: /^Status \(\d+\)$/});
+    const filter = page.getByRole("button", {name: /^Filters \(\d+\)$/});
     const menu = page.locator("#spa-status-filter");
     const ordered = menu.getByRole("checkbox", {name: "Ordered", exact: true});
     const shipped = menu.getByRole("checkbox", {name: "Shipped", exact: true});
@@ -549,7 +552,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.goto("/orders");
 
     // Assert
-    await expect(filter).toHaveText("Status (2)");
+    await expect(filter).toHaveText("Filters (2)");
     await expect(menu).toBeHidden();
 
     // Act
@@ -575,12 +578,12 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.locator("#spa-sort").selectOption("artist");
     await filter.click();
     await shipped.uncheck();
-    await expect(filter).toHaveText("Status (1)");
+    await expect(filter).toHaveText("Filters (1)");
     await received.check();
 
     // Assert
     await expect(menu).toBeVisible();
-    await expect(filter).toHaveText("Status (2)");
+    await expect(filter).toHaveText("Filters (2)");
     await expect(page).toHaveURL("/orders?q=Status+filter&status=ordered&status=received&sort=artist");
     await expect(results).toHaveText(["Status filter ORDERED", "Status filter RECEIVED"]);
 
@@ -635,7 +638,7 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL(searchUrl);
 
     // Act
-    await page.getByRole("button", {name: "Status (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
     await page.getByRole("checkbox", {name: "Shipped", exact: true}).uncheck();
 
     // Assert

@@ -295,6 +295,16 @@ html {
   .archive-footer { grid-area: 2 / 2; }
 }
 
+.order-add {
+  min-width: var(--pw-touch-target);
+}
+
+.archive-cover {
+  background:
+    radial-gradient(circle at 62% 34%, var(--pw-brand-brass) 0 18%, transparent 19%),
+    linear-gradient(147deg, var(--pw-brand-forest) 0 59%, var(--pw-brand-paper) 60%);
+}
+
 .archive-metric {
   font: var(--pw-font-size-h1)/var(--pw-line-height-heading) var(--pw-font-heading);
   font-variant-numeric: tabular-nums;
