@@ -33,6 +33,14 @@ const selectedStatuses = computed({
     set: selection => applyFilters({selection})
 });
 const search = ref(filters.value.q);
+const filterMenu = ref(null);
+const canResetFilters = computed(() => {
+    const {q, kind, sort} = filters.value;
+    const selection = selectedStatuses.value;
+    return !!(q || search.value || kind) || sort !== "release_date"
+        || selection.length !== defaultStatuses.length
+        || !defaultStatuses.every(status => selection.includes(status));
+});
 const failedCovers = ref(new Map());
 let timer;
 
@@ -58,6 +66,12 @@ function liveSearch() {
     timer = setTimeout(() => applyFilters({replace: true}), 200);
 }
 
+function resetFilters() {
+    filterMenu.value?.hidePopover();
+    search.value = "";
+    return applyFilters({selection: [], kind: "", sort: "release_date"});
+}
+
 const {data, loading, error, retry} = useRead(`
     query OrderList($q: String, $sort: Sort) {
         orders(q: $q, sort: $sort) { id artist album coverUrl shop releaseDate status preorder }
@@ -81,25 +95,26 @@ watchPostEffect(() => {
 <template>
   <section id="spa-order-list" class="space-y-4">
     <form id="spa-filter-form"
-          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2
-                 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-y-4"
+          class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:gap-y-4"
           @submit.prevent="applyFilters()">
-      <h1 class="sr-only lg:not-sr-only lg:col-span-2">{{ t("orders") }}</h1>
-      <RouterLink :to="{name: 'order-new'}" class="btn btn-primary order-add col-start-3 row-start-1 justify-self-end"
+      <h1 class="sr-only lg:not-sr-only">{{ t("orders") }}</h1>
+      <RouterLink :to="{name: 'order-new'}" class="btn btn-primary order-add col-start-2 row-start-1 justify-self-end"
                   :aria-label="t('addOrder')">
         <span class="hero-plus-micro" aria-hidden="true"></span>
         <span class="hidden lg:inline">{{ t("addOrder") }}</span>
       </RouterLink>
       <input id="spa-q" v-model="search" name="q" type="search"
-             class="input col-span-2 col-start-1 row-start-1 w-full min-w-0 lg:col-span-1 lg:row-start-2"
+             class="input col-start-1 row-start-1 w-full min-w-0 lg:row-start-2"
              :aria-label="t('search')" :placeholder="t('searchPlaceholder')" @input="liveSearch">
-      <button type="button" popovertarget="spa-status-filter" class="btn w-full">
+      <button type="button" popovertarget="spa-status-filter"
+              class="btn col-span-2 row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:justify-self-end">
         {{ t("filters") }} ({{ selectedStatuses.length + Number(!!filters.kind) }})
         <span class="hero-chevron-down-micro" aria-hidden="true"></span>
       </button>
-      <fieldset id="spa-status-filter" popover
+      <fieldset id="spa-status-filter" ref="filterMenu" popover
                 class="w-56 max-w-[calc(100vw-2rem)] rounded-box border border-base-300 bg-base-100 p-3 text-base-content shadow-lg
-                       [position-area:block-end_span-inline-end] supports-[position-area:block-end]:m-0">
+                       [position-area:block-end_span-inline-end] supports-[position-area:block-end]:m-0
+                       lg:[position-area:block-end_span-inline-start]">
         <legend class="sr-only">{{ t("filters") }}</legend>
         <p class="px-2 text-sm font-bold">{{ t("status") }}</p>
         <label v-for="status in statuses" :key="status" class="flex min-h-10 items-center gap-2 px-2 text-sm">
@@ -111,12 +126,17 @@ watchPostEffect(() => {
                 @change="applyFilters({kind: $event.target.value})">
           <option v-for="kind in kinds" :key="kind" :value="kind">{{ t(`kind.${kind || 'all'}`) }}</option>
         </select>
+        <label for="spa-sort" class="mt-2 block text-sm font-bold">{{ t("sort") }}</label>
+        <select id="spa-sort" name="sort" class="select mt-1 w-full" :value="filters.sort"
+                @change="applyFilters({sort: $event.target.value})">
+          <option value="release_date">{{ t("byDate") }}</option>
+          <option value="artist">{{ t("byArtist") }}</option>
+        </select>
+        <button type="button" class="btn btn-ghost mt-2 w-full" :disabled="!canResetFilters"
+                @click="resetFilters">
+          {{ t("resetFilters") }}
+        </button>
       </fieldset>
-      <select id="spa-sort" name="sort" class="select col-span-2 w-full min-w-0 lg:col-span-1" :aria-label="t('sort')" :value="filters.sort"
-              @change="applyFilters({sort: $event.target.value})">
-        <option value="release_date">{{ t("byDate") }}</option>
-        <option value="artist">{{ t("byArtist") }}</option>
-      </select>
     </form>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="!matchingOrders.length" id="spa-orders-empty" role="status"

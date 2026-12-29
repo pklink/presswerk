@@ -113,12 +113,13 @@ test("restores list filters when navigating back from an order", async ({page}) 
 
     // Assert
     await expect(page.getByRole("searchbox")).toHaveValue(album);
-    await expect(page.locator("#spa-sort")).toHaveValue("artist");
+    await expect(page.locator("#spa-sort")).toBeHidden();
 
     // Act
-    await page.getByRole("button", {name: "Filters (1)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters & sorting (1)", exact: true}).click();
 
     // Assert
+    await expect(page.getByRole("combobox", {name: "Sort order", exact: true})).toHaveValue("artist");
     await expect(page.getByRole("checkbox", {name: "Ordered", exact: true})).toBeChecked();
     await expect(page.getByRole("checkbox", {name: "Shipped", exact: true})).not.toBeChecked();
 
@@ -180,6 +181,32 @@ test("prefers order list filters from a link over saved filters", async ({page})
     await expect(page).toHaveURL("/orders?q=Record");
     await expect(page.getByRole("searchbox")).toHaveValue("Record");
     await expect(page.locator("#spa-sort")).toHaveValue("release_date");
+});
+
+test("resets order list filters and clears the saved selection", async ({page}) => {
+    // Arrange
+    await page.goto("/orders?q=Vinyl&status=received&kind=regular&sort=artist");
+    const filters = page.getByRole("button", {name: "Filters & sorting (2)", exact: true});
+    const menu = page.locator("#spa-status-filter");
+    const reset = menu.getByRole("button", {name: "Reset view", exact: true});
+    await filters.click();
+
+    // Act
+    await reset.click();
+
+    // Assert
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL("/orders");
+    await page.reload();
+    await expect(page).toHaveURL("/orders");
+    await expect(page.getByRole("searchbox")).toHaveValue("");
+    await expect(page.locator("#spa-sort")).toHaveValue("release_date");
+    await filters.click();
+    await expect(menu.getByRole("checkbox", {name: "Ordered", exact: true})).toBeChecked();
+    await expect(menu.getByRole("checkbox", {name: "Shipped", exact: true})).toBeChecked();
+    await expect(menu.getByRole("checkbox", {name: "Received", exact: true})).not.toBeChecked();
+    await expect(menu.locator("#spa-order-kind")).toHaveValue("");
+    await expect(reset).toBeDisabled();
 });
 
 test("redirects legacy order pages and keeps the combined filters", async ({page}) => {
@@ -251,9 +278,9 @@ test("updates preorder classification independently of status and release date",
     await page.goto("/orders?q=Classification&kind=invalid");
     await expect(page.getByRole("link", {name: regular})).toBeVisible();
     await expect(page.getByRole("link", {name: preorder})).toBeVisible();
-    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters & sorting (2)", exact: true}).click();
     await page.getByLabel("Order type").selectOption("preorder");
-    await expect(page.getByRole("button", {name: "Filters (3)", exact: true})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Filters & sorting (3)", exact: true})).toBeVisible();
     await page.reload();
 
     // Assert
@@ -446,6 +473,10 @@ test.describe("with a German browser locale", () => {
         const orders = navigation.getByRole("link", {name: "Bestellungen", exact: true});
         await orders.click();
         await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
+        await page.getByRole("button", {name: "Filter & Sortierung (2)", exact: true}).click();
+        await expect(page.locator("#spa-status-filter")).toBeInViewport({ratio: 1});
+        await expect(page.getByRole("combobox", {name: "Sortierung", exact: true})).toBeVisible();
+        await page.keyboard.press("Escape");
 
         const menuButton = page.getByRole("button", {name: "Einstellungen und App-Infos", exact: true});
         const menu = page.locator("#spa-mobile-menu");
@@ -636,7 +667,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
         }});
         expect(await response.json()).toEqual({data: {createOrder: {order: {album}, errors: []}}});
     }
-    const filter = page.getByRole("button", {name: /^Filters \(\d+\)$/});
+    const filter = page.getByRole("button", {name: /^Filters & sorting \(\d+\)$/});
     const menu = page.locator("#spa-status-filter");
     const ordered = menu.getByRole("checkbox", {name: "Ordered", exact: true});
     const shipped = menu.getByRole("checkbox", {name: "Shipped", exact: true});
@@ -649,7 +680,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.goto("/orders");
 
     // Assert
-    await expect(filter).toHaveText("Filters (2)");
+    await expect(filter).toHaveText("Filters & sorting (2)");
     await expect(menu).toBeHidden();
 
     // Act
@@ -672,15 +703,15 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
 
     // Act
     await page.getByRole("searchbox").fill("Status filter");
-    await page.locator("#spa-sort").selectOption("artist");
     await filter.click();
+    await menu.locator("#spa-sort").selectOption("artist");
     await shipped.uncheck();
-    await expect(filter).toHaveText("Filters (1)");
+    await expect(filter).toHaveText("Filters & sorting (1)");
     await received.check();
 
     // Assert
     await expect(menu).toBeVisible();
-    await expect(filter).toHaveText("Filters (2)");
+    await expect(filter).toHaveText("Filters & sorting (2)");
     await expect(page).toHaveURL("/orders?q=Status+filter&status=ordered&status=received&sort=artist");
     await expect(results).toHaveText(["Status filter ORDERED", "Status filter RECEIVED"]);
 
@@ -735,7 +766,7 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL(searchUrl);
 
     // Act
-    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters & sorting (2)", exact: true}).click();
     await page.getByRole("checkbox", {name: "Shipped", exact: true}).uncheck();
 
     // Assert
