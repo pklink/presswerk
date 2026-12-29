@@ -1,19 +1,13 @@
 package net.einself.presswerk.order.adapter.out.postgresql;
 
-import io.micronaut.data.exceptions.DataAccessException;
 import io.micronaut.transaction.TransactionOperations;
 import jakarta.inject.Singleton;
 import net.einself.presswerk.order.application.Order;
 import net.einself.presswerk.order.application.OrderSort;
 import net.einself.presswerk.order.application.port.out.OrderStore;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.postgresql.util.PSQLException;
-import org.postgresql.util.PSQLState;
-import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -37,26 +31,7 @@ class PostgresOrderStore implements OrderStore {
 
     @Override
     public <T> T inWriteTransaction(Supplier<T> operation) {
-        try {
-            return transactions.executeWrite(transaction -> {
-                // Serialize writes so concurrent exclusion checks cannot deadlock on each other.
-                try (Statement statement = transaction.getConnection().createStatement()) {
-                    statement.execute("LOCK TABLE orders IN SHARE ROW EXCLUSIVE MODE");
-                } catch (SQLException e) {
-                    throw new DataAccessException("Cannot lock orders for writing", e);
-                }
-                return operation.get();
-            });
-        } catch (DataAccessException e) {
-            if (e.getCause() instanceof PSQLException postgres
-                    && PSQLState.EXCLUSION_VIOLATION.getState().equals(postgres.getSQLState())) {
-                ServerErrorMessage error = postgres.getServerErrorMessage();
-                if (error != null && "orders_artist_album_key".equals(error.getConstraint())) {
-                    throw new Duplicate(e);
-                }
-            }
-            throw e;
-        }
+        return transactions.executeWrite(transaction -> operation.get());
     }
 
     @Override
@@ -73,11 +48,6 @@ class PostgresOrderStore implements OrderStore {
                 ? repository.listByArtist(pattern, stored)
                 : repository.listByReleaseDate(pattern, stored);
         return matches.stream().map(OrderRepository.Row::toOrder).toList();
-    }
-
-    @Override
-    public boolean duplicate(Long id, String artist, String album) {
-        return repository.duplicate(id, artist, album);
     }
 
     @Override

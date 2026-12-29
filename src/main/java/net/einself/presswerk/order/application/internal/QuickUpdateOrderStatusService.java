@@ -25,7 +25,7 @@ public final class QuickUpdateOrderStatusService implements QuickUpdateOrderStat
         if (!expected.quickTargets().contains(target)) {
             return new OrderWriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.INVALID_TRANSITION)));
         }
-        return OrderWriteOperation.execute(store, () -> {
+        return store.inWriteTransaction(() -> {
             if (!store.updateStatus(id, expected, target)) {
                 return new OrderWriteResult(null, List.of(new FieldError(STATUS.key, ErrorCode.CONFLICT)));
             }

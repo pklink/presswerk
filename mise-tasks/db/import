@@ -22,6 +22,7 @@ const sqliteSchema = `
     );
 `;
 const sqliteChecksums = [1195265508, 1942399770, -995263325, 1273382187, -1356821458, 355574682, 1690461753];
+const postgresMigrations = ["V1__create_orders_and_client_config.sql", "V2__allow_duplicate_orders.sql"];
 
 function normalizeSql(sql) {
     return sql.trim().split("'").map((part, index) => index % 2 === 0
@@ -127,16 +128,19 @@ function importBackup(args) {
         throw new Error("Provide a PostgreSQL URL with a database name and pass the username separately.");
     }
     const backup = readBackup(source);
-    const migration = readFileSync(new URL("../../src/main/resources/db/migration/postgresql/V1__create_orders_and_client_config.sql",
-        import.meta.url), "utf8");
-    const checksum = crc32(migration.replace(/[\r\n]/g, "")) | 0;
+    const migrations = postgresMigrations.map(script => {
+        const sql = readFileSync(new URL(`../../src/main/resources/db/migration/postgresql/${script}`, import.meta.url), "utf8");
+        const checksum = crc32(sql.replace(/[\r\n]/g, "")) | 0;
+        return {script, sql, checksum};
+    });
+    const history = migrations.map(({script, checksum}, index) => `('${index + 1}', '${script}', ${checksum})`).join(", ");
     const check = readFileSync(new URL("import-postgresql.sql", import.meta.url), "utf8");
     const sql = `
         BEGIN;
         SET LOCAL search_path TO pg_catalog, public;
         SET LOCAL lock_timeout TO '5s';
-        ${migration.replaceAll("CREATE TABLE ", "CREATE TEMP TABLE ")}
-        ${check.replace("FLYWAY_CHECKSUM", String(checksum))}
+        ${migrations.map(({sql}) => sql.replaceAll("CREATE TABLE ", "CREATE TEMP TABLE ")).join("\n")}
+        ${check.replace("EXPECTED_MIGRATIONS", history)}
         INSERT INTO public.orders SELECT * FROM jsonb_populate_recordset(NULL::public.orders, ${jsonForPostgres(backup.orders)});
         DELETE FROM public.client_config;
         INSERT INTO public.client_config

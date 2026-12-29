@@ -765,23 +765,33 @@ test("restores the list scroll position after a failed load and retry", async ({
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
 });
 
-test("rejects a duplicate order without losing the draft", async ({page}) => {
-    // Arrange
+test("saves and deletes matching orders independently", async ({page}) => {
     const album = "Duplicate smoke test album";
-    await createOrder(page, album);
-    await page.goto("/orders/new");
-    await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
-    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Duplicate draft");
-    await page.getByRole("checkbox", {name: "Preorder", exact: true}).check();
+    const first = await createOrder(page, album, "First pressing");
+    const second = await createOrder(page, album, "Replacement pressing");
+    expect(second).not.toBe(first);
 
-    // Act
-    await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
+    await page.goto("/orders");
+    const matches = page.getByRole("link", {name: album, exact: true});
+    await expect(matches).toHaveCount(2);
 
-    // Assert
-    await expect(page.locator("#spa-editor-artist-errors")).toHaveText("This record has already been added.");
-    await expect(page.getByRole("textbox", {name: "Notes", exact: true})).toHaveValue("Duplicate draft");
-    await expect(page.getByRole("checkbox", {name: "Preorder", exact: true})).toBeChecked();
+    await page.goto(first);
+    await expect(page.getByText("First pressing", {exact: true})).toBeVisible();
+    const firstId = first.split("/").at(-1);
+    await expect(page.locator("#spa-order-id")).toHaveText(`ID: ${firstId}`);
+    await page.getByRole("link", {name: "Delete", exact: true}).click();
+    await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${firstId}`);
+    await expect(page.getByText("First pressing", {exact: true})).toBeVisible();
+    await page.getByRole("button", {name: "Delete", exact: true}).click();
+
+    await expect(matches).toHaveCount(1);
+    await matches.click();
+    await expect(page).toHaveURL(second);
+    const secondId = second.split("/").at(-1);
+    await expect(page.locator("#spa-order-id")).toHaveText(`ID: ${secondId}`);
+    await page.getByRole("link", {name: "Delete", exact: true}).click();
+    await expect(page.locator("#spa-delete-order-id")).toHaveText(`ID: ${secondId}`);
+    await expect(page.getByText("Replacement pressing", {exact: true})).toBeVisible();
 });
 
 test("rejects a stale edit without losing the draft", async ({page, context}) => {

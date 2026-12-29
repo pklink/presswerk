@@ -6,7 +6,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 
 - **Scope:** Single user. No auth, roles, multi-tenancy, background jobs, or external APIs.
 - **Status:** Define statuses in `Order.Status`, translate labels in the message bundles. "Open" = `ORDERED` or `SHIPPED`, regardless of preorder classification.
-- **Duplicates:** `artist + album` is unique and case-sensitive. The PostgreSQL index enforces uniqueness; shared validation reports the error to the UI.
+- **Orders:** Multiple orders can share an artist and album. Manage each order by its ID.
 
 ## Backend
 

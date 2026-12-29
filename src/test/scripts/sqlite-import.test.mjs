@@ -14,8 +14,10 @@ const override = join(scratch, "compose.yml");
 const project = `presswerk-import-test-${randomUUID()}`;
 const compose = ["compose", "-p", project, "-f", "docker-compose.yml", "-f", override];
 const env = {...process.env, PRESSWERK_DB_PASSWORD: "import-test-only", DATABASE_PASSWORD: "import-test-only", PGPASSWORD: "import-test-only"};
-const migrationName = "V1__create_orders_and_client_config.sql";
-const postgresSchema = readFileSync(new URL(`src/main/resources/db/migration/postgresql/${migrationName}`, root), "utf8");
+const postgresMigrations = ["V1__create_orders_and_client_config.sql", "V2__allow_duplicate_orders.sql"].map(name => ({
+    name,
+    sql: readFileSync(new URL(`src/main/resources/db/migration/postgresql/${name}`, root), "utf8")
+}));
 const sqliteSchema = readFileSync(new URL("../resources/sqlite/v0.12.0.sql", import.meta.url), "utf8");
 let address;
 
@@ -43,14 +45,15 @@ function importFile(file, database) {
     return command("node", ["mise-tasks/db/import", file, url(database), "presswerk"]);
 }
 
-function createTarget(database, schema = "public") {
+function createTarget(database, schema = "public", migrations = postgresMigrations) {
     sql("postgres", `CREATE DATABASE ${database}`);
     const setup = schema === "public" ? "" : `CREATE SCHEMA ${schema}; SET search_path TO ${schema};`;
+    const history = migrations.map(({name, sql}, index) =>
+        `('${index + 1}', 'SQL', '${name}', ${crc32(sql.replace(/[\r\n]/g, "")) | 0}, true)`);
     sql(database, `${setup}
-        ${postgresSchema}
+        ${migrations.map(migration => migration.sql).join("\n")}
         CREATE TABLE flyway_schema_history (version text, type text, script text, checksum int, success boolean);
-        INSERT INTO flyway_schema_history VALUES
-            ('1', 'SQL', '${migrationName}', ${crc32(postgresSchema.replace(/[\r\n]/g, "")) | 0}, true);
+        INSERT INTO flyway_schema_history VALUES ${history.join(", ")};
     `);
 }
 
@@ -147,11 +150,26 @@ test("rejects a different SQLite V7 checksum", () => {
     assert.match(result.stderr, /Unexpected SQLite migration history/);
 });
 
-test("rejects a PostgreSQL target with a different duplicate index", () => {
+test("preserves existing orders and IDs when removing the duplicate constraint", () => {
+    const target = "upgrade_existing_orders";
+    const [initial, upgrade] = postgresMigrations;
+    createTarget(target, "public", [initial]);
+    const insert = `INSERT INTO orders (artist, album, notes, inserted_at, updated_at)
+                    VALUES ('Artist', 'Album', 'Original pressing', now(), now()) RETURNING id`;
+    const originalId = sql(target, insert);
+
+    sql(target, upgrade.sql);
+
+    const duplicateId = sql(target, insert.replace("Original pressing", "Replacement pressing"));
+    assert.notEqual(duplicateId, originalId);
+    assert.equal(sql(target, "SELECT id, artist, album, notes FROM orders ORDER BY id"),
+        `${originalId}|Artist|Album|Original pressing\n${duplicateId}|Artist|Album|Replacement pressing`);
+});
+
+test("rejects a PostgreSQL target with an unexpected unique index", () => {
     const file = source("wrong-target");
     createTarget("import_wrong_index");
     sql("import_wrong_index", `
-        ALTER TABLE orders DROP CONSTRAINT orders_artist_album_key;
         CREATE UNIQUE INDEX orders_artist_album_key ON orders ((coalesce(artist, '')), album);
     `);
 
