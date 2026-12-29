@@ -1,13 +1,6 @@
 /.gradle/
 /build/
 
-# Generated files from older Phoenix checkouts
-/_build/
-/deps/
-/.elixir_ls/
-/priv/static/assets/
-/priv/static/cache_manifest.json
-
 # Temporary files, for example, from tests.
 /tmp/
 
@@ -25,6 +18,3 @@ npm-debug.log
 
 # Local Docker configuration
 /.env
-
-# User-specific config file (copy from config/presswerk.example.json)
-/config/presswerk.json

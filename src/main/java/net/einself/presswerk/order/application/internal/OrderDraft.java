@@ -104,6 +104,10 @@ record OrderDraft(Details details, Set<OrderDraft.Field> suppliedFields, List<Fi
             return null;
         }
         String value = (String) raw;
+        if (value != null && value.indexOf('\0') >= 0) {
+            errors.add(new FieldError(field.key, ErrorCode.INVALID));
+            return null;
+        }
         if (value == null || value.isBlank()) {
             if ((field == ALBUM || field == STATUS) && input.containsKey(field.key)) {
                 errors.add(new FieldError(field.key, ErrorCode.REQUIRED));

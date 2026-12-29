@@ -3,21 +3,24 @@ package net.einself.presswerk.infrastructure.graphql;
 import graphql.ExecutionResult;
 import graphql.GraphQL;
 import io.micronaut.context.ApplicationContext;
+import net.einself.presswerk.infrastructure.database.TestDatabase;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -29,14 +32,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
 class GraphQLApiTest {
-    @TempDir Path temp;
+    @AutoClose private TestDatabase database;
     private final ObjectMapper json = new ObjectMapper();
     private ApplicationContext context;
     private GraphQL graphQL;
 
     @BeforeEach
-    void start() {
-        context = ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("orders.db").toString()));
+    void setUp() throws SQLException {
+        database = new TestDatabase();
+        start();
+    }
+
+    private void start() {
+        context = ApplicationContext.run(database.properties());
         graphQL = context.getBean(GraphQL.class);
     }
 
@@ -144,9 +152,9 @@ class GraphQLApiTest {
     }
 
     @Test
-    void listsAndGroupsOrdersLikePhoenix() {
+    void listsAndGroupsOrdersByReleaseMonth() {
         // Arrange
-        String arrange = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/arrange");
+        String arrange = document("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/arrange");
         create(arrange, Map.of("artist", "Zebra", "album", "First", "releaseDate", "2025-01-03"));
         create(arrange, Map.of("artist", "a Band", "album", "100%_ Hits", "releaseDate", "2025-01-02",
                 "status", "shipped", "preorder", true));
@@ -156,18 +164,33 @@ class GraphQLApiTest {
         create(arrange, Map.of("artist", "E Band", "album", "Later", "releaseDate", "2025-03-01"));
 
         // Act
-        String act = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/act");
+        String act = document("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/act");
         JsonNode result = execute(act, "OrdersAndDashboard", Map.of());
 
         // Assert
-        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/assert"));
+        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/assert"));
+    }
+
+    @Test
+    void preservesIsoYearZeroInOrderDates() {
+        // Arrange
+        String act = document("GraphQLApiTest/preservesIsoYearZeroInOrderDates/act");
+        Map<String, Object> input = Map.of("album", "Calendar test", "orderedAt", "0000-02-29", "releaseDate", "0001-01-01");
+
+        // Act
+        JsonNode result = execute(act, "CreateOrder", Map.of("input", input)).path("createOrder");
+
+        // Assert
+        assertThatJson(result).node("errors").isArray().isEmpty();
+        assertThatJson(result).node("order.orderedAt").isStringEqualTo("0000-02-29");
+        assertThatJson(result).node("order.releaseDate").isStringEqualTo("0001-01-01");
     }
 
     @Test
     void validationAndWritesReportTheSameFieldErrors() {
         // Arrange
         Map<String, Object> invalid = Map.of(
-                "album", " ", "status", "unknown", "price", "1.234", "releaseDate", "2026-02-30");
+                "album", " ", "status", "unknown", "notes", "A\0B", "price", "1.234", "releaseDate", "2026-02-30");
 
         // Act
         String act = document("GraphQLApiTest/validationAndWritesReportTheSameFieldErrors/act");
@@ -187,7 +210,7 @@ class GraphQLApiTest {
     void validatesEditsWithoutChangingTheOrder() {
         // Arrange
         String arrange = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/arrange");
-        String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.99")).asString();
+        String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.90")).asString();
 
         // Act
         String act = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/act");
@@ -257,23 +280,29 @@ class GraphQLApiTest {
         assertThatJson(repeatedDeletion).node("deleteOrder").isEqualTo(deleted);
     }
 
-    @Test
-    void reportsDuplicatesInValidationAndWrites() {
+    @ParameterizedTest
+    @ValueSource(ints = {0, 4096})
+    void reportsDuplicatesInValidationAndWrites(int extraTitleBytes) {
         // Arrange
+        byte[] titleBytes = new byte[extraTitleBytes];
+        new Random(185).nextBytes(titleBytes);
+        String titleSuffix = HexFormat.of().formatHex(titleBytes);
+        String album = "Record" + titleSuffix;
+        String otherAlbum = "record" + titleSuffix;
         String arrange = document("GraphQLApiTest/reportsDuplicatesInValidationAndWrites/arrange");
-        String id = create(arrange, Map.of("album", "Record")).asString();
-        String otherId = create(arrange, Map.of("album", "record")).asString();
+        String id = create(arrange, Map.of("album", album)).asString();
+        String otherId = create(arrange, Map.of("album", otherAlbum)).asString();
         List<Map<String, String>> duplicate = List.of(Map.of("field", "artist", "code", "DUPLICATE"));
-        Map<String, Object> input = Map.of("input", Map.of("artist", " ", "album", "Record"));
+        Map<String, Object> input = Map.of("input", Map.of("artist", " ", "album", album));
 
         // Act
         String act = document("GraphQLApiTest/reportsDuplicatesInValidationAndWrites/act");
         JsonNode sameRecord = execute(act, "ValidateOrder",
-                Map.of("id", id, "input", Map.of("album", "Record"))).path("validateOrder");
+                Map.of("id", id, "input", Map.of("album", album))).path("validateOrder");
         JsonNode validation = execute(act, "ValidateOrder", input).path("validateOrder");
         JsonNode creation = execute(act, "CreateOrder", input).at("/createOrder/errors");
         JsonNode update = execute(act, "UpdateOrder",
-                Map.of("id", otherId, "version", "1", "input", Map.of("album", "Record"))).at("/updateOrder/errors");
+                Map.of("id", otherId, "version", "1", "input", Map.of("album", album))).at("/updateOrder/errors");
         JsonNode persisted = execute(act, "OrderAlbum", Map.of("id", otherId));
 
         // Assert
@@ -281,7 +310,7 @@ class GraphQLApiTest {
         assertThatJson(validation).isEqualTo(duplicate);
         assertThatJson(creation).isEqualTo(duplicate);
         assertThatJson(update).isEqualTo(duplicate);
-        assertThatJson(persisted).node("order.album").isStringEqualTo("record");
+        assertThatJson(persisted).node("order.album").isStringEqualTo(otherAlbum);
     }
 
     @Test
@@ -343,18 +372,12 @@ class GraphQLApiTest {
 
         // Act
         String act = document("GraphQLApiTest/competingInsertsCannotBothSaveTheSameAlbumWithoutAnArtist/act");
-        CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreateOrder").variables(variables));
-        CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreateOrder").variables(variables));
-        List<ExecutionResult> completed = Stream.of(first.join(), second.join()).toList();
+        CompletableFuture<JsonNode> first = CompletableFuture.supplyAsync(() -> execute(act, "CreateOrder", variables));
+        CompletableFuture<JsonNode> second = CompletableFuture.supplyAsync(() -> execute(act, "CreateOrder", variables));
+        List<JsonNode> results = Stream.of(first.join(), second.join()).map(result -> result.path("createOrder")).toList();
         JsonNode persisted = execute(act, "OrderIds", Map.of()).path("orders");
 
         // Assert
-        List<JsonNode> results = completed.stream().map(result -> {
-            assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
-            return json.valueToTree(result.getData()).path("createOrder");
-        }).toList();
         assertEquals(1, results.stream().filter(result -> result.path("errors").isEmpty()).count());
         assertEquals(1, results.stream().filter(result -> "DUPLICATE".equals(result.at("/errors/0/code").asString()))
                 .count());

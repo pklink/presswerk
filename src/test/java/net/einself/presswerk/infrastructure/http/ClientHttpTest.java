@@ -2,16 +2,18 @@ package net.einself.presswerk.infrastructure.http;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.runtime.server.EmbeddedServer;
+import net.einself.presswerk.infrastructure.database.TestDatabase;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.Map;
 
 import static net.einself.presswerk.infrastructure.graphql.GraphQLFixtures.document;
@@ -22,19 +24,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
 class ClientHttpTest {
-    @TempDir Path temp;
+    @AutoClose private TestDatabase database;
     private final ObjectMapper json = new ObjectMapper();
     private EmbeddedServer server;
     private HttpClient client;
 
-    private void start() {
+    private void start() throws SQLException {
         start("");
     }
 
-    private void start(String publicOrigin) {
-        server = ApplicationContext.run(EmbeddedServer.class, Map.of(
-                "micronaut.server.port", -1, "presswerk.database-path", temp.resolve("client.db").toString(),
-                "graphql.path", "/api/graphql", "presswerk.public-origin", publicOrigin));
+    private void start(String publicOrigin) throws SQLException {
+        database = new TestDatabase();
+        Map<String, Object> properties = new HashMap<>(database.properties());
+        properties.putAll(Map.of("micronaut.server.port", -1, "graphql.path", "/api/graphql",
+                "presswerk.public-origin", publicOrigin));
+        server = ApplicationContext.run(EmbeddedServer.class, properties);
         client = HttpClient.newHttpClient();
     }
 

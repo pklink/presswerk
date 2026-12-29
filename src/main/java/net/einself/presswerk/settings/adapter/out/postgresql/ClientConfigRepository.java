@@ -1,4 +1,4 @@
-package net.einself.presswerk.settings.adapter.out.sqlite;
+package net.einself.presswerk.settings.adapter.out.postgresql;
 
 import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.MappedEntity;
@@ -9,7 +9,7 @@ import io.micronaut.data.repository.GenericRepository;
 
 import java.util.List;
 
-@JdbcRepository(dialect = Dialect.ANSI)
+@JdbcRepository(dialect = Dialect.POSTGRES)
 interface ClientConfigRepository extends GenericRepository<ClientConfigRepository.Row, String> {
     @MappedEntity("client_config")
     record Row(@Id String key, String value, long version) {}

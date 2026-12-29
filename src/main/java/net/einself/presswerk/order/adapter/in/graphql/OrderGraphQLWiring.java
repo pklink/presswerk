@@ -78,7 +78,7 @@ class OrderGraphQLWiring implements GraphQLFeature {
                 .dataFetcher("updatedAt", env -> env.<Order>getSource().updatedAt().toString())
                 .dataFetcher("price", env -> {
                     BigDecimal price = env.<Order>getSource().price();
-                    return price == null ? null : price.toPlainString();
+                    return price == null ? null : price.stripTrailingZeros().toPlainString();
                 }));
     }
 }

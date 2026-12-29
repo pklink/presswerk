@@ -14,7 +14,6 @@ java {
 
 application {
     mainClass = 'net.einself.presswerk.Application'
-    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
 def micronaut = 'io.micronaut.platform:micronaut-platform:5.2.10'
@@ -28,8 +27,9 @@ dependencies {
     implementation 'io.micronaut.graphql:micronaut-graphql'
     implementation 'io.micronaut.data:micronaut-data-jdbc'
     implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     implementation 'org.jmolecules:jmolecules-hexagonal-architecture:2.1.0'
-    implementation 'org.xerial:sqlite-jdbc:3.55.0.0'
+    implementation 'org.postgresql:postgresql'
     runtimeOnly 'ch.qos.logback:logback-classic'
 
     testImplementation platform('org.junit:junit-bom:6.1.3')
@@ -37,17 +37,10 @@ dependencies {
     testImplementation 'org.jmolecules.integrations:jmolecules-archunit:0.34.0'
     testImplementation 'net.javacrumbs.json-unit:json-unit-assertj:6.4.0'
     testImplementation 'org.mockito:mockito-core:5.25.0'
+    testImplementation 'org.testcontainers:testcontainers-postgresql:2.0.5'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
-    jvmArgs '--enable-native-access=ALL-UNNAMED'
-    // The test copies this optional Phoenix database before opening it in Java.
-    def phoenixDb = providers.gradleProperty('phoenixDb')
-    if (phoenixDb.isPresent()) {
-        inputs.file(phoenixDb.get())
-        systemProperty 'presswerk.phoenixDb', file(phoenixDb.get()).absolutePath
-        outputs.upToDateWhen { false }
-    }
 }

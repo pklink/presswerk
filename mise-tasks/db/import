@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+//MISE description="Import a Presswerk v0.12.0 SQLite backup into an unused PostgreSQL database"
+//MISE tools={"conda:postgresql"="17"}
+
+import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import {crc32} from "node:zlib";
+
+const sqliteSchema = `
+    CREATE TABLE orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, artist TEXT NULL, album TEXT NOT NULL, shop TEXT,
+        ordered_at TEXT, release_date TEXT, status TEXT DEFAULT 'ordered' NOT NULL, cover_url TEXT,
+        article_url TEXT, order_url TEXT, notes TEXT, inserted_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1,
+        preorder INTEGER NOT NULL DEFAULT 0 CHECK (preorder IN (0, 1))
+    );
+    CREATE UNIQUE INDEX orders_artist_album_index ON orders ((coalesce(artist, '')), album);
+    CREATE INDEX orders_status_index ON orders (status);
+    CREATE TABLE client_config (
+        key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL, version INTEGER NOT NULL CHECK (version > 0)
+    );
+`;
+const sqliteChecksums = [1195265508, 1942399770, -995263325, 1273382187, -1356821458, 355574682, 1690461753];
+
+function normalizeSql(sql) {
+    return sql.trim().split("'").map((part, index) => index % 2 === 0
+        ? part.replace(/"\b(\w+)\b"/g, "$1").replace(/\s*([(),])\s*/g, "$1").replace(/\s+/g, " ").toLowerCase()
+        : part).join("'");
+}
+
+function utcTimestamp(value) {
+    const timestamp = value.replace(" ", "T");
+    return timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`;
+}
+
+function postgresDate(value) {
+    return value?.replace(/^0000(-\d{2}-\d{2})$/, "0001$1 BC") ?? null;
+}
+
+function checkText(row, label) {
+    for (const [field, value] of Object.entries(row)) {
+        if (typeof value === "string" && value.includes("\0")) {
+            throw new Error(`${label}: ${field} contains U+0000. Correct the field in a copy of the SQLite database and retry.`);
+        }
+    }
+}
+
+function readBackup(source) {
+    const sqlite = new DatabaseSync(source, {readOnly: true});
+    try {
+        sqlite.exec("BEGIN");
+        const schema = sqlite.prepare(`
+            SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
+                AND lower(tbl_name) IN ('preorders', 'orders', 'client_config')
+        `).all().map(row => normalizeSql(row.sql ?? "")).sort();
+        const expected = sqliteSchema.trim().slice(0, -1).split(";").map(normalizeSql).sort();
+        if (JSON.stringify(schema) !== JSON.stringify(expected)) {
+            throw new Error("Expected the Presswerk SQLite V7 schema from v0.12.0. Upgrade older installations to v0.12.0 first.");
+        }
+        const history = sqlite.prepare(`
+            SELECT version, type, checksum, success FROM flyway_schema_history
+            WHERE version IS NOT NULL OR success <> 1 ORDER BY installed_rank
+        `).all();
+        const first = history[0];
+        const hasBaseline = first?.type === "BASELINE";
+        const baseline = hasBaseline ? Number(first.version) : 0;
+        const migrations = history.slice(hasBaseline ? 1 : 0);
+        const validBaseline = !hasBaseline || (first.success === 1 && /^[0-4]$/.test(first.version));
+        if (!validBaseline || migrations.length !== sqliteChecksums.length - baseline || migrations.some((row, index) => {
+            const version = baseline + index + 1;
+            // Some SQLite V7 databases recorded this alternate checksum for the same final schema.
+            const checksumMatches = row.checksum === sqliteChecksums[version - 1]
+                || (version === 7 && row.checksum === -1508791703);
+            return row.version !== String(version) || row.type !== "SQL" || row.success !== 1 || !checksumMatches;
+        })) {
+            throw new Error("Unexpected SQLite migration history. A successful Presswerk V7 migration is required.");
+        }
+        if (sqlite.prepare("PRAGMA quick_check").get().quick_check !== "ok") {
+            throw new Error("SQLite integrity check failed.");
+        }
+
+        const orders = sqlite.prepare(`
+            SELECT id, artist, album, shop, ordered_at, release_date, status, cover_url, article_url, order_url,
+                   notes, inserted_at, updated_at, CAST(price AS TEXT) AS price, version, preorder
+            FROM orders
+        `);
+        const settings = sqlite.prepare("SELECT key, value, version FROM client_config");
+        const sequence = sqlite.prepare(`
+            SELECT max(coalesce((SELECT max(id) FROM orders), 0),
+                       coalesce((SELECT seq FROM sqlite_sequence WHERE name = 'orders'), 0), 0) AS id
+        `);
+        for (const statement of [orders, settings, sequence]) {
+            statement.setReadBigInts(true);
+        }
+        const orderRows = orders.all();
+        for (const order of orderRows) {
+            checkText(order, `SQLite order ${order.id}`);
+            order.ordered_at = postgresDate(order.ordered_at);
+            order.release_date = postgresDate(order.release_date);
+            order.inserted_at = utcTimestamp(order.inserted_at);
+            order.updated_at = utcTimestamp(order.updated_at);
+        }
+        const settingRows = settings.all();
+        for (const setting of settingRows) {
+            checkText(setting, `SQLite setting ${JSON.stringify(setting.key)}`);
+        }
+        return {orders: orderRows, settings: settingRows, nextId: BigInt(sequence.get().id) + 1n};
+    } finally {
+        sqlite.close();
+    }
+}
+
+function jsonForPostgres(rows) {
+    const json = JSON.stringify(rows, (_, value) => typeof value === "bigint" ? value.toString() : value);
+    return `convert_from(decode('${Buffer.from(json).toString("base64")}', 'base64'), 'UTF8')::jsonb`;
+}
+
+function importBackup(args) {
+    if (args.length !== 3 || !args[2].trim()) {
+        throw new Error("Usage: mise run db:import -- <sqlite-backup-file> <postgres-url> <postgres-user>");
+    }
+    const [source, connection, username] = args;
+    const url = new URL(connection.replace(/^jdbc:/, ""));
+    if (!["postgresql:", "postgres:"].includes(url.protocol) || url.pathname.length < 2
+        || url.username || url.password || url.searchParams.has("user") || url.searchParams.has("password")) {
+        throw new Error("Provide a PostgreSQL URL with a database name and pass the username separately.");
+    }
+    const backup = readBackup(source);
+    const migration = readFileSync(new URL("../../src/main/resources/db/migration/postgresql/V1__create_orders_and_client_config.sql",
+        import.meta.url), "utf8");
+    const checksum = crc32(migration.replace(/[\r\n]/g, "")) | 0;
+    const check = readFileSync(new URL("import-postgresql.sql", import.meta.url), "utf8");
+    const sql = `
+        BEGIN;
+        SET LOCAL search_path TO pg_catalog, public;
+        SET LOCAL lock_timeout TO '5s';
+        ${migration.replaceAll("CREATE TABLE ", "CREATE TEMP TABLE ")}
+        ${check.replace("FLYWAY_CHECKSUM", String(checksum))}
+        INSERT INTO public.orders SELECT * FROM jsonb_populate_recordset(NULL::public.orders, ${jsonForPostgres(backup.orders)});
+        DELETE FROM public.client_config;
+        INSERT INTO public.client_config
+            SELECT * FROM jsonb_populate_recordset(NULL::public.client_config, ${jsonForPostgres(backup.settings)});
+        ALTER SEQUENCE public.orders_id_seq RESTART WITH ${backup.nextId};
+        COMMIT;
+    `;
+    const env = {...process.env};
+    if (env.DATABASE_PASSWORD) {
+        env.PGPASSWORD = env.DATABASE_PASSWORD;
+    }
+    const options = ["-X", "--quiet", "--set=ON_ERROR_STOP=1", "--dbname", url.href, "--username", username, "--file=-"];
+    if (!process.stdin.isTTY) {
+        options.push("--no-password");
+    }
+    const result = spawnSync("psql", options, {input: sql, stdio: ["pipe", "inherit", "inherit"], env});
+    if (result.error?.code === "ENOENT") {
+        throw new Error("Could not run psql. Make sure the PostgreSQL client is on PATH.");
+    }
+    if (result.error && result.status === null) {
+        throw result.error;
+    }
+    if (result.status !== 0) {
+        throw new Error("PostgreSQL import failed.");
+    }
+    console.log(`Imported ${backup.orders.length} orders and ${backup.settings.length} settings. Next order ID: ${backup.nextId}`);
+}
+
+try {
+    importBackup(process.argv.slice(2));
+} catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+}

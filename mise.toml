@@ -7,6 +7,10 @@ node = "26"
 description = "Set up the local development environment"
 run = ["./gradlew classes", "npm --prefix frontend ci --no-audit --no-fund", "git config core.hooksPath .githooks"]
 
+[tasks."dev:db"]
+description = "Start PostgreSQL for local development"
+run = "docker compose -p presswerk-dev -f docker-compose.yml -f docker-compose.dev.yml up -d --wait db"
+
 [tasks."dev:backend"]
 alias = "dev"
 description = "Build and start the Micronaut backend"

@@ -1,1 +1,0 @@
-ALTER TABLE preorders ADD COLUMN price DECIMAL(10,2);

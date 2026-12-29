@@ -1,0 +1,12 @@
+mutation CreateOrder($input: OrderInput!) {
+  createOrder(input: $input) {
+    order {
+      orderedAt
+      releaseDate
+    }
+    errors {
+      field
+      code
+    }
+  }
+}

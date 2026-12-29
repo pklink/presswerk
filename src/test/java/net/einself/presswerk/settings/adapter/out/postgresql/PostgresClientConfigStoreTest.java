@@ -1,4 +1,4 @@
-package net.einself.presswerk.settings.adapter.out.sqlite;
+package net.einself.presswerk.settings.adapter.out.postgresql;
 
 import io.micronaut.transaction.TransactionCallback;
 import io.micronaut.transaction.TransactionOperations;
@@ -24,11 +24,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class SqliteClientConfigStoreTest {
+class PostgresClientConfigStoreTest {
     private final ClientConfigRepository repository = mock(ClientConfigRepository.class);
     private final TransactionOperations<Connection> transactions = mock();
     private final TransactionStatus<Connection> status = mock();
-    private final SqliteClientConfigStore store = new SqliteClientConfigStore(repository, transactions);
+    private final PostgresClientConfigStore store = new PostgresClientConfigStore(repository, transactions);
 
     @BeforeEach
     void runWriteCallback() {

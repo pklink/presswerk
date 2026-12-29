@@ -1,6 +1,6 @@
 # Presswerk
 
-**Keep track of your vinyl orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
+**Keep track of your vinyl orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login and stores your records in PostgreSQL.
 
 <p>
   <img src="docs/screenshots/order-dashboard.png" alt="Desktop dashboard with order counts and open orders by release month" width="960">
@@ -17,7 +17,7 @@
 - Change the interface language (English or German) and display currency in Settings.
 - Light, Dark, and System are saved per browser. Choose them in Settings or the mobile gear menu.
 
-Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
+Presswerk uses Java 25, Micronaut, GraphQL, PostgreSQL, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
@@ -36,9 +36,10 @@ mise run setup
 
 `mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
 
-Start Micronaut in the first terminal:
+With Docker running, start the development database and Micronaut in the first terminal:
 
 ```sh
+mise run dev:db
 mise run dev:backend
 ```
 
@@ -52,7 +53,7 @@ Open <http://127.0.0.1:5173>.
 
 Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, or set `PORT` on both tasks to use a different backend port.
 
-The backend creates `presswerk-java.db` at first startup. Set `DATABASE_PATH` on the backend task to use another file. Back up an existing database before pointing the app at it, since startup runs pending migrations.
+`mise run dev:db` waits for PostgreSQL and reuses the same development database on later runs. Its port is available only on `127.0.0.1:5432`. If you set `PRESSWERK_DB_PASSWORD` in `.env`, pass the same password as `DATABASE_PASSWORD` to `dev:backend`. For a different PostgreSQL instance, skip `dev:db` and set `DATABASE_URL` (a JDBC URL), `DATABASE_USER`, and `DATABASE_PASSWORD` on `dev:backend`. Flyway initializes empty databases and applies pending migrations at startup.
 
 To try the built UI without Vite's development server, [build the Docker images from this checkout](#build-from-source).
 
@@ -99,7 +100,9 @@ Download `docker-compose.yml` from the release you want to run. In the same dire
 PRESSWERK_VERSION=vX.Y.Z
 ```
 
-Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. It forwards `/graphql` over the Compose network. SQLite stays at `/data/presswerk.db` in the `presswerk-data` volume. Flyway initializes empty volumes and applies pending migrations at startup.
+If you already run Presswerk with SQLite, follow the [SQLite to PostgreSQL migration guide](docs/migrate-to-postgresql.md) before upgrading.
+
+Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. PostgreSQL uses the `presswerk-postgres` volume, and Flyway initializes the schema at backend startup. Set `PRESSWERK_DB_PASSWORD` in `.env` before first startup to use your own database password. Changing it later does not change the password already stored in PostgreSQL.
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
@@ -107,11 +110,11 @@ Behind an HTTPS reverse proxy, add `PRESSWERK_PUBLIC_ORIGIN=https://presswerk.ex
 
 ### Build from source
 
-From a full repository checkout, run `docker compose up -d --build --pull never` and open <http://localhost:4000>.
+From a full repository checkout, run `docker compose pull db` followed by `docker compose up -d --build --pull never` and open <http://localhost:4000>.
 
 ## Development and contributing
 
-To run tests and checks:
+With Docker running, run the checks. The integration suite creates isolated databases in a temporary PostgreSQL container:
 
 ```sh
 mise run check
@@ -124,13 +127,11 @@ mise exec -- npm --prefix frontend exec -- playwright install chromium
 mise run browser
 ```
 
-The suite builds both Docker images and starts a separate Compose project with Caddy on `127.0.0.1:4180` and a temporary SQLite volume. CI runs both checks before publishing the images.
+The suite builds both Docker images and starts a separate Compose project with Caddy on `127.0.0.1:4180` and a temporary PostgreSQL volume. CI runs both checks before publishing the images.
 
 Bug reports and suggestions are welcome. To contribute code, fork the repository, create a branch, run the checks above, and open a pull request with a short description. Please keep the app simple and single-user, and support both UI languages.
 
-For a compatibility check on an existing Phoenix database with at least one preorder, run `mise exec -- ./gradlew check -PphoenixDb=/path/to/presswerk.db`. The test snapshots the source database read-only and writes only to the copy.
-
-Add new database changes as versioned SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged so Flyway can validate their checksums.
+Add new database changes as versioned SQL migrations in `src/main/resources/db/migration/postgresql`. Keep applied migrations unchanged so Flyway can validate their checksums.
 
 UI strings live in `frontend/src/messages.properties` and `frontend/src/messages_de.properties`. Add new strings to both bundles.
 
