@@ -5,32 +5,24 @@ import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Value;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
-import org.flywaydb.core.api.FlywayException;
-import org.sqlite.SQLiteConfig;
-import org.sqlite.SQLiteDataSource;
+import org.flywaydb.core.Flyway;
+import org.postgresql.ds.PGSimpleDataSource;
 
 import javax.sql.DataSource;
-import java.nio.file.Path;
-import java.sql.SQLException;
 
 @Context
 @Factory
 class Database {
-    private final SQLiteDataSource dataSource;
+    private final PGSimpleDataSource dataSource;
 
-    Database(@Value("${presswerk.database-path}") String databasePath) throws SQLException {
-        Path path = Path.of(databasePath).toAbsolutePath();
-        String url = "jdbc:sqlite:" + path;
-        SQLiteConfig config = new SQLiteConfig();
-        // Micronaut marks read connections as read-only after opening them.
-        config.setExplicitReadOnly(true);
-        dataSource = new SQLiteDataSource(config);
+    Database(@Value("${presswerk.database-url}") String url,
+             @Value("${presswerk.database-user}") String user,
+             @Value("${presswerk.database-password}") String password) {
+        dataSource = new PGSimpleDataSource();
         dataSource.setUrl(url);
-        try {
-            DatabaseMigrations.migrate(url);
-        } catch (SQLException | FlywayException e) {
-            throw new SQLException("Could not initialize Presswerk database " + path + ": " + e.getMessage(), e);
-        }
+        dataSource.setUser(user);
+        dataSource.setPassword(password);
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration/postgresql").load().migrate();
     }
 
     @Singleton

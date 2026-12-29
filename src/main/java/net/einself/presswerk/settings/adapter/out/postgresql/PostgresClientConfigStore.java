@@ -1,4 +1,4 @@
-package net.einself.presswerk.settings.adapter.out.sqlite;
+package net.einself.presswerk.settings.adapter.out.postgresql;
 
 import io.micronaut.transaction.TransactionOperations;
 import jakarta.inject.Singleton;
@@ -13,11 +13,11 @@ import java.util.Map;
 
 @SecondaryAdapter
 @Singleton
-class SqliteClientConfigStore implements ClientConfigStore {
+class PostgresClientConfigStore implements ClientConfigStore {
     private final ClientConfigRepository repository;
     private final TransactionOperations<Connection> transactions;
 
-    SqliteClientConfigStore(ClientConfigRepository repository, TransactionOperations<Connection> transactions) {
+    PostgresClientConfigStore(ClientConfigRepository repository, TransactionOperations<Connection> transactions) {
         this.repository = repository;
         this.transactions = transactions;
     }

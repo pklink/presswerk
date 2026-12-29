@@ -1,22 +1,22 @@
 # Presswerk
 
-Personal web app for tracking vinyl orders (single user, no login). The Java backend uses Micronaut, GraphQL, and SQLite. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
+Personal web app for tracking vinyl orders (single user, no login). The Java backend uses Micronaut, GraphQL, and PostgreSQL. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
 
 ## Product rules
 
 - **Scope:** Single user. No auth, roles, multi-tenancy, background jobs, or external APIs.
 - **Status:** Define statuses in `Order.Status`, translate labels in the message bundles. "Open" = `ORDERED` or `SHIPPED`, regardless of preorder classification.
-- **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.
+- **Duplicates:** `artist + album` is unique and case-sensitive. The PostgreSQL index enforces uniqueness; shared validation reports the error to the UI.
 
 ## Backend
 
 - **Java:** Use explicit types instead of `var`.
-- **Database:** Add versioned Flyway SQL migrations in `src/main/resources/db/migration`. Keep applied migrations unchanged.
+- **Database:** Add versioned Flyway SQL migrations in `src/main/resources/db/migration/postgresql`. Keep applied migrations unchanged. The one-time SQLite import task lives in `mise-tasks/db`.
 
 ## Hexagonal architecture
 
 - **Per feature** (`order`, `settings`): `application/port/in` for use-case interfaces, `application/port/out` for outgoing interfaces, `application/internal` for use-case logic.
-- **Adapters:** `adapter/in/graphql` calls incoming ports; `adapter/out/sqlite` implements outgoing ports.
+- **Adapters:** `adapter/in/graphql` calls incoming ports; `adapter/out/postgresql` implements outgoing ports.
 - **Wiring:** Micronaut factories in `configuration`. Skip pass-through services (see `ListOrders` in `OrderBeans`).
 - **Boundaries:** No dependencies from `application` to `adapter` or `infrastructure`. Follow existing jMolecules annotations. See `ArchitectureTest`.
 - **Example:** `CreateOrderDataFetcher` → `CreateOrder` (implemented by `CreateOrderService`) → `OrderStore`.
@@ -34,7 +34,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 ## Tests
 
 - **JUnit:** Use `// Arrange`, `// Act`, and `// Assert`. Test one scenario per method; parameterize input variants and keep dependent steps together. Use `@Tag("integration")` on integration test classes only.
-- **Test databases:** Run integration and browser tests against temporary SQLite databases.
+- **Test databases:** Run integration and browser tests against isolated PostgreSQL databases. SQLite fixtures are used only to test imports.
 - **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-order.graphql`). Do not share fixtures across tests.
 
 ## Workflow

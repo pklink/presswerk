@@ -3,18 +3,19 @@ package net.einself.presswerk.infrastructure.graphql;
 import graphql.ExecutionResult;
 import graphql.GraphQL;
 import io.micronaut.context.ApplicationContext;
+import net.einself.presswerk.infrastructure.database.TestDatabase;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,14 +30,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")
 class GraphQLApiTest {
-    @TempDir Path temp;
+    @AutoClose private TestDatabase database;
     private final ObjectMapper json = new ObjectMapper();
     private ApplicationContext context;
     private GraphQL graphQL;
 
     @BeforeEach
-    void start() {
-        context = ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("orders.db").toString()));
+    void setUp() throws SQLException {
+        database = new TestDatabase();
+        start();
+    }
+
+    private void start() {
+        context = ApplicationContext.run(database.properties());
         graphQL = context.getBean(GraphQL.class);
     }
 
@@ -187,7 +193,7 @@ class GraphQLApiTest {
     void validatesEditsWithoutChangingTheOrder() {
         // Arrange
         String arrange = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/arrange");
-        String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.99")).asString();
+        String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.90")).asString();
 
         // Act
         String act = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/act");

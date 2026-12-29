@@ -1,4 +1,4 @@
-package net.einself.presswerk.order.adapter.out.sqlite;
+package net.einself.presswerk.order.adapter.out.postgresql;
 
 import io.micronaut.data.exceptions.DataAccessException;
 import io.micronaut.transaction.TransactionOperations;
@@ -7,7 +7,9 @@ import net.einself.presswerk.order.application.Order;
 import net.einself.presswerk.order.application.OrderSort;
 import net.einself.presswerk.order.application.port.out.OrderStore;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.sqlite.SQLiteException;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.PSQLState;
+import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.Connection;
 import java.time.Clock;
@@ -17,16 +19,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
-
 @SecondaryAdapter
 @Singleton
-class SqliteOrderStore implements OrderStore {
+class PostgresOrderStore implements OrderStore {
     private final OrderRepository repository;
     private final TransactionOperations<Connection> transactions;
     private final Clock clock;
 
-    SqliteOrderStore(OrderRepository repository, TransactionOperations<Connection> transactions, Clock clock) {
+    PostgresOrderStore(OrderRepository repository, TransactionOperations<Connection> transactions, Clock clock) {
         this.repository = repository;
         this.transactions = transactions;
         this.clock = clock;
@@ -37,8 +37,11 @@ class SqliteOrderStore implements OrderStore {
         try {
             return transactions.executeWrite(transaction -> operation.get());
         } catch (DataAccessException e) {
-            if (e.getCause() instanceof SQLiteException sqlite && sqlite.getResultCode() == SQLITE_CONSTRAINT_UNIQUE) {
-                throw new Duplicate(e);
+            if (e.getCause() instanceof PSQLException postgres && PSQLState.UNIQUE_VIOLATION.getState().equals(postgres.getSQLState())) {
+                ServerErrorMessage error = postgres.getServerErrorMessage();
+                if (error != null && "orders_artist_album_index".equals(error.getConstraint())) {
+                    throw new Duplicate(e);
+                }
             }
             throw e;
         }

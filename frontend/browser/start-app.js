@@ -8,14 +8,20 @@ const options = {
     env: {...process.env, PRESSWERK_VERSION: project},
     stdio: "inherit"
 };
+const pull = spawnSync("docker", [...compose, "pull", "--policy", "missing", "db"], options);
+if (pull.error || pull.status !== 0) {
+    throw pull.error ?? new Error("Could not pull the PostgreSQL image");
+}
 const app = spawn("docker", [...compose, "up", "--build", "--pull", "never", "--abort-on-container-exit"], options);
 
 app.on("error", error => console.error(error));
 process.once("SIGTERM", () => app.kill("SIGTERM"));
 app.once("close", (code, signal) => {
-    const cleanup = spawnSync("docker", [...compose, "down", "--volumes", "--rmi", "all"], options);
+    const cleanup = spawnSync("docker", [...compose, "down", "--volumes"], options);
     if (cleanup.error) {
         console.error(cleanup.error);
     }
+    spawnSync("docker", ["image", "rm",
+        `ghcr.io/pklink/presswerk-backend:${project}`, `ghcr.io/pklink/presswerk-frontend:${project}`], options);
     process.exitCode = (code ?? (signal === "SIGTERM" ? 0 : 1)) || (cleanup.status ?? 1);
 });

@@ -1,4 +1,4 @@
-package net.einself.presswerk.order.adapter.out.sqlite;
+package net.einself.presswerk.order.adapter.out.postgresql;
 
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.annotation.GeneratedValue;
@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-@JdbcRepository(dialect = Dialect.ANSI)
+@JdbcRepository(dialect = Dialect.POSTGRES)
 interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
     @MappedEntity("orders")
     record Row(@Id @GeneratedValue @Nullable Long id, @Nullable String artist, String album, @Nullable String shop,
@@ -28,24 +28,18 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
         Order toOrder() {
             return new Order(id, artist, album, shop, date(orderedAt), date(releaseDate),
                     Order.Status.valueOf(status.toUpperCase(Locale.ROOT)), coverUrl, articleUrl, orderUrl,
-                    notes, timestamp(insertedAt), timestamp(updatedAt), price, version, preorder);
+                    notes, Instant.parse(insertedAt), Instant.parse(updatedAt), price, version, preorder);
         }
 
         private static LocalDate date(String value) {
             return value == null ? null : LocalDate.parse(value);
         }
-
-        private static Instant timestamp(String value) {
-            // Phoenix stored UTC timestamps with a space separator and without a zone suffix.
-            String iso = value.replace(' ', 'T');
-            return Instant.parse(iso.endsWith("Z") ? iso : iso + "Z");
-        }
     }
 
     String FILTERED = """
             SELECT * FROM orders
-            WHERE (:pattern IS NULL OR artist LIKE :pattern ESCAPE '!' OR album LIKE :pattern ESCAPE '!')
-              AND (:status IS NULL OR status = :status)
+            WHERE (CAST(:pattern AS text) IS NULL OR artist ILIKE :pattern ESCAPE '!' OR album ILIKE :pattern ESCAPE '!')
+              AND (CAST(:status AS text) IS NULL OR status = :status)
             """;
 
     Optional<Row> findById(long id);
@@ -73,16 +67,16 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
             """)
     int updateStatus(long id, String expected, String target, String updatedAt);
 
-    @Query(FILTERED + "ORDER BY lower(artist), lower(album), id")
+    @Query(FILTERED + "ORDER BY lower(artist) NULLS FIRST, lower(album), id")
     List<Row> listByArtist(@Nullable String pattern, @Nullable String status);
 
-    @Query(FILTERED + "ORDER BY release_date IS NULL, release_date, lower(artist), id")
+    @Query(FILTERED + "ORDER BY release_date, lower(artist) NULLS FIRST, id")
     List<Row> listByReleaseDate(@Nullable String pattern, @Nullable String status);
 
     @Query("""
             SELECT EXISTS (
                 SELECT 1 FROM orders
-                WHERE coalesce(artist, '') = coalesce(:artist, '') AND album = :album AND id IS NOT :id
+                WHERE coalesce(artist, '') = coalesce(:artist, '') AND album = :album AND id IS DISTINCT FROM :id
             )
             """)
     boolean duplicate(@Nullable Long id, @Nullable String artist, String album);

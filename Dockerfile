@@ -22,12 +22,10 @@ COPY src/main src/main
 RUN ./gradlew --no-daemon installDist
 
 FROM eclipse-temurin:25-jre-noble AS backend
-RUN install -d -o 65534 -g 65534 /data
 WORKDIR /app
 COPY --from=backend-build /workspace/build/install/presswerk ./
 
-ENV MICRONAUT_SERVER_HOST=0.0.0.0 \
-    DATABASE_PATH=/data/presswerk.db
+ENV MICRONAUT_SERVER_HOST=0.0.0.0
 USER 65534:65534
 EXPOSE 4000
 CMD ["/app/bin/presswerk"]
