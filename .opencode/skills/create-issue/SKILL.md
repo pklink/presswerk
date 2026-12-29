@@ -1,9 +1,9 @@
 ---
-name: user-story-creator
+name: create-issue
 description: Create Presswerk feature and technical task issues when asked to create an issue, ticket, or story, including "Erstelle ein Issue" or "Erstelle ein Ticket". Draft first, publish after approval. Not for bugs or implementation.
 ---
 
-# User Story Creator
+# Create Issue
 
 - Repository: `pklink/presswerk`.
 - Conversation: user's language. Title and body: English.
