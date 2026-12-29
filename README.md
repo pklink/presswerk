@@ -36,9 +36,10 @@ mise run setup
 
 `mise run setup` installs dependencies and configures the local Git hooks. Rerun it after the npm lockfile changes.
 
-With PostgreSQL running, start Micronaut in the first terminal:
+With Docker running, start the development database and Micronaut in the first terminal:
 
 ```sh
+mise run dev:db
 mise run dev:backend
 ```
 
@@ -52,7 +53,7 @@ Open <http://127.0.0.1:5173>.
 
 Vue and CSS changes update as you save; Vite forwards API requests to Micronaut. Restart the backend task after changes to Java. Set `VITE_PORT` on the frontend task if port 5173 is occupied, or set `PORT` on both tasks to use a different backend port.
 
-By default the backend connects to `jdbc:postgresql://localhost:5432/presswerk` as `presswerk`. Set `DATABASE_URL`, `DATABASE_USER`, and `DATABASE_PASSWORD` on `dev:backend` for a different connection. Flyway initializes empty databases and applies pending migrations at startup.
+`mise run dev:db` waits for PostgreSQL and reuses the same development database on later runs. Its port is available only on `127.0.0.1:5432`. If you set `PRESSWERK_DB_PASSWORD` in `.env`, pass the same password as `DATABASE_PASSWORD` to `dev:backend`. For a different PostgreSQL instance, skip `dev:db` and set `DATABASE_URL` (a JDBC URL), `DATABASE_USER`, and `DATABASE_PASSWORD` on `dev:backend`. Flyway initializes empty databases and applies pending migrations at startup.
 
 To try the built UI without Vite's development server, [build the Docker images from this checkout](#build-from-source).
 
