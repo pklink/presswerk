@@ -45,7 +45,6 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
   gear in the header to open the popover for settings, appearance, GitHub,
   and the app version. Give both mobile bars the same surface and a subtle
   divider against the content. Use a Brass accent for the active navigation icon.
-
 - Pair cover thumbnails with album and artist in a single release cell.
   Reuse the abstract brand-colored placeholder in the list and detail views
   when no cover is available.
@@ -63,8 +62,7 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
 
 App navigation uses named routes and a shared shell. Collection management can
 reuse the shell, typography, surfaces, and data layouts with its own routes and
-domain vocabulary. The visual system supports music media beyond vinyl. The
-vinyl motif is a decorative fallback for order artwork.
+domain vocabulary. The visual system supports music media beyond vinyl.
 
 A future account area can use the same shell and controls, with account data and
 preferences scoped to the signed-in user. The current appearance preference

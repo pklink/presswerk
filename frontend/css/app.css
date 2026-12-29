@@ -354,9 +354,3 @@ html {
   --badge-fill: var(--pw-color-status-preorder-bg);
   --badge-ink: var(--pw-color-status-preorder-text);
 }
-
-.vinyl {
-  background:
-    radial-gradient(circle at center, var(--pw-color-accent) 0 18%, transparent 18%),
-    repeating-radial-gradient(circle at center, var(--pw-brand-ink) 0 2px, var(--pw-brand-forest) 2px 4px);
-}
