@@ -1,0 +1,10 @@
+mutation DeleteOrder($id: ID!) {
+  deleteOrder(id: $id) {
+    deleted
+    errors { field code }
+  }
+}
+
+query OrderById($id: ID!) {
+  order(id: $id) { id }
+}

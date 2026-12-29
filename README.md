@@ -1,28 +1,26 @@
 # Presswerk
 
-**Keep track of your vinyl preorders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
+**Keep track of your vinyl orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
 
 <p>
-  <img src="docs/screenshots/dashboard.png" alt="Phoenix version of the Presswerk dashboard with preorder counts and open preorders grouped by release month" width="960">
-  <br><em>Dashboard from the Phoenix release.</em>
+  <img src="docs/screenshots/order-dashboard.png" alt="Presswerk dashboard with order counts and regular orders and preorders grouped by release month" width="960">
+  <br><em>Order counts and the release overview.</em>
 </p>
 
 ## Features
 
-- Create, edit, and delete preorders with artist, album, shop, order and release dates, price, links, and notes
-- Track statuses: preordered, shipped, received, or cancelled
-- View status counts and open preorders grouped by release month on the dashboard
-- Search by artist or album, filter by status, and sort by release date or artist
+- Create, edit, and delete vinyl orders with artist, album, shop, order and release dates, price, links, and notes
+- Track delivery as ordered, shipped, received, or cancelled. New entries default to regular orders; mark an order as a preorder independently of its status or release date
+- See order counts and all open orders (ordered or shipped) with a release date grouped by release month, including past releases
+- Search by artist or album, filter by status or order type (all orders, preorders only, or regular orders only), and sort by release date or artist
 
 The UI supports English (default) and German. Change the language and display currency in Settings. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
-These screenshots show the Phoenix release. The Java version has a different layout.
-
-| Preorders on desktop                                                                                                                    | Preorders on mobile                                                                                                                    |
-|:----------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
-| <img src="docs/screenshots/preorders.png" alt="Desktop preorder list with search, status filter, and release-date sorting" width="800"> | <img src="docs/screenshots/preorders-mobile.png" alt="Mobile preorder list with stacked filters and compact record cards" width="260"> |
+| Orders on desktop | Orders on mobile |
+|:------------------|:-----------------|
+| <img src="docs/screenshots/orders.png" alt="Desktop order list with search, status and order type filters, and a Preorder badge beside the status" width="800"> | <img src="docs/screenshots/orders-mobile.png" alt="Mobile order list with stacked filters and Preorder badges on order cards" width="260"> |
 
 ## Local development
 

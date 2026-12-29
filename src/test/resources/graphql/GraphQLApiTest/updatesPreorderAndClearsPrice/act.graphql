@@ -1,6 +1,0 @@
-mutation UpdatePreorderDetails($id: ID!, $version: ID!, $input: PreorderInput!) {
-  updatePreorder(id: $id, expectedVersion: $version, input: $input) {
-    preorder { album notes price }
-    errors { field code }
-  }
-}

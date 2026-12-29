@@ -1,0 +1,16 @@
+query OrdersAndDashboard {
+  byDate: orders { album }
+  byArtist: orders(sort: ARTIST) { album }
+  literal: orders(q: " %_ ", status: SHIPPED) { album }
+  byArtistSubstring: orders(q: " ZEBRA ") { album }
+  filtered: orders(status: ORDERED) { album }
+  dashboard {
+    open
+    received
+    cancelled
+    months {
+      month
+      orders { album preorder }
+    }
+  }
+}

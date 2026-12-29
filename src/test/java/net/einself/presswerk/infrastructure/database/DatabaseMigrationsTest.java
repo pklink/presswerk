@@ -2,10 +2,10 @@ package net.einself.presswerk.infrastructure.database;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.exceptions.BeanInstantiationException;
-import net.einself.presswerk.preorder.application.Preorder;
-import net.einself.presswerk.preorder.application.PreorderWriteResult;
-import net.einself.presswerk.preorder.application.port.in.CreatePreorder;
-import net.einself.presswerk.preorder.application.port.in.GetPreorder;
+import net.einself.presswerk.order.application.Order;
+import net.einself.presswerk.order.application.OrderWriteResult;
+import net.einself.presswerk.order.application.port.in.CreateOrder;
+import net.einself.presswerk.order.application.port.in.GetOrder;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.in.GetClientConfig;
 import net.einself.presswerk.settings.application.port.in.SaveClientConfig;
@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.InputStream;
@@ -48,7 +49,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(GetPreorder.class).execute(41);
+            Order existing = context.getBean(GetOrder.class).execute(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
             List<String> retainedPhoenixHistory = values(url, "SELECT version FROM schema_migrations ORDER BY version");
 
@@ -58,7 +59,8 @@ class DatabaseMigrationsTest {
             assertNull(existing.artist());
             assertEquals("Existing album", existing.album());
             assertEquals("Shop", existing.shop());
-            assertEquals(Preorder.Status.SHIPPED, existing.status());
+            assertEquals(Order.Status.SHIPPED, existing.status());
+            assertTrue(existing.preorder());
             assertEquals("https://example.org/cover.png", existing.coverUrl());
             assertEquals("https://example.org/article", existing.articleUrl());
             assertEquals(version == 1 ? null : "https://example.org/order", existing.orderUrl());
@@ -69,8 +71,8 @@ class DatabaseMigrationsTest {
             assertEquals("First pressing", existing.notes());
             assertNull(existing.price());
             assertEquals(version + ":BASELINE", history.getFirst());
-            assertEquals("6:SQL", history.getLast());
-            assertEquals(7 - version, history.size());
+            assertEquals("7:SQL", history.getLast());
+            assertEquals(8 - version, history.size());
             assertEquals(phoenixHistory, retainedPhoenixHistory);
         }
     }
@@ -83,17 +85,18 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
-            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "existing album", "price", "24.99"));
-            PreorderWriteResult duplicate = createPreorder.execute(Map.of("album", "Existing album"));
+            CreateOrder createOrder = context.getBean(CreateOrder.class);
+            OrderWriteResult inserted = createOrder.execute(Map.of("album", "existing album", "price", "24.99"));
+            OrderWriteResult duplicate = createOrder.execute(Map.of("album", "Existing album"));
 
             // Assert
-            assertEquals(124, inserted.preorder().id());
+            assertEquals(124, inserted.order().id());
+            assertFalse(inserted.order().preorder());
             assertEquals(List.of(new FieldError("artist", ErrorCode.DUPLICATE)), duplicate.errors());
         }
         // Act
         try (ApplicationContext context = start()) {
-            Preorder persisted = context.getBean(GetPreorder.class).execute(124);
+            Order persisted = context.getBean(GetOrder.class).execute(124);
 
             // Assert
             assertEquals("24.99", persisted.price().toPlainString());
@@ -101,18 +104,42 @@ class DatabaseMigrationsTest {
     }
 
     @Test
-    void preservesTheSequenceWhenAllOldPreordersWereDeleted() throws Exception {
+    void preservesTheSequenceWhenAllOldOrdersWereDeleted() throws Exception {
         // Arrange
         String url = fixture("phoenix-preorders-v2.sql");
         execute(url, "DELETE FROM preorders");
 
         // Act
         try (ApplicationContext context = start()) {
-            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
-            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "After the upgrade"));
+            CreateOrder createOrder = context.getBean(CreateOrder.class);
+            OrderWriteResult inserted = createOrder.execute(Map.of("album", "After the upgrade"));
 
             // Assert
-            assertEquals(124, inserted.preorder().id());
+            assertEquals(124, inserted.order().id());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"preordered, ORDERED", "PREORDERED, ORDERED", "PreOrdered, ORDERED",
+            "shipped, SHIPPED", "received, RECEIVED", "cancelled, CANCELLED"})
+    void classifiesAllExistingOrdersAsPreorders(String oldStatus, Order.Status expectedStatus) throws Exception {
+        // Arrange
+        String url = url();
+        Flyway.configure().dataSource(url, null, null).target("6").load().migrate();
+        execute(url, """
+                INSERT INTO preorders (id, album, status, inserted_at, updated_at, version)
+                VALUES (51, 'Existing album', '%s', '2026-10-02T13:14:15Z', '2026-10-02T13:14:15Z', 4)
+                """.formatted(oldStatus));
+
+        // Act
+        try (ApplicationContext context = start()) {
+            Order migrated = context.getBean(GetOrder.class).execute(51);
+
+            // Assert
+            assertEquals(51, migrated.id());
+            assertEquals(4, migrated.version());
+            assertEquals(expectedStatus, migrated.status());
+            assertTrue(migrated.preorder());
         }
     }
 
@@ -124,13 +151,13 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            CreatePreorder createPreorder = context.getBean(CreatePreorder.class);
-            PreorderWriteResult inserted = createPreorder.execute(Map.of("album", "First preorder"));
+            CreateOrder createOrder = context.getBean(CreateOrder.class);
+            OrderWriteResult inserted = createOrder.execute(Map.of("album", "First order"));
             List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
 
             // Assert
-            assertEquals(1, inserted.preorder().id());
-            assertEquals(List.of("0", "1", "2", "3", "4", "5", "6"), history);
+            assertEquals(1, inserted.order().id());
+            assertEquals(List.of("0", "1", "2", "3", "4", "5", "6", "7"), history);
         }
     }
 
@@ -142,12 +169,12 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(GetPreorder.class).execute(41);
+            Order existing = context.getBean(GetOrder.class).execute(41);
             List<String> history = values(url, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
 
             // Assert
             assertEquals("12.3", existing.price().toPlainString());
-            assertEquals(List.of("4:BASELINE", "5:SQL", "6:SQL"), history);
+            assertEquals(List.of("4:BASELINE", "5:SQL", "6:SQL", "7:SQL"), history);
         }
     }
 
@@ -163,7 +190,7 @@ class DatabaseMigrationsTest {
 
         // Act
         try (ApplicationContext context = start()) {
-            Preorder existing = context.getBean(GetPreorder.class).execute(1);
+            Order existing = context.getBean(GetOrder.class).execute(1);
             List<String> history = values(url, "SELECT version FROM flyway_schema_history WHERE version = '6'");
             List<String> settings = values(url, "SELECT key || ':' || value || ':' || version FROM client_config ORDER BY key");
 
@@ -217,11 +244,11 @@ class DatabaseMigrationsTest {
     void rejectsSchemaDriftAfterFlywayHasTakenOver() throws Exception {
         // Arrange
         try (ApplicationContext context = start()) {
-            assertNotNull(context.getBean(GetPreorder.class));
+            assertNotNull(context.getBean(GetOrder.class));
         }
-        execute(url(), "DROP INDEX preorders_artist_album_index");
+        execute(url(), "DROP INDEX orders_artist_album_index");
         execute(url(), """
-                CREATE UNIQUE INDEX preorders_artist_album_index ON preorders (coalesce(artist, ''), album COLLATE NOCASE)
+                CREATE UNIQUE INDEX orders_artist_album_index ON orders (coalesce(artist, ''), album COLLATE NOCASE)
                 """);
 
         // Act
@@ -232,7 +259,7 @@ class DatabaseMigrationsTest {
     }
 
     private ApplicationContext start() {
-        return ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("preorders.db").toString()));
+        return ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("orders.db").toString()));
     }
 
     private String fixture(String name) throws Exception {
@@ -248,7 +275,7 @@ class DatabaseMigrationsTest {
     }
 
     private String url() {
-        return "jdbc:sqlite:" + temp.resolve("preorders.db");
+        return "jdbc:sqlite:" + temp.resolve("orders.db");
     }
 
     private static void execute(String url, String query) throws SQLException {

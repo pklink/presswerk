@@ -1,0 +1,6 @@
+mutation QuickUpdateStatus($id: ID!, $expected: Status!, $target: Status!) {
+  quickUpdateStatus(id: $id, expectedStatus: $expected, targetStatus: $target) {
+    order { status price quickTargets }
+    errors { field code }
+  }
+}

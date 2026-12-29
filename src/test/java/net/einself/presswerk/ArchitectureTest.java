@@ -53,7 +53,7 @@ class ArchitectureTest {
                 .toList();
 
         // Assert
-        assertThat(featureModules).extracting(JavaPackage::getRelativeName).contains("preorder", "settings");
+        assertThat(featureModules).extracting(JavaPackage::getRelativeName).contains("order", "settings");
         assertThat(featureModules).allSatisfy(module ->
                 assertThat(module.getSubpackages())
                         .as("Direct subpackages of %s", module.getName())

@@ -1,7 +1,0 @@
-query ValidatePreorder($id: ID, $input: PreorderInput!) {
-  validatePreorder(id: $id, input: $input) { field code }
-}
-
-query PreorderDetails($id: ID!) {
-  preorder(id: $id) { album notes price }
-}

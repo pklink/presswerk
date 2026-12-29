@@ -52,7 +52,7 @@ class ClientHttpTest {
     void doesNotServeFrontendRoutes() throws Exception {
         // Arrange
         start();
-        for (String path : new String[]{"/", "/preorders", "/preorders/42/edit", "/assets/test.js"}) {
+        for (String path : new String[]{"/", "/orders", "/orders/42/edit", "/assets/test.js"}) {
             // Act
             HttpResponse<String> response = get(path);
 
@@ -82,18 +82,18 @@ class ClientHttpTest {
         start();
 
         // Act
-        String mutation = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-create-preorder");
-        String query = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-list-preorders");
-        HttpResponse<String> write = send(createPreorder(mutation, "New album")
+        String mutation = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-create-order");
+        String query = document("ClientHttpTest/acceptsGraphQLReadsAndWritesWithoutCookiesOrTokens/act-list-orders");
+        HttpResponse<String> write = send(createOrder(mutation, "New album")
                 .header("Origin", server.getURI().toString()).header("Sec-Fetch-Site", "same-origin"));
         HttpResponse<String> read = send(graphql("/graphql", query));
 
         // Assert
         assertEquals(200, write.statusCode(), write::body);
         assertTrue(write.headers().allValues("Set-Cookie").isEmpty());
-        assertThatJson(write.body()).node("data.createPreorder.preorder.album").isStringEqualTo("New album");
+        assertThatJson(write.body()).node("data.createOrder.order.album").isStringEqualTo("New album");
         assertEquals(200, read.statusCode(), read::body);
-        assertThatJson(read.body()).node("data.preorders[0].album").isStringEqualTo("New album");
+        assertThatJson(read.body()).node("data.orders[0].album").isStringEqualTo("New album");
     }
 
     @Test
@@ -171,25 +171,25 @@ class ClientHttpTest {
         start();
 
         // Act
-        String mutation = document("ClientHttpTest/rejectsCrossOriginWrites/act-create-preorder");
+        String mutation = document("ClientHttpTest/rejectsCrossOriginWrites/act-create-order");
 
         for (String site : new String[]{"cross-site", "same-site"}) {
             // Act
-            HttpResponse<String> response = send(createPreorder(mutation, "Blocked").header("Sec-Fetch-Site", site));
+            HttpResponse<String> response = send(createOrder(mutation, "Blocked").header("Sec-Fetch-Site", site));
 
             // Assert
             assertEquals(403, response.statusCode(), site);
         }
         for (String origin : new String[]{"http://127.0.0.1:1", "null"}) {
             // Act
-            HttpResponse<String> response = send(createPreorder(mutation, "Blocked").header("Origin", origin));
+            HttpResponse<String> response = send(createOrder(mutation, "Blocked").header("Origin", origin));
 
             // Assert
             assertEquals(403, response.statusCode(), origin);
         }
 
         // Act
-        String query = document("ClientHttpTest/rejectsCrossOriginWrites/act-list-preorders");
+        String query = document("ClientHttpTest/rejectsCrossOriginWrites/act-list-orders");
         HttpResponse<String> read = send(graphql("/graphql", query));
 
         // Assert
@@ -209,7 +209,7 @@ class ClientHttpTest {
         return graphql(path, Map.of("query", query));
     }
 
-    private HttpRequest.Builder createPreorder(String mutation, String album) {
+    private HttpRequest.Builder createOrder(String mutation, String album) {
         return graphql("/graphql", Map.of("query", mutation, "variables", Map.of("album", album)));
     }
 

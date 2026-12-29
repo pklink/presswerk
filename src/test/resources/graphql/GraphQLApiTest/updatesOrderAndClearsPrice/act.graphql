@@ -1,0 +1,6 @@
+mutation UpdateOrderDetails($id: ID!, $version: ID!, $input: OrderInput!) {
+  updateOrder(id: $id, expectedVersion: $version, input: $input) {
+    order { album notes price }
+    errors { field code }
+  }
+}

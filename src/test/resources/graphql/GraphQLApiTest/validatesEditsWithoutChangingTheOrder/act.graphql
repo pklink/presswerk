@@ -1,0 +1,7 @@
+query ValidateOrder($id: ID, $input: OrderInput!) {
+  validateOrder(id: $id, input: $input) { field code }
+}
+
+query OrderDetails($id: ID!) {
+  order(id: $id) { album notes price }
+}

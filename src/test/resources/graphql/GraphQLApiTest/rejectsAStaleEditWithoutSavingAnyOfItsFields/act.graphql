@@ -1,10 +1,10 @@
-mutation UpdatePreorder($id: ID!, $version: ID!, $input: PreorderInput!) {
-  updatePreorder(id: $id, expectedVersion: $version, input: $input) {
-    preorder { id version }
+mutation UpdateOrder($id: ID!, $version: ID!, $input: OrderInput!) {
+  updateOrder(id: $id, expectedVersion: $version, input: $input) {
+    order { id version }
     errors { field code }
   }
 }
 
-query VersionedPreorderDetails($id: ID!) {
-  preorder(id: $id) { price notes version }
+query VersionedOrderDetails($id: ID!) {
+  order(id: $id) { price notes version }
 }

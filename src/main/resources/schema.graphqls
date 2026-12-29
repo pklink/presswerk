@@ -1,10 +1,10 @@
 type Query {
   clientConfig: ClientConfig!
-  preorder(id: ID!): Preorder
-  preorders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Preorder!]!
+  order(id: ID!): Order
+  orders(q: String, status: Status, sort: Sort = RELEASE_DATE): [Order!]!
   dashboard: Dashboard!
-  """Validate without saving. Pass an ID to validate changes to an existing preorder."""
-  validatePreorder(id: ID, input: PreorderInput!): [FieldError!]!
+  """Validate without saving. Pass an ID to validate changes to an existing order."""
+  validateOrder(id: ID, input: OrderInput!): [FieldError!]!
 }
 
 """Installation settings and supported currency codes."""
@@ -31,18 +31,18 @@ type Dashboard {
 type ReleaseMonth {
   """First day of the release month, in ISO date format."""
   month: String!
-  preorders: [Preorder!]!
+  orders: [Order!]!
 }
 
 type Mutation {
   saveClientConfig(input: ClientConfigInput!): ClientConfigWriteResult!
-  createPreorder(input: PreorderInput!): PreorderWriteResult!
+  createOrder(input: OrderInput!): OrderWriteResult!
   """Save only if the expected version still matches. Omitted fields are left unchanged; null clears an optional field."""
-  updatePreorder(id: ID!, expectedVersion: ID!, input: PreorderInput!): PreorderWriteResult!
-  """Ensure the preorder is absent. Succeeds if it was already absent."""
-  deletePreorder(id: ID!): PreorderDeleteResult!
-  """Apply a quick action only if the preorder still has the expected status."""
-  quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): PreorderWriteResult!
+  updateOrder(id: ID!, expectedVersion: ID!, input: OrderInput!): OrderWriteResult!
+  """Ensure the order is absent. Succeeds if it was already absent."""
+  deleteOrder(id: ID!): OrderDeleteResult!
+  """Apply a quick action only if the order still has the expected status."""
+  quickUpdateStatus(id: ID!, expectedStatus: Status!, targetStatus: Status!): OrderWriteResult!
 }
 
 input ClientConfigInput {
@@ -60,12 +60,12 @@ type ClientConfigWriteResult {
   errors: [FieldError!]!
 }
 
-type PreorderWriteResult {
-  preorder: Preorder
+type OrderWriteResult {
+  order: Order
   errors: [FieldError!]!
 }
 
-type PreorderDeleteResult {
+type OrderDeleteResult {
   deleted: Boolean!
   errors: [FieldError!]!
 }
@@ -88,28 +88,30 @@ enum ErrorCode {
 }
 
 enum Status {
-  PREORDERED
+  ORDERED
   SHIPPED
   RECEIVED
   CANCELLED
 }
 
-input PreorderInput {
+input OrderInput {
   artist: String
   album: String
   shop: String
   orderedAt: String
   releaseDate: String
-  """Omit when creating to use PREORDERED. Explicit status values are checked during validation."""
+  """Omit when creating to use ORDERED. Explicit status values are checked during validation."""
   status: String
   coverUrl: String
   articleUrl: String
   orderUrl: String
   notes: String
   price: String
+  """Omit when creating to use false. Explicit null is invalid."""
+  preorder: Boolean
 }
 
-type Preorder {
+type Order {
   id: ID!
   version: ID!
   artist: String
@@ -118,7 +120,7 @@ type Preorder {
   orderedAt: String
   releaseDate: String
   status: Status!
-  """Status changes available as quick actions for this preorder."""
+  """Status changes available as quick actions for this order."""
   quickTargets: [Status!]!
   coverUrl: String
   articleUrl: String
@@ -127,4 +129,5 @@ type Preorder {
   insertedAt: String!
   updatedAt: String!
   price: String
+  preorder: Boolean!
 }

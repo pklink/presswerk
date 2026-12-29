@@ -1,11 +1,11 @@
 # Presswerk
 
-Personal web app for tracking vinyl preorders (single user, no login). The Java backend uses Micronaut, GraphQL, and SQLite. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
+Personal web app for tracking vinyl orders (single user, no login). The Java backend uses Micronaut, GraphQL, and SQLite. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
 
 ## Product rules
 
 - **Scope:** Single user. No auth, roles, multi-tenancy, background jobs, or external APIs.
-- **Status:** Define statuses in `Preorder.Status`, translate labels in the message bundles. "Open" = `PREORDERED` or `SHIPPED`.
+- **Status:** Define statuses in `Order.Status`, translate labels in the message bundles. "Open" = `ORDERED` or `SHIPPED`, regardless of preorder classification.
 - **Duplicates:** `artist + album` is unique and case-sensitive. The SQLite index enforces uniqueness; shared validation reports the error to the UI.
 
 ## Backend
@@ -15,16 +15,16 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 
 ## Hexagonal architecture
 
-- **Per feature** (`preorder`, `settings`): `application/port/in` for use-case interfaces, `application/port/out` for outgoing interfaces, `application/internal` for use-case logic.
+- **Per feature** (`order`, `settings`): `application/port/in` for use-case interfaces, `application/port/out` for outgoing interfaces, `application/internal` for use-case logic.
 - **Adapters:** `adapter/in/graphql` calls incoming ports; `adapter/out/sqlite` implements outgoing ports.
-- **Wiring:** Micronaut factories in `configuration`. Skip pass-through services (see `ListPreorders` in `PreorderBeans`).
+- **Wiring:** Micronaut factories in `configuration`. Skip pass-through services (see `ListOrders` in `OrderBeans`).
 - **Boundaries:** No dependencies from `application` to `adapter` or `infrastructure`. Follow existing jMolecules annotations. See `ArchitectureTest`.
-- **Example:** `CreatePreorderDataFetcher` → `CreatePreorder` (implemented by `CreatePreorderService`) → `PreorderStore`.
+- **Example:** `CreateOrderDataFetcher` → `CreateOrder` (implemented by `CreateOrderService`) → `OrderStore`.
 
 ## Frontend
 
 - **UI:** Use the dedicated delete confirmation page. Keep the JavaScript SPA usable on mobile and desktop. Give new screens stable, unique DOM IDs.
-- **Index page:** Keep search, status, and sorting in the URL (`q`, `status`, `sort`). The data set is small.
+- **Index page:** Keep search, status, classification, and sorting in the URL (`q`, `status`, `kind`, `sort`). The data set is small.
 - **API:** Use the existing GraphQL API. Initialize the client with `clientConfig`.
 - **Localization:** Add UI strings to both `frontend/src/messages.properties` and `frontend/src/messages_de.properties`.
 - **Styling:** Reuse Vue components and Heroicons. Use daisyUI for basic components (`btn`, `badge`, `table`, `input`) and Tailwind for the rest. Keep Tailwind v4 imports; no `@apply`. Use an amber accent and the subtle `.vinyl` motif in `frontend/css/app.css`; no kitschy retro look.
@@ -35,7 +35,7 @@ Personal web app for tracking vinyl preorders (single user, no login). The Java 
 
 - **JUnit:** Use `// Arrange`, `// Act`, and `// Assert`. Test one scenario per method; parameterize input variants and keep dependent steps together. Use `@Tag("integration")` on integration test classes only.
 - **Test databases:** Run integration and browser tests against temporary SQLite databases.
-- **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-preorder.graphql`). Do not share fixtures across tests.
+- **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-order.graphql`). Do not share fixtures across tests.
 
 ## Workflow
 

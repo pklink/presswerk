@@ -1,0 +1,6 @@
+mutation UpdateOrder($id: ID!, $version: ID!) {
+  updateOrder(id: $id, expectedVersion: $version, input: {}) {
+    order { version }
+    errors { field code }
+  }
+}

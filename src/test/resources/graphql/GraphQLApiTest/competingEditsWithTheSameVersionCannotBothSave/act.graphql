@@ -1,10 +1,10 @@
-mutation UpdatePreorder($id: ID!, $album: String!) {
-  updatePreorder(id: $id, expectedVersion: "1", input: {album: $album}) {
-    preorder { album version }
+mutation UpdateOrder($id: ID!, $album: String!) {
+  updateOrder(id: $id, expectedVersion: "1", input: {album: $album}) {
+    order { album version }
     errors { field code }
   }
 }
 
-query PreorderById($id: ID!) {
-  preorder(id: $id) { album version }
+query OrderById($id: ID!) {
+  order(id: $id) { album version }
 }
