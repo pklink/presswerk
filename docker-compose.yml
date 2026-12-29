@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:17-bookworm
+    image: postgres:19-bookworm
     environment:
       POSTGRES_DB: presswerk
       POSTGRES_USER: presswerk
