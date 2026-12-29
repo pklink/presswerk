@@ -1,12 +1,21 @@
 <script setup>
 import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
+import {selectTheme, theme, themes} from "./theme.js";
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
+import logoForest from "./assets/presswerk/logos/logo-horizontal-forest.svg";
+import logoPaper from "./assets/presswerk/logos/logo-horizontal-paper.svg";
 import ReadState from "./ReadState.vue";
 import {useWrite} from "./useWrite.js";
 
+const mobileMenu = ref(null);
 const route = useRoute();
+const navigation = [
+    {name: "dashboard", icon: "hero-chart-bar-micro"},
+    {name: "orders", icon: "hero-musical-note-micro"},
+    {name: "settings", icon: "hero-cog-6-tooth-micro"}
+];
 const main = ref(null);
 const ready = ref(false);
 const display = shallowRef({language: "en", currency: ""});
@@ -68,6 +77,7 @@ watch(() => [route.meta.title, display.value], ([title]) => {
     document.documentElement.lang = display.value.language;
 }, {immediate: true});
 watch(() => route.path, async path => {
+    mobileMenu.value?.hidePopover();
     notice.value = null;
     if (ready.value) {
         if (route.name === "settings" && !loading.value) {
@@ -75,53 +85,76 @@ watch(() => route.path, async path => {
         }
         await nextTick();
         if (route.path === path) {
-            main.value?.focus();
+            main.value?.focus({preventScroll: true});
         }
     }
+});
+watch(notice, (message, _, onCleanup) => {
+    if (!message) return;
+
+    const timer = window.setTimeout(() => {
+        notice.value = null;
+    }, 5000);
+    onCleanup(() => window.clearTimeout(timer));
 });
 onMounted(load);
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col">
-    <header class="border-b border-base-300">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <RouterLink to="/" class="inline-flex items-center gap-2 text-xl font-bold">
-          <span class="vinyl size-7 rounded-full" aria-hidden="true"></span>
-          Presswerk
+  <div class="archive-shell">
+    <header class="archive-sidebar">
+      <div class="archive-header-row">
+        <RouterLink :to="{name: 'dashboard'}" class="archive-brand">
+          <img :src="logoForest" alt="Presswerk" class="brand-logo-forest">
+          <img :src="logoPaper" alt="Presswerk" class="brand-logo-paper">
         </RouterLink>
-        <nav class="flex flex-wrap gap-2" :aria-label="t('navigation')">
-          <RouterLink to="/" class="btn btn-ghost btn-sm">
-            <span class="hero-chart-bar-micro" aria-hidden="true"></span>
-            {{ t("dashboard") }}
-          </RouterLink>
-          <RouterLink to="/orders" class="btn btn-ghost btn-sm"
-                      :class="{'btn-active': route.path.startsWith('/orders/')}">
-            <span class="hero-musical-note-micro" aria-hidden="true"></span>
-            {{ t("orders") }}
-          </RouterLink>
-          <RouterLink to="/settings" class="btn btn-ghost btn-sm">
-            <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
-            {{ t("settings") }}
-          </RouterLink>
-        </nav>
+        <button type="button" class="btn btn-ghost archive-menu-toggle" popovertarget="spa-mobile-menu"
+                :aria-label="t('appMenu')">
+          <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
+        </button>
       </div>
+      <section id="spa-mobile-menu" ref="mobileMenu" popover class="archive-mobile-menu" :aria-label="t('appMenu')">
+        <RouterLink :to="{name: 'settings'}" class="archive-menu-link" @click="mobileMenu.hidePopover()">
+          <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
+          {{ t("settings") }}
+        </RouterLink>
+        <div class="grid gap-1 border-y border-base-300 p-3">
+          <label for="spa-mobile-theme" class="text-sm font-bold">{{ t("theme") }}</label>
+          <select id="spa-mobile-theme" class="select w-full" :value="theme" @change="selectTheme($event.target.value)">
+            <option v-for="option in themes" :key="option" :value="option">{{ t(`theme.${option}`) }}</option>
+          </select>
+        </div>
+        <a href="https://github.com/pklink/presswerk" class="archive-menu-link link">{{ t("github") }}</a>
+        <p class="px-3 pb-2 text-sm text-muted">{{ t("version") }} {{ version }}</p>
+      </section>
     </header>
-    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
+    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
       <ReadState :loading="loading && needsConfig" :failed="failed && needsConfig" @retry="load">
-        <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
           <component :is="Component" :key="route.path" />
         </RouterView>
       </ReadState>
     </main>
-    <footer class="border-t border-base-300">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+    <div class="archive-notice" role="status" aria-atomic="true">
+      <p v-if="notice" id="spa-page-notice" class="alert alert-success w-fit gap-2 px-3 py-2 text-sm">
+        <span class="hero-check-circle-micro shrink-0" aria-hidden="true"></span>
+        {{ t(notice) }}
+      </p>
+    </div>
+    <footer class="archive-footer border-t border-base-300 text-muted">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>
           <span id="spa-version">{{ t("version") }} {{ version }}</span>
         </div>
       </div>
     </footer>
+    <nav id="spa-navigation" class="archive-nav" :aria-label="t('navigation')">
+      <RouterLink v-for="item in navigation" :key="item.name" :to="{name: item.name}" class="archive-nav-link"
+                  :class="{'archive-nav-desktop': item.name === 'settings', 'archive-nav-current': item.name === 'orders' && route.path.startsWith('/orders/')}">
+        <span :class="item.icon" aria-hidden="true"></span>
+        {{ t(item.name) }}
+      </RouterLink>
+    </nav>
   </div>
 </template>

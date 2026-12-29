@@ -27,7 +27,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 - **Index page:** Keep search, status, classification, and sorting in the URL (`q`, `status`, `kind`, `sort`). The data set is small.
 - **API:** Use the existing GraphQL API. Initialize the client with `clientConfig`.
 - **Localization:** Add UI strings to both `frontend/src/messages.properties` and `frontend/src/messages_de.properties`.
-- **Styling:** Reuse Vue components and Heroicons. Use daisyUI for basic components (`btn`, `badge`, `table`, `input`) and Tailwind for the rest. Keep Tailwind v4 imports; no `@apply`. Use an amber accent and the subtle `.vinyl` motif in `frontend/css/app.css`; no kitschy retro look.
+- **Styling:** Follow the [Record Archive design rules](frontend/DESIGN.md). Reuse Vue components, Heroicons, and daisyUI controls with semantic Record Archive tokens. Keep Tailwind v4 imports and avoid `@apply`.
 - **Scripts:** No third-party or inline scripts.
 - **Routing:** Keep the Caddy page matcher in sync with Vue Router. Serve the SPA with HTTP 200 on known navigation routes and HTTP 404 on unknown pages. Missing assets return HTTP 404 without the SPA.
 

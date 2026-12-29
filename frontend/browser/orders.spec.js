@@ -16,11 +16,11 @@ async function createOrder(page, album, notes) {
     await page.goto("/orders/new");
     await expect(page.getByRole("heading", {name: "New order"})).toBeVisible();
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByLabel("Album").fill(album);
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
     await page.getByLabel("Shop").fill("Record shop");
     await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
     if (notes !== undefined) {
-        await page.getByLabel("Notes").fill(notes);
+        await page.getByRole("textbox", {name: "Notes", exact: true}).fill(notes);
     }
 
     // Act
@@ -56,8 +56,29 @@ test("loads the public dashboard and sends the proxy cookie with client config",
         }}
     });
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
+    await page.getByRole("button", {name: "Settings and app info", exact: true}).click();
+    await expect(page.locator("#spa-mobile-menu").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
+});
+
+test("shows the cover placeholder when a list image fails to load", async ({page}) => {
+    // Arrange
+    const album = "Unavailable cover smoke test album";
+    const coverUrl = "https://example.test/unavailable-cover.jpg";
+    await page.route(coverUrl, route => route.abort());
+    await page.goto("/orders/new");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByLabel("Cover URL", {exact: true}).fill(coverUrl);
+    await page.getByRole("button", {name: "Save", exact: true}).click();
+    await expect(page.getByRole("heading", {name: album, exact: true})).toBeVisible();
+
+    // Act
+    await page.goto(`/orders?q=${encodeURIComponent(album)}`);
+
+    // Assert
+    const row = page.getByRole("row").filter({hasText: album});
+    await expect(row.locator(".archive-cover")).toBeVisible();
+    await expect(row.locator("img")).toHaveCount(0);
 });
 
 test("restores list filters when navigating back from an order", async ({page}) => {
@@ -75,7 +96,7 @@ test("restores list filters when navigating back from an order", async ({page}) 
     await expect(page.locator("#spa-sort")).toHaveValue("artist");
 
     // Act
-    await page.getByRole("button", {name: "Status (1)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters (1)", exact: true}).click();
 
     // Assert
     await expect(page.getByRole("checkbox", {name: "Ordered", exact: true})).toBeChecked();
@@ -138,7 +159,7 @@ test("updates preorder classification independently of status and release date",
     const preorder = "Classification smoke test preorder";
     await createOrder(page, regular);
     await page.goto("/orders/new");
-    await page.getByLabel("Album").fill(preorder);
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(preorder);
     const checkbox = page.getByRole("checkbox", {name: "Preorder", exact: true});
     await expect(checkbox).not.toBeChecked();
     await page.getByLabel("Release date").fill("2025-01-02");
@@ -165,7 +186,9 @@ test("updates preorder classification independently of status and release date",
     await page.goto("/orders?q=Classification&kind=invalid");
     await expect(page.getByRole("link", {name: regular})).toBeVisible();
     await expect(page.getByRole("link", {name: preorder})).toBeVisible();
+    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
     await page.getByLabel("Order type").selectOption("preorder");
+    await expect(page.getByRole("button", {name: "Filters (3)", exact: true})).toBeVisible();
     await page.reload();
 
     // Assert
@@ -175,7 +198,7 @@ test("updates preorder classification independently of status and release date",
     // Act
     await page.goto(`${detail}/edit`);
     await expect(checkbox).toBeChecked();
-    await page.getByLabel("Notes").fill("Keep the preorder classification");
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Keep the preorder classification");
     await page.getByRole("button", {name: "Save", exact: true}).click();
 
     // Assert
@@ -210,10 +233,10 @@ test("edits an order after opening and reloading its public edit URL", async ({p
     // Assert
     expect(edit.status()).toBe(200);
     expect(reloaded.status()).toBe(200);
-    await expect(page.getByLabel("Album")).toHaveValue(album);
+    await expect(page.getByRole("textbox", {name: "Album *", exact: true})).toHaveValue(album);
 
     // Arrange
-    await page.getByLabel("Album").fill("Edited smoke test album");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill("Edited smoke test album");
     await page.getByLabel("Shop").clear();
 
     // Act
@@ -333,6 +356,46 @@ test.describe("with a German browser locale", () => {
             }}
         }});
         expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
+    });
+
+    test("keeps the German order page and navigation within a narrow viewport", async ({page}) => {
+        // Arrange
+        await page.setViewportSize({width: 375, height: 667});
+        await createOrder(page, "Mobile navigation smoke test album");
+        await page.goto("/settings");
+        await page.locator("#spa-settings-language").selectOption("de");
+        await page.getByRole("button", {name: "Save", exact: true}).click();
+        const navigation = page.locator("#spa-navigation");
+        const orders = navigation.getByRole("link", {name: "Bestellungen", exact: true});
+        await orders.click();
+        await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
+
+        const menuButton = page.getByRole("button", {name: "Einstellungen und App-Infos", exact: true});
+        const menu = page.locator("#spa-mobile-menu");
+
+        // Act
+        await menuButton.click();
+        await expect(menu).toBeInViewport({ratio: 1});
+        await expect(navigation.getByRole("link", {name: "Einstellungen"})).toHaveCount(0);
+        const appearance = menu.getByLabel("Darstellung");
+        await appearance.selectOption("dark");
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await appearance.selectOption("system");
+        await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await menuButton.click();
+        await menu.getByRole("link", {name: "Einstellungen"}).click();
+        await expect(menu).toBeHidden();
+        await expect(page.getByRole("heading", {name: "Einstellungen", exact: true})).toBeVisible();
+        await orders.click();
+        await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
+
+        // Assert
+        await expect(navigation).toBeInViewport({ratio: 1});
+        await expect(orders).toHaveAttribute("aria-current", "page");
+        await expect(page.getByRole("link", {name: "Bestellung erfassen"})).toBeInViewport({ratio: 1});
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     });
 
     test("shows installation defaults and rejects invalid display currencies", async ({page}) => {
@@ -496,7 +559,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
         }});
         expect(await response.json()).toEqual({data: {createOrder: {order: {album}, errors: []}}});
     }
-    const filter = page.getByRole("button", {name: /^Status \(\d+\)$/});
+    const filter = page.getByRole("button", {name: /^Filters \(\d+\)$/});
     const menu = page.locator("#spa-status-filter");
     const ordered = menu.getByRole("checkbox", {name: "Ordered", exact: true});
     const shipped = menu.getByRole("checkbox", {name: "Shipped", exact: true});
@@ -509,7 +572,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.goto("/orders");
 
     // Assert
-    await expect(filter).toHaveText("Status (2)");
+    await expect(filter).toHaveText("Filters (2)");
     await expect(menu).toBeHidden();
 
     // Act
@@ -535,12 +598,12 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.locator("#spa-sort").selectOption("artist");
     await filter.click();
     await shipped.uncheck();
-    await expect(filter).toHaveText("Status (1)");
+    await expect(filter).toHaveText("Filters (1)");
     await received.check();
 
     // Assert
     await expect(menu).toBeVisible();
-    await expect(filter).toHaveText("Status (2)");
+    await expect(filter).toHaveText("Filters (2)");
     await expect(page).toHaveURL("/orders?q=Status+filter&status=ordered&status=received&sort=artist");
     await expect(results).toHaveText(["Status filter ORDERED", "Status filter RECEIVED"]);
 
@@ -595,7 +658,7 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL(searchUrl);
 
     // Act
-    await page.getByRole("button", {name: "Status (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters (2)", exact: true}).click();
     await page.getByRole("checkbox", {name: "Shipped", exact: true}).uncheck();
 
     // Assert
@@ -688,8 +751,8 @@ test("rejects a duplicate order without losing the draft", async ({page}) => {
     await createOrder(page, album);
     await page.goto("/orders/new");
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByLabel("Album").fill(album);
-    await page.getByLabel("Notes").fill("Duplicate draft");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Duplicate draft");
     await page.getByRole("checkbox", {name: "Preorder", exact: true}).check();
 
     // Act
@@ -697,7 +760,7 @@ test("rejects a duplicate order without losing the draft", async ({page}) => {
 
     // Assert
     await expect(page.locator("#spa-editor-artist-errors")).toHaveText("This record has already been added.");
-    await expect(page.getByLabel("Notes")).toHaveValue("Duplicate draft");
+    await expect(page.getByRole("textbox", {name: "Notes", exact: true})).toHaveValue("Duplicate draft");
     await expect(page.getByRole("checkbox", {name: "Preorder", exact: true})).toBeChecked();
 });
 
@@ -707,8 +770,8 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
     const other = await context.newPage();
     await other.goto(`${detail}/edit`);
     await page.goto(`${detail}/edit`);
-    await other.getByLabel("Notes").fill("Keep this draft");
-    await page.getByLabel("Notes").fill("Saved in the first tab");
+    await other.getByRole("textbox", {name: "Notes", exact: true}).fill("Keep this draft");
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Saved in the first tab");
 
     await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
     await expect(page.getByText("Saved in the first tab")).toBeVisible();
@@ -718,7 +781,7 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
 
     // Assert
     await expect(other.locator("#spa-edit-conflict")).toContainText("This edit is out of date.");
-    await expect(other.getByLabel("Notes")).toHaveValue("Keep this draft");
+    await expect(other.getByRole("textbox", {name: "Notes", exact: true})).toHaveValue("Keep this draft");
 });
 
 test("rejects a stale quick action and shows the latest status after refreshing", async ({page, context}) => {
