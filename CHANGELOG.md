@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Align dashboard counts when labels wrap on narrow screens.
+- Soften the Orders table hover across the full row and underline the album title on direct hover or keyboard focus.
 
 ## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
