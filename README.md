@@ -3,7 +3,7 @@
 **Keep track of your vinyl orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login or external services and stores your records in a local SQLite database.
 
 <p>
-  <img src="docs/screenshots/order-dashboard.png" alt="Presswerk dashboard with order counts and regular orders and preorders grouped by release month" width="960">
+  <img src="docs/screenshots/order-dashboard.png" alt="Desktop dashboard with order counts and open orders by release month" width="960">
   <br><em>Order counts and the release overview.</em>
 </p>
 
@@ -14,13 +14,16 @@
 - See order counts and all open orders (ordered or shipped) with a release date grouped by release month, including past releases
 - Search by artist or album, filter by status or order type (all orders, preorders only, or regular orders only), and sort by release date or artist
 
-The UI supports English (default) and German. Change the language and display currency in Settings. Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
+- Change the interface language (English or German) and display currency in Settings.
+- Light, Dark, and System are saved per browser. Choose them in Settings or the mobile gear menu.
+
+Presswerk uses Java 25, Micronaut, GraphQL, SQLite, and Vue. The web UI requires JavaScript. In Docker, Caddy serves the built UI and forwards API requests to Micronaut.
 
 ## Screenshots
 
 | Orders on desktop | Orders on mobile |
 |:------------------|:-----------------|
-| <img src="docs/screenshots/orders.png" alt="Desktop order list with search, status and order type filters, and a Preorder badge beside the status" width="800"> | <img src="docs/screenshots/orders-mobile.png" alt="Mobile order list with stacked filters and Preorder badges on order cards" width="260"> |
+| <img src="docs/screenshots/orders.png" alt="Desktop order list with sidebar and search controls" width="800"> | <img src="docs/screenshots/orders-mobile.png" alt="Mobile order list with compact filters and bottom navigation" width="260"> |
 
 ## Local development
 

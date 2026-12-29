@@ -45,10 +45,11 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
   gear in the header to open the popover for settings, appearance, GitHub,
   and the app version. Give both mobile bars the same surface and a subtle
   divider against the content. Use a Brass accent for the active navigation icon.
-- Pair cover thumbnails with album and artist in a single release cell.
-  Reuse the abstract brand-colored placeholder in the list and detail views
-  when no cover is available.
-
+- Show the cover beside the album and artist. Use the same placeholder in the
+  list and detail views. Fall back to it when a list thumbnail fails to load.
+  Label the detail placeholder with the localized “No cover”.
+- Show success toasts for five seconds, above the bottom navigation on mobile.
+  Keep errors and conflicts near the affected controls.
 - Use a 4 px spacing grid, 4–12 px corner radii, and restrained borders. Use
   a distinct surface behind tables, forms, and summary cards. Keep data and
   actions readable on narrow screens and allow long record titles to wrap.
