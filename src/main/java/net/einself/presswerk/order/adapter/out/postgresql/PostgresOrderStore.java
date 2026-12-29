@@ -12,6 +12,8 @@ import org.postgresql.util.PSQLState;
 import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -36,11 +38,20 @@ class PostgresOrderStore implements OrderStore {
     @Override
     public <T> T inWriteTransaction(Supplier<T> operation) {
         try {
-            return transactions.executeWrite(transaction -> operation.get());
+            return transactions.executeWrite(transaction -> {
+                // Serialize writes so concurrent exclusion checks cannot deadlock on each other.
+                try (Statement statement = transaction.getConnection().createStatement()) {
+                    statement.execute("LOCK TABLE orders IN SHARE ROW EXCLUSIVE MODE");
+                } catch (SQLException e) {
+                    throw new DataAccessException("Cannot lock orders for writing", e);
+                }
+                return operation.get();
+            });
         } catch (DataAccessException e) {
-            if (e.getCause() instanceof PSQLException postgres && PSQLState.UNIQUE_VIOLATION.getState().equals(postgres.getSQLState())) {
+            if (e.getCause() instanceof PSQLException postgres
+                    && PSQLState.EXCLUSION_VIOLATION.getState().equals(postgres.getSQLState())) {
                 ServerErrorMessage error = postgres.getServerErrorMessage();
-                if (error != null && "orders_artist_album_index".equals(error.getConstraint())) {
+                if (error != null && "orders_artist_album_key".equals(error.getConstraint())) {
                     throw new Duplicate(e);
                 }
             }

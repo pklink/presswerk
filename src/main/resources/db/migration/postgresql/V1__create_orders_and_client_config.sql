@@ -14,10 +14,12 @@ CREATE TABLE orders (
     updated_at TIMESTAMPTZ NOT NULL,
     price NUMERIC,
     version BIGINT NOT NULL DEFAULT 1,
-    preorder BOOLEAN NOT NULL DEFAULT FALSE
+    preorder BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Hash the pair for indexing and let PostgreSQL recheck equality on the full values.
+    CONSTRAINT orders_artist_album_key
+        EXCLUDE USING hash ((ARRAY[coalesce(artist, ''), album]) COLLATE "C" WITH =)
 );
 
-CREATE UNIQUE INDEX orders_artist_album_index ON orders ((coalesce(artist, '')), album);
 CREATE INDEX orders_status_index ON orders (status);
 
 CREATE TABLE client_config (

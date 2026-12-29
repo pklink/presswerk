@@ -17,8 +17,10 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -278,23 +280,29 @@ class GraphQLApiTest {
         assertThatJson(repeatedDeletion).node("deleteOrder").isEqualTo(deleted);
     }
 
-    @Test
-    void reportsDuplicatesInValidationAndWrites() {
+    @ParameterizedTest
+    @ValueSource(ints = {0, 4096})
+    void reportsDuplicatesInValidationAndWrites(int extraTitleBytes) {
         // Arrange
+        byte[] titleBytes = new byte[extraTitleBytes];
+        new Random(185).nextBytes(titleBytes);
+        String titleSuffix = HexFormat.of().formatHex(titleBytes);
+        String album = "Record" + titleSuffix;
+        String otherAlbum = "record" + titleSuffix;
         String arrange = document("GraphQLApiTest/reportsDuplicatesInValidationAndWrites/arrange");
-        String id = create(arrange, Map.of("album", "Record")).asString();
-        String otherId = create(arrange, Map.of("album", "record")).asString();
+        String id = create(arrange, Map.of("album", album)).asString();
+        String otherId = create(arrange, Map.of("album", otherAlbum)).asString();
         List<Map<String, String>> duplicate = List.of(Map.of("field", "artist", "code", "DUPLICATE"));
-        Map<String, Object> input = Map.of("input", Map.of("artist", " ", "album", "Record"));
+        Map<String, Object> input = Map.of("input", Map.of("artist", " ", "album", album));
 
         // Act
         String act = document("GraphQLApiTest/reportsDuplicatesInValidationAndWrites/act");
         JsonNode sameRecord = execute(act, "ValidateOrder",
-                Map.of("id", id, "input", Map.of("album", "Record"))).path("validateOrder");
+                Map.of("id", id, "input", Map.of("album", album))).path("validateOrder");
         JsonNode validation = execute(act, "ValidateOrder", input).path("validateOrder");
         JsonNode creation = execute(act, "CreateOrder", input).at("/createOrder/errors");
         JsonNode update = execute(act, "UpdateOrder",
-                Map.of("id", otherId, "version", "1", "input", Map.of("album", "Record"))).at("/updateOrder/errors");
+                Map.of("id", otherId, "version", "1", "input", Map.of("album", album))).at("/updateOrder/errors");
         JsonNode persisted = execute(act, "OrderAlbum", Map.of("id", otherId));
 
         // Assert
@@ -302,7 +310,7 @@ class GraphQLApiTest {
         assertThatJson(validation).isEqualTo(duplicate);
         assertThatJson(creation).isEqualTo(duplicate);
         assertThatJson(update).isEqualTo(duplicate);
-        assertThatJson(persisted).node("order.album").isStringEqualTo("record");
+        assertThatJson(persisted).node("order.album").isStringEqualTo(otherAlbum);
     }
 
     @Test
@@ -364,18 +372,12 @@ class GraphQLApiTest {
 
         // Act
         String act = document("GraphQLApiTest/competingInsertsCannotBothSaveTheSameAlbumWithoutAnArtist/act");
-        CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreateOrder").variables(variables));
-        CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreateOrder").variables(variables));
-        List<ExecutionResult> completed = Stream.of(first.join(), second.join()).toList();
+        CompletableFuture<JsonNode> first = CompletableFuture.supplyAsync(() -> execute(act, "CreateOrder", variables));
+        CompletableFuture<JsonNode> second = CompletableFuture.supplyAsync(() -> execute(act, "CreateOrder", variables));
+        List<JsonNode> results = Stream.of(first.join(), second.join()).map(result -> result.path("createOrder")).toList();
         JsonNode persisted = execute(act, "OrderIds", Map.of()).path("orders");
 
         // Assert
-        List<JsonNode> results = completed.stream().map(result -> {
-            assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
-            return json.valueToTree(result.getData()).path("createOrder");
-        }).toList();
         assertEquals(1, results.stream().filter(result -> result.path("errors").isEmpty()).count());
         assertEquals(1, results.stream().filter(result -> "DUPLICATE".equals(result.at("/errors/0/code").asString()))
                 .count());

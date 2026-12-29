@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {randomUUID} from "node:crypto";
+import {randomBytes, randomUUID} from "node:crypto";
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -117,6 +117,22 @@ for (const [name, checksum] of Object.entries({release: 1690461753, alternate: -
     });
 }
 
+test("imports a long album title without truncating it", () => {
+    const album = randomBytes(4096).toString("hex");
+    const file = source("long-album", db => {
+        const update = db.prepare("UPDATE orders SET album = ? WHERE id = 9007199254740993");
+        update.setReadBigInts(true);
+        update.run(album);
+    });
+    const target = "import_long_album";
+    createTarget(target);
+
+    const result = importFile(file, target);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(sql(target, "SELECT album FROM orders WHERE id = 9007199254740993"), album);
+});
+
 test("rejects schema drift in SQLite", () => {
     const file = source("wrong-source", db => db.exec("DROP INDEX orders_status_index"));
     const result = importFile(file, "postgres");
@@ -135,8 +151,8 @@ test("rejects a PostgreSQL target with a different duplicate index", () => {
     const file = source("wrong-target");
     createTarget("import_wrong_index");
     sql("import_wrong_index", `
-        DROP INDEX orders_artist_album_index;
-        CREATE UNIQUE INDEX orders_artist_album_index ON orders (lower(artist), lower(album));
+        ALTER TABLE orders DROP CONSTRAINT orders_artist_album_key;
+        CREATE UNIQUE INDEX orders_artist_album_key ON orders ((coalesce(artist, '')), album);
     `);
 
     const result = importFile(file, "import_wrong_index");
