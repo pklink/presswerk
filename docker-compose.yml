@@ -26,13 +26,13 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:17-bookworm
+    image: postgres:19-bookworm
     environment:
       POSTGRES_DB: presswerk
       POSTGRES_USER: presswerk
       POSTGRES_PASSWORD: ${PRESSWERK_DB_PASSWORD:-presswerk}
     volumes:
-      - presswerk-postgres:/var/lib/postgresql/data
+      - presswerk-postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "presswerk", "-d", "presswerk"]
       interval: 2s
