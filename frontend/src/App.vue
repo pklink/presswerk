@@ -89,6 +89,14 @@ watch(() => route.path, async path => {
         }
     }
 });
+watch(notice, (message, _, onCleanup) => {
+    if (!message) return;
+
+    const timer = window.setTimeout(() => {
+        notice.value = null;
+    }, 5000);
+    onCleanup(() => window.clearTimeout(timer));
+});
 onMounted(load);
 </script>
 
@@ -122,12 +130,17 @@ onMounted(load);
     </header>
     <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
       <ReadState :loading="loading && needsConfig" :failed="failed && needsConfig" @retry="load">
-        <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
           <component :is="Component" :key="route.path" />
         </RouterView>
       </ReadState>
     </main>
+    <div class="archive-notice" role="status" aria-atomic="true">
+      <p v-if="notice" id="spa-page-notice" class="alert alert-success w-fit gap-2 px-3 py-2 text-sm">
+        <span class="hero-check-circle-micro shrink-0" aria-hidden="true"></span>
+        {{ t(notice) }}
+      </p>
+    </div>
     <footer class="archive-footer border-t border-base-300 text-muted">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

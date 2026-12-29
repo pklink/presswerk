@@ -127,6 +127,15 @@ html {
   padding-bottom: var(--archive-dock-height);
 }
 
+.archive-notice {
+  position: fixed;
+  z-index: 20;
+  inset-inline-end: var(--pw-space-4);
+  bottom: calc(var(--archive-dock-height) + var(--pw-space-3));
+  max-width: calc(100% - 2 * var(--pw-space-4));
+  pointer-events: none;
+}
+
 .archive-sidebar {
   background: var(--archive-bar-surface);
   border-bottom: 1px solid var(--archive-bar-border);
@@ -229,6 +238,11 @@ html {
 }
 
 @media (width >= 64rem) {
+  .archive-notice {
+    inset-inline-end: var(--pw-space-8);
+    bottom: var(--pw-space-6);
+  }
+
   .archive-menu-toggle, .archive-mobile-menu { display: none; }
   .archive-header-row { padding-inline-end: 0; }
   .archive-shell {
