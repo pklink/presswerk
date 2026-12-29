@@ -32,7 +32,7 @@ public final class UpdateOrderService implements UpdateOrder {
         if (!draft.errors().isEmpty()) {
             return new OrderWriteResult(null, draft.errors());
         }
-        return OrderWriteOperation.execute(store, () -> update(id, version, draft));
+        return store.inWriteTransaction(() -> update(id, version, draft));
     }
 
     private OrderWriteResult update(long id, long expectedVersion, OrderDraft draft) {

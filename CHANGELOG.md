@@ -5,6 +5,7 @@
 - Align dashboard counts when labels wrap on narrow screens.
 - Soften the Orders table hover across the full row and underline the album title on direct hover or keyboard focus.
 - Store orders and settings in PostgreSQL. Existing installations can [import their SQLite data](docs/migrate-to-postgresql.md) before switching over, including orders with long album titles.
+- Save and manage multiple orders for the same album, with or without an artist. Identify each order by its ID on the detail and delete confirmation pages.
 
 ## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
