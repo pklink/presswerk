@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
-- Introduce Record Archive with responsive navigation, appearance modes, and redesigned order views.
+- Introduce the Record Archive design with a desktop sidebar, mobile bottom navigation, and Light, Dark, and System appearance modes saved per browser.
+- Streamline the Orders list with cover thumbnails, placeholders for unavailable covers, and a single menu for status and order type filters.
+- Redesign the dashboard, order details, editor, and Settings. Group related editor fields and show successful changes in brief notifications.
 
 ## [0.11.0](https://github.com/pklink/presswerk/releases/tag/v0.11.0) - 2026-12-29
 
