@@ -9,7 +9,7 @@ $$;
 
 LOCK TABLE public.orders, public.client_config, public.flyway_schema_history IN ACCESS EXCLUSIVE MODE;
 
--- Compare the target to temporary tables built from the same migration the backend uses.
+-- Compare the target to temporary tables built from the same migrations the backend uses.
 CREATE TEMP VIEW import_schema AS
 SELECT t.oid AS table_id, jsonb_build_array(
     t.relkind, t.relrowsecurity, t.relhasrules, t.relhastriggers,
@@ -31,11 +31,17 @@ FROM pg_class t;
 
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM public.flyway_schema_history WHERE version IS NOT NULL) <> 1
-        OR NOT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '1' AND type = 'SQL'
-                       AND script = 'V1__create_orders_and_client_config.sql'
-                       AND checksum = FLYWAY_CHECKSUM AND success)
-        OR EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE NOT success)
+    IF EXISTS (
+            WITH expected(version, script, checksum) AS (VALUES EXPECTED_MIGRATIONS),
+                 applied AS (
+                     SELECT version, script, checksum FROM public.flyway_schema_history WHERE version IS NOT NULL
+                 )
+            (SELECT * FROM expected EXCEPT ALL SELECT * FROM applied)
+            UNION ALL
+            (SELECT * FROM applied EXCEPT ALL SELECT * FROM expected)
+        )
+        OR EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version IS NOT NULL AND type IS DISTINCT FROM 'SQL')
+        OR EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE success IS NOT TRUE)
         OR EXISTS (
             SELECT 1 FROM (VALUES ('public.orders'::regclass, 'pg_temp.orders'::regclass),
                                   ('public.client_config'::regclass, 'pg_temp.client_config'::regclass)) pair(actual, expected)

@@ -16,6 +16,6 @@ mutation UpdateOrder($id: ID!, $version: ID!, $input: OrderInput!) {
   }
 }
 
-query OrderAlbum($id: ID!) {
-  order(id: $id) { id album }
+query OrderDetails($id: ID!) {
+  order(id: $id) { id album version }
 }

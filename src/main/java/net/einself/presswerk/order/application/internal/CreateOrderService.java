@@ -23,7 +23,7 @@ public final class CreateOrderService implements CreateOrder {
             return new OrderWriteResult(null, draft.errors());
         }
 
-        return OrderWriteOperation.execute(store, () -> {
+        return store.inWriteTransaction(() -> {
             long id = store.insert(draft.details());
             return new OrderWriteResult(store.findById(id).orElseThrow(), List.of());
         });

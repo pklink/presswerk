@@ -74,12 +74,4 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
 
     @Query(FILTERED + "ORDER BY release_date, lower(artist) NULLS FIRST, id")
     List<Row> listByReleaseDate(@Nullable String pattern, @Nullable String status);
-
-    @Query("""
-            SELECT EXISTS (
-                SELECT 1 FROM orders
-                WHERE coalesce(artist, '') = coalesce(:artist, '') AND album = :album AND id IS DISTINCT FROM :id
-            )
-            """)
-    boolean duplicate(@Nullable Long id, @Nullable String artist, String album);
 }

@@ -10,7 +10,7 @@ const props = defineProps({id: {type: String, required: true}});
 const router = useRouter();
 const {notice, t} = inject("client");
 const {data, loading, error, retry} = useRead(`
-    query ConfirmDelete($id: ID!) { order(id: $id) { artist album } }
+    query ConfirmDelete($id: ID!) { order(id: $id) { id artist album notes } }
 `, () => ({id: props.id}));
 const {pending, errors, write} = useWrite("deleted");
 
@@ -33,9 +33,16 @@ async function remove() {
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="!data.order" id="spa-delete-not-found" role="status">{{ t("error.NOT_FOUND") }}</p>
       <template v-else>
-        <p class="wrap-anywhere">
-          <strong v-if="data.order.artist">{{ data.order.artist }} – </strong>{{ data.order.album }}
-        </p>
+        <div>
+          <p class="wrap-anywhere">
+            <strong v-if="data.order.artist">{{ data.order.artist }} – </strong>{{ data.order.album }}
+          </p>
+          <p id="spa-delete-order-id" class="mt-1 wrap-anywhere text-sm text-muted">{{ t("orderId") }}: {{ data.order.id }}</p>
+        </div>
+        <div v-if="data.order.notes?.trim()">
+          <h2 class="font-sans text-sm font-bold">{{ t("notes") }}</h2>
+          <p class="wrap-anywhere whitespace-pre-line">{{ data.order.notes }}</p>
+        </div>
         <WriteErrors id="spa-delete-errors" :errors="errors" />
         <form id="spa-delete-form" class="flex flex-wrap gap-2" @submit.prevent="remove">
           <button type="submit" class="btn btn-error" :disabled="pending">{{ t("delete") }}</button>
