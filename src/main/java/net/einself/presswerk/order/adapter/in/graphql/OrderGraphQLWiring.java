@@ -71,6 +71,7 @@ class OrderGraphQLWiring implements GraphQLFeature {
 
     private void registerOrderFields(RuntimeWiring.Builder wiring) {
         wiring.type("Order", type -> type
+                .dataFetcher("id", env -> env.<Order>getSource().id().toString())
                 .dataFetcher("quickTargets", getQuickTargets)
                 .dataFetcher("orderedAt", env -> Objects.toString(env.<Order>getSource().orderedAt(), null))
                 .dataFetcher("releaseDate", env -> Objects.toString(env.<Order>getSource().releaseDate(), null))

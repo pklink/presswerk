@@ -1,6 +1,6 @@
 # Migrate from SQLite to PostgreSQL
 
-The import requires **Presswerk v0.12.0 (SQLite Flyway V7)** and an **unused PostgreSQL target initialized by Presswerk in the `public` schema**. Upgrade older installations to `v0.12.0` first. The import leaves SQLite untouched.
+The import requires **Presswerk v0.12.0 (SQLite Flyway V7)** and an **unused PostgreSQL 19 target initialized by Presswerk in the `public` schema**. Upgrade older SQLite installations to `v0.12.0` first. The import leaves SQLite untouched and assigns new UUIDv7 order IDs.
 
 ## 1. Back up SQLite
 
@@ -42,13 +42,13 @@ Creation and update timestamps are rounded to PostgreSQL's microsecond precision
 ## 3. Verify and switch over
 
 ```sh
-verify='SELECT count(*) FROM orders; SELECT id FROM orders ORDER BY id; SELECT key, value, version FROM client_config ORDER BY key;'
+verify='SELECT count(*) FROM orders; SELECT key, value, version FROM client_config ORDER BY key;'
 sqlite3 -readonly ../presswerk-sqlite-backup/presswerk.db "$verify"
 docker compose -p presswerk-pg exec -T db psql -XAt -U presswerk -d presswerk -c "$verify"
 docker compose -p presswerk-pg up -d --no-build
 ```
 
-- Compare the counts, IDs, and settings. At <http://127.0.0.1:4181>, check order details and create a test order. Its ID should match the next ID reported by the import. Delete it after checking.
+- Compare the counts and settings. At <http://127.0.0.1:4181>, check imported order details and create a test order. Both should display UUIDv7 IDs. Delete the test order after checking. Old numeric order URLs return HTTP 404.
 - Restore your usual `PRESSWERK_BIND` and, if used, `PRESSWERK_PUBLIC_ORIGIN`. Run `docker compose -p presswerk-pg up -d --no-build` again and switch your reverse proxy if needed.
 
 ## Roll back

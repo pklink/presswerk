@@ -8,6 +8,7 @@ import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static net.einself.presswerk.order.application.internal.OrderErrors.NOT_FOUND;
 import static net.einself.presswerk.order.application.internal.OrderErrors.STALE_EDIT;
@@ -21,7 +22,7 @@ public final class UpdateOrderService implements UpdateOrder {
     }
 
     @Override
-    public OrderWriteResult execute(long id, String expectedVersion, Map<String, ?> input) {
+    public OrderWriteResult execute(UUID id, String expectedVersion, Map<String, ?> input) {
         long version;
         try {
             version = Long.parseLong(expectedVersion);
@@ -35,7 +36,7 @@ public final class UpdateOrderService implements UpdateOrder {
         return store.inWriteTransaction(() -> update(id, version, draft));
     }
 
-    private OrderWriteResult update(long id, long expectedVersion, OrderDraft draft) {
+    private OrderWriteResult update(UUID id, long expectedVersion, OrderDraft draft) {
         Order existing = store.findById(id).orElse(null);
         if (existing == null) {
             return new OrderWriteResult(null, List.of(NOT_FOUND));

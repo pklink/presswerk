@@ -14,7 +14,9 @@ const override = join(scratch, "compose.yml");
 const project = `presswerk-import-test-${randomUUID()}`;
 const compose = ["compose", "-p", project, "-f", "docker-compose.yml", "-f", override];
 const env = {...process.env, PRESSWERK_DB_PASSWORD: "import-test-only", DATABASE_PASSWORD: "import-test-only", PGPASSWORD: "import-test-only"};
-const postgresMigrations = ["V1__create_orders_and_client_config.sql", "V2__allow_duplicate_orders.sql"].map(name => ({
+const postgresMigrations = [
+    "V1__create_orders_and_client_config.sql", "V2__allow_duplicate_orders.sql", "V3__use_uuidv7_order_ids.sql"
+].map(name => ({
     name,
     sql: readFileSync(new URL(`src/main/resources/db/migration/postgresql/${name}`, root), "utf8")
 }));
@@ -82,7 +84,6 @@ function source(name, change = () => {}) {
                     '2026-10-02 13:14:15.123456789', '2026-10-03T13:14:15.012Z'),
                    (9007199254740994, 'artist', 'Album', NULL, 1, 0, NULL, '0000-02-29',
                     '2026-10-02T13:14:15Z', '2026-10-03 14:15:16');
-            UPDATE sqlite_sequence SET seq = 9007199254740999 WHERE name = 'orders';
             UPDATE client_config SET value = 'USD', version = 4 WHERE key = 'currency';
         `);
         change(sqlite);
@@ -103,20 +104,20 @@ for (const [name, checksum] of Object.entries({release: 1690461753, alternate: -
         const result = importFile(file, target);
 
         assert.equal(result.status, 0, result.stderr);
-        assert.match(result.stdout, /Imported 2 orders and 2 settings\. Next order ID: 9007199254741000/);
+        assert.match(result.stdout, /Imported 2 orders and 2 settings\./);
         assert.deepEqual(readFileSync(file), original);
-        assert.equal(sql(target, "SELECT id, artist, price, version, preorder FROM orders ORDER BY id"),
-            "9007199254740993|Artist|999999999.99|3|t\n9007199254740994|artist||1|f");
+        assert.equal(sql(target, "SELECT uuid_extract_version(id), artist, price, version, preorder FROM orders ORDER BY artist"),
+            "7|Artist|999999999.99|3|t\n7|artist||1|f");
         assert.equal(sql(target, `
             SELECT ordered_at, release_date, inserted_at AT TIME ZONE 'UTC', updated_at AT TIME ZONE 'UTC'
-            FROM orders ORDER BY id
+            FROM orders ORDER BY artist
         `), "2026-10-02|2027-01-05|2026-10-02 13:14:15.123457|2026-10-03 13:14:15.012\n"
             + "|0001-02-29 BC|2026-10-02 13:14:15|2026-10-03 14:15:16");
         assert.equal(sql(target, "SELECT value, version FROM client_config WHERE key = 'currency'"), "USD|4");
         assert.equal(sql(target, `
             INSERT INTO orders (album, inserted_at, updated_at) VALUES ('New order', '2026-10-02T13:14:15Z', '2026-10-02T13:14:15Z')
-            RETURNING id
-        `), "9007199254741000");
+            RETURNING uuid_extract_version(id)
+        `), "7");
     });
 }
 
@@ -133,7 +134,7 @@ test("imports a long album title without truncating it", () => {
     const result = importFile(file, target);
 
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(sql(target, "SELECT album FROM orders WHERE id = 9007199254740993"), album);
+    assert.equal(sql(target, "SELECT album FROM orders WHERE artist = 'Artist'"), album);
 });
 
 test("rejects schema drift in SQLite", () => {
@@ -231,5 +232,4 @@ test("rolls back all rows when PostgreSQL rejects a setting", () => {
     assert.match(result.stderr, /invalid input syntax for type bigint/);
     assert.equal(sql("import_rollback", "SELECT count(*) FROM orders"), "0");
     assert.equal(sql("import_rollback", "SELECT value, version FROM client_config WHERE key = 'currency'"), "EUR|1");
-    assert.equal(sql("import_rollback", "SELECT last_value, is_called FROM orders_id_seq"), "1|f");
 });

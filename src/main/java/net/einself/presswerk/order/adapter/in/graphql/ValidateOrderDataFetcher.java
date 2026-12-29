@@ -8,6 +8,7 @@ import net.einself.presswerk.shared.application.FieldError;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 import java.util.List;
+import java.util.UUID;
 
 @PrimaryAdapter
 @Singleton
@@ -21,7 +22,7 @@ final class ValidateOrderDataFetcher implements DataFetcher<List<FieldError>> {
     @Override
     public List<FieldError> get(DataFetchingEnvironment env) {
         String existingId = env.getArgument("id");
-        Long id = existingId == null ? null : OrderGraphQLId.parse(existingId);
+        UUID id = existingId == null ? null : OrderGraphQLId.parse(existingId);
         return existingId != null && id == null ? List.of(OrderGraphQLId.NOT_FOUND)
                 : validateOrder.execute(id, env.getArgument("input"));
     }

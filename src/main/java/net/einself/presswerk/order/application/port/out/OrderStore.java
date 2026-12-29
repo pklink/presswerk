@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 @SecondaryPort
@@ -19,15 +20,15 @@ public interface OrderStore {
     // Keep the writes and reads of a single operation in the same transaction.
     <T> T inWriteTransaction(Supplier<T> operation);
 
-    Optional<Order> findById(long id);
+    Optional<Order> findById(UUID id);
 
     List<Order> list(String search, Order.Status status, OrderSort sort);
 
-    long insert(Details details);
+    UUID insert(Details details);
 
-    boolean updateDetails(long id, long expectedVersion, Details details);
+    boolean updateDetails(UUID id, long expectedVersion, Details details);
 
-    boolean updateStatus(long id, Order.Status expected, Order.Status target);
+    boolean updateStatus(UUID id, Order.Status expected, Order.Status target);
 
-    void deleteById(long id);
+    void deleteById(UUID id);
 }

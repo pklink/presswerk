@@ -5,8 +5,9 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @PrimaryPort
 public interface ValidateOrder {
-    List<FieldError> execute(Long id, Map<String, ?> input);
+    List<FieldError> execute(UUID id, Map<String, ?> input);
 }

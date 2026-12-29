@@ -7,6 +7,7 @@ import org.jmolecules.architecture.hexagonal.Application;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Application
 public final class CreateOrderService implements CreateOrder {
@@ -24,7 +25,7 @@ public final class CreateOrderService implements CreateOrder {
         }
 
         return store.inWriteTransaction(() -> {
-            long id = store.insert(draft.details());
+            UUID id = store.insert(draft.details());
             return new OrderWriteResult(store.findById(id).orElseThrow(), List.of());
         });
     }
