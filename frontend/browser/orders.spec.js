@@ -56,7 +56,8 @@ test("loads the public dashboard and sends the proxy cookie with client config",
         }}
     });
     await expect(page.getByRole("heading", {name: "Dashboard", exact: true})).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText(`Version ${version}`, {exact: true})).toBeVisible();
+    await page.getByRole("button", {name: "Settings and app info", exact: true}).click();
+    await expect(page.locator("#spa-mobile-menu").getByText(`Version ${version}`, {exact: true})).toBeVisible();
     await expect(page.locator("#spa-stat-open")).toBeVisible();
 });
 
@@ -333,6 +334,45 @@ test.describe("with a German browser locale", () => {
             }}
         }});
         expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
+    });
+
+    test("keeps the German order page and navigation within a narrow viewport", async ({page}) => {
+        // Arrange
+        await page.setViewportSize({width: 375, height: 667});
+        await createOrder(page, "Mobile navigation smoke test album");
+        await page.goto("/settings");
+        await page.locator("#spa-settings-language").selectOption("de");
+        await page.getByRole("button", {name: "Save", exact: true}).click();
+        const navigation = page.locator("#spa-navigation");
+        const orders = navigation.getByRole("link", {name: "Bestellungen", exact: true});
+        await orders.click();
+        await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
+
+        const menuButton = page.getByRole("button", {name: "Einstellungen und App-Infos", exact: true});
+        const menu = page.locator("#spa-mobile-menu");
+
+        // Act
+        await menuButton.click();
+        await expect(menu).toBeInViewport({ratio: 1});
+        await expect(navigation.getByRole("link", {name: "Einstellungen"})).toHaveCount(0);
+        const appearance = menu.getByLabel("Darstellung");
+        await appearance.selectOption("dark");
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await appearance.selectOption("system");
+        await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await menuButton.click();
+        await menu.getByRole("link", {name: "Einstellungen"}).click();
+        await expect(menu).toBeHidden();
+        await expect(page.getByRole("heading", {name: "Einstellungen", exact: true})).toBeVisible();
+        await orders.click();
+        await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
+
+        // Assert
+        await expect(navigation).toBeInViewport({ratio: 1});
+        await expect(orders).toHaveAttribute("aria-current", "page");
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     });
 
     test("shows installation defaults and rejects invalid display currencies", async ({page}) => {

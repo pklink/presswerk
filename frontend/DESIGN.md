@@ -39,6 +39,13 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
 
 ## Layout and interaction
 
+- Use the Forest sidebar with the Paper wordmark and Brass active navigation
+  on desktop. On narrow screens, place the wordmark in the header and keep
+  Dashboard and Orders within reach at the bottom of the viewport. Use the
+  gear in the header to open the popover for settings, appearance, GitHub,
+  and the app version. Give both mobile bars the same surface and a subtle
+  divider against the content. Use a Brass accent for the active navigation icon.
+
 - Use a 4 px spacing grid, 4–12 px corner radii, and restrained borders. Use
   a distinct surface behind tables, forms, and summary cards. Keep data and
   actions readable on narrow screens and allow long record titles to wrap.

@@ -16,7 +16,7 @@ const {data, loading, error, retry} = useRead(`
 <template>
   <section id="spa-dashboard" class="space-y-6">
     <div>
-      <h1>{{ t("dashboard") }}</h1>
+      <h1 class="sr-only lg:not-sr-only">{{ t("dashboard") }}</h1>
       <p class="text-muted">{{ t("tagline") }}</p>
     </div>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">

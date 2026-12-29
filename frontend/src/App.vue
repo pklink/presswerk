@@ -1,5 +1,6 @@
 <script setup>
 import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vue";
+import {selectTheme, theme, themes} from "./theme.js";
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
@@ -8,6 +9,7 @@ import logoPaper from "./assets/presswerk/logos/logo-horizontal-paper.svg";
 import ReadState from "./ReadState.vue";
 import {useWrite} from "./useWrite.js";
 
+const mobileMenu = ref(null);
 const route = useRoute();
 const navigation = [
     {name: "dashboard", icon: "hero-chart-bar-micro"},
@@ -75,6 +77,7 @@ watch(() => [route.meta.title, display.value], ([title]) => {
     document.documentElement.lang = display.value.language;
 }, {immediate: true});
 watch(() => route.path, async path => {
+    mobileMenu.value?.hidePopover();
     notice.value = null;
     if (ready.value) {
         if (route.name === "settings" && !loading.value) {
@@ -82,7 +85,7 @@ watch(() => route.path, async path => {
         }
         await nextTick();
         if (route.path === path) {
-            main.value?.focus();
+            main.value?.focus({preventScroll: true});
         }
     }
 });
@@ -90,23 +93,34 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col">
-    <header class="border-b border-base-300 bg-base-100">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <RouterLink :to="{name: 'dashboard'}" class="inline-flex items-center py-1">
-          <img :src="logoForest" alt="Presswerk" class="brand-logo-forest w-44">
-          <img :src="logoPaper" alt="Presswerk" class="brand-logo-paper w-44">
+  <div class="archive-shell">
+    <header class="archive-sidebar">
+      <div class="archive-header-row">
+        <RouterLink :to="{name: 'dashboard'}" class="archive-brand">
+          <img :src="logoForest" alt="Presswerk" class="brand-logo-forest">
+          <img :src="logoPaper" alt="Presswerk" class="brand-logo-paper">
         </RouterLink>
-        <nav class="archive-nav flex flex-wrap gap-1" :aria-label="t('navigation')">
-          <RouterLink v-for="item in navigation" :key="item.name" :to="{name: item.name}" class="btn btn-ghost px-2 sm:px-4"
-                      :class="{'btn-active': item.name === 'orders' && route.path.startsWith('/orders/')}">
-            <span :class="item.icon" aria-hidden="true"></span>
-            {{ t(item.name) }}
-          </RouterLink>
-        </nav>
+        <button type="button" class="btn btn-ghost archive-menu-toggle" popovertarget="spa-mobile-menu"
+                :aria-label="t('appMenu')">
+          <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
+        </button>
       </div>
+      <section id="spa-mobile-menu" ref="mobileMenu" popover class="archive-mobile-menu" :aria-label="t('appMenu')">
+        <RouterLink :to="{name: 'settings'}" class="archive-menu-link" @click="mobileMenu.hidePopover()">
+          <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
+          {{ t("settings") }}
+        </RouterLink>
+        <div class="grid gap-1 border-y border-base-300 p-3">
+          <label for="spa-mobile-theme" class="text-sm font-bold">{{ t("theme") }}</label>
+          <select id="spa-mobile-theme" class="select w-full" :value="theme" @change="selectTheme($event.target.value)">
+            <option v-for="option in themes" :key="option" :value="option">{{ t(`theme.${option}`) }}</option>
+          </select>
+        </div>
+        <a href="https://github.com/pklink/presswerk" class="archive-menu-link link">{{ t("github") }}</a>
+        <p class="px-3 pb-2 text-sm text-muted">{{ t("version") }} {{ version }}</p>
+      </section>
     </header>
-    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
       <ReadState :loading="loading && needsConfig" :failed="failed && needsConfig" @retry="load">
         <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
@@ -114,13 +128,20 @@ onMounted(load);
         </RouterView>
       </ReadState>
     </main>
-    <footer class="border-t border-base-300 bg-base-100 text-muted">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+    <footer class="archive-footer border-t border-base-300 text-muted">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>
           <span id="spa-version">{{ t("version") }} {{ version }}</span>
         </div>
       </div>
     </footer>
+    <nav id="spa-navigation" class="archive-nav" :aria-label="t('navigation')">
+      <RouterLink v-for="item in navigation" :key="item.name" :to="{name: item.name}" class="archive-nav-link"
+                  :class="{'archive-nav-desktop': item.name === 'settings', 'archive-nav-current': item.name === 'orders' && route.path.startsWith('/orders/')}">
+        <span :class="item.icon" aria-hidden="true"></span>
+        {{ t(item.name) }}
+      </RouterLink>
+    </nav>
   </div>
 </template>
