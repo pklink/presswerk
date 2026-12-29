@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.13.0](https://github.com/pklink/presswerk/releases/tag/v0.13.0) - 2026-12-29
 
+- Store orders and settings in PostgreSQL 19. Existing SQLite installations must follow the [migration guide](docs/migrate-to-postgresql.md) to carry their data forward.
+- Track multiple orders for the same album, with or without an artist. Show the order ID on the details and delete confirmation pages, and include any notes in the delete confirmation.
+- Use UUIDv7 IDs for existing, imported, and new orders. Old numeric order URLs return HTTP 404. GraphQL clients must use the new IDs; the `DUPLICATE` error code has been removed.
 - Align dashboard counts when labels wrap on narrow screens.
-- Soften the Orders table hover across the full row and underline the album title on direct hover or keyboard focus.
-- Store orders and settings in PostgreSQL 19 with Docker Compose. Existing installations can [import their SQLite data](docs/migrate-to-postgresql.md) before switching over, including orders with long album titles.
-- Save and manage multiple orders for the same album, with or without an artist. Identify each order by its ID on the detail and delete confirmation pages.
-- Assign UUIDv7 IDs to existing, imported, and new orders. Old numeric order links now return HTTP 404.
+- Use a subtler full-row highlight in the Orders list and underline album titles when hovered directly or focused with the keyboard.
 
 ## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
