@@ -1,5 +1,5 @@
-query LegacyPreorder($id: ID!) {
-  preorder(id: $id) {
+query LegacyOrder($id: ID!) {
+  order(id: $id) {
     id
     artist
     album
@@ -17,25 +17,25 @@ query LegacyPreorder($id: ID!) {
   }
 }
 
-query PreorderVersion($id: ID!) {
-  preorder(id: $id) { version }
+query OrderVersion($id: ID!) {
+  order(id: $id) { version }
 }
 
-mutation UpdatePreorder($id: ID!, $version: ID!, $input: PreorderInput!) {
-  updatePreorder(id: $id, expectedVersion: $version, input: $input) {
-    preorder { id version }
+mutation UpdateOrder($id: ID!, $version: ID!, $input: OrderInput!) {
+  updateOrder(id: $id, expectedVersion: $version, input: $input) {
+    order { id version }
     errors { field code }
   }
 }
 
-mutation CreatePreorder($input: PreorderInput!) {
-  createPreorder(input: $input) {
-    preorder { id }
+mutation CreateOrder($input: OrderInput!) {
+  createOrder(input: $input) {
+    order { id }
     errors { field code }
   }
 }
 
-query PersistedPreorders($oldId: ID!, $newId: ID!) {
-  edited: preorder(id: $oldId) { status price }
-  added: preorder(id: $newId) { id artist orderedAt status releaseDate price insertedAt updatedAt }
+query PersistedOrders($oldId: ID!, $newId: ID!) {
+  edited: order(id: $oldId) { status price }
+  added: order(id: $newId) { id artist orderedAt status releaseDate price insertedAt updatedAt }
 }

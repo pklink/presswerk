@@ -24,7 +24,7 @@ One comment per finding. Post with `gh pr comment <N> --body ...`; update an exi
 Structure, in English:
 
 - **Introductory sentence** describing the problem. No heading, no "Must fix" label, no verdict.
-- File and function reference in backticks, e.g. `` `quick_update_status/2` in `lib/presswerk/preorders.ex` ``.
+- File and function reference in backticks, e.g. `` `execute` in `src/main/java/net/einself/presswerk/order/application/internal/QuickUpdateOrderStatusService.java` ``.
 - **Repro:** numbered steps, each with its observable result. End with the wrong outcome, marked ❌.
 - Why any safeguard that looks like it should catch this does not (one line).
 - **Impact:** one sentence, what the user loses or sees.

@@ -1,0 +1,4 @@
+query LookupInvalidId($id: ID!) {
+  order(id: $id) { id }
+  validateOrder(id: $id, input: {}) { field code }
+}

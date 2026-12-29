@@ -8,7 +8,7 @@ import {useRead} from "./useRead.js";
 const {display, t} = inject("client");
 const {data, loading, error, retry} = useRead(`
     query Dashboard {
-        dashboard { open received cancelled months { month preorders { id artist album releaseDate status } } }
+        dashboard { open received cancelled months { month orders { id artist album releaseDate status preorder } } }
     }
 `);
 </script>
@@ -35,22 +35,23 @@ const {data, loading, error, retry} = useRead(`
         <div v-if="!data.dashboard.months.length" id="spa-upcoming-empty"
              class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70">
           <p>{{ t("noOpen") }}</p>
-          <RouterLink :to="{name: 'preorder-new'}" class="btn btn-primary btn-sm mt-3">{{ t("addPreorder") }}</RouterLink>
+          <RouterLink :to="{name: 'order-new'}" class="btn btn-primary btn-sm mt-3">{{ t("addOrder") }}</RouterLink>
         </div>
         <div v-for="group in data.dashboard.months" :id="`spa-month-${group.month}`" :key="group.month">
           <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">
             {{ formatMonth(group.month, display.language) }}
           </h3>
           <ul class="divide-y divide-base-300 rounded-box border border-base-300 bg-base-200/40">
-            <li v-for="record in group.preorders" :key="record.id">
-              <RouterLink :to="{name: 'preorder', params: {id: record.id}}"
+            <li v-for="record in group.orders" :key="record.id">
+              <RouterLink :to="{name: 'order', params: {id: record.id}}"
                           class="flex flex-col gap-2 p-3 hover:bg-base-200 sm:flex-row sm:justify-between">
                 <span class="min-w-0 wrap-anywhere">
                   <strong v-if="record.artist">{{ record.artist }} – </strong>{{ record.album }}
                 </span>
                 <span class="flex flex-wrap items-center gap-3 text-sm sm:shrink-0">
                   <time :datetime="record.releaseDate">{{ formatDate(record.releaseDate, display.language) }}</time>
-                  <StatusBadge :status="record.status" />
+                  <StatusBadge :status="record.status" :preorder="record.preorder"
+                               :preorder-id="`spa-release-order-${record.id}-preorder`" />
                 </span>
               </RouterLink>
             </li>

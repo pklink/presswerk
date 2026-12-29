@@ -1,3 +1,3 @@
-query PreorderIds {
-  preorders { id }
+query OrderIds {
+  orders { id }
 }

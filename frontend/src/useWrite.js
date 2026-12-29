@@ -1,7 +1,7 @@
 import {onScopeDispose, ref, shallowRef} from "vue";
 import {graphql} from "./graphql.js";
 
-export function useWrite(resultField = "preorder") {
+export function useWrite(resultField = "order") {
     const pending = ref(false);
     const errors = shallowRef([]);
     let active = true;

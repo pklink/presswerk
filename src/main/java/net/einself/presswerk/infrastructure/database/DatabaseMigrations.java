@@ -23,7 +23,7 @@ final class DatabaseMigrations {
     private static final List<Long> ECTO_VERSIONS = List.of(
             20261002151956L, 20261003000000L, 20261003160000L, 20261010104721L);
     private static final int PHOENIX_FINAL_VERSION = ECTO_VERSIONS.size();
-    private static final int LATEST_SCHEMA_VERSION = 6;
+    private static final int LATEST_SCHEMA_VERSION = 7;
     private static final String ECTO_HISTORY = "schema_migrations";
     private static final String FLYWAY_HISTORY = "flyway_schema_history";
 
@@ -87,7 +87,7 @@ final class DatabaseMigrations {
         MigrationVersion actual = current.getVersion();
         for (int version = 0; version <= LATEST_SCHEMA_VERSION; version++) {
             if (actual.equals(MigrationVersion.fromVersion(Integer.toString(version)))) {
-                Map<String, String> schema = readSchema(url, " AND lower(tbl_name) IN ('preorders', 'client_config')");
+                Map<String, String> schema = readSchema(url, " AND lower(tbl_name) IN ('preorders', 'orders', 'client_config')");
                 if (!new HashSet<>(schema.values()).equals(expectedSchema(version))) {
                     throw incompatible();
                 }
@@ -115,24 +115,28 @@ final class DatabaseMigrations {
             return Set.of();
         }
         String artist = version < 3 ? "NOT NULL" : "NULL";
+        String table = version < 7 ? "preorders" : "orders";
+        String defaultStatus = version < 7 ? "preordered" : "ordered";
         String articleUrl = version == 1 ? "external_url" : "article_url";
         String orderUrl = version < 3 ? "" : "order_url TEXT,";
         String lastColumn = switch (version) {
             case 2 -> ", order_url TEXT";
             case 4 -> ", price DECIMAL(10,2)";
             case 5, 6 -> ", price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1";
+            case 7 -> ", price DECIMAL(10,2), version INTEGER NOT NULL DEFAULT 1,"
+                    + " preorder INTEGER NOT NULL DEFAULT 0 CHECK (preorder IN (0, 1))";
             default -> "";
         };
         String artistKey = version < 3 ? "artist" : "(coalesce(artist, ''))";
         Set<String> schema = new HashSet<>(Set.of(normalizeDdl("""
-                CREATE TABLE preorders (
+                CREATE TABLE %s (
                   id INTEGER PRIMARY KEY AUTOINCREMENT, artist TEXT %s, album TEXT NOT NULL,
-                  shop TEXT, ordered_at TEXT, release_date TEXT, status TEXT DEFAULT 'preordered' NOT NULL,
+                  shop TEXT, ordered_at TEXT, release_date TEXT, status TEXT DEFAULT '%s' NOT NULL,
                   cover_url TEXT, %s TEXT, %s notes TEXT, inserted_at TEXT NOT NULL, updated_at TEXT NOT NULL%s
                 )
-                """.formatted(artist, articleUrl, orderUrl, lastColumn)),
-                normalizeDdl("CREATE UNIQUE INDEX preorders_artist_album_index ON preorders (" + artistKey + ", album)"),
-                normalizeDdl("CREATE INDEX preorders_status_index ON preorders (status)")));
+                """.formatted(table, artist, defaultStatus, articleUrl, orderUrl, lastColumn)),
+                normalizeDdl("CREATE UNIQUE INDEX %s_artist_album_index ON %s (%s, album)".formatted(table, table, artistKey)),
+                normalizeDdl("CREATE INDEX %s_status_index ON %s (status)".formatted(table, table))));
         if (version >= 6) {
             schema.add(normalizeDdl("""
                     CREATE TABLE client_config (

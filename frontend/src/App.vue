@@ -95,10 +95,10 @@ onMounted(load);
             <span class="hero-chart-bar-micro" aria-hidden="true"></span>
             {{ t("dashboard") }}
           </RouterLink>
-          <RouterLink to="/preorders" class="btn btn-ghost btn-sm"
-                      :class="{'btn-active': route.path.startsWith('/preorders/')}">
+          <RouterLink to="/orders" class="btn btn-ghost btn-sm"
+                      :class="{'btn-active': route.path.startsWith('/orders/')}">
             <span class="hero-musical-note-micro" aria-hidden="true"></span>
-            {{ t("preorders") }}
+            {{ t("orders") }}
           </RouterLink>
           <RouterLink to="/settings" class="btn btn-ghost btn-sm">
             <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>

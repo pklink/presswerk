@@ -1,0 +1,98 @@
+package net.einself.presswerk.order.adapter.out.sqlite;
+
+import io.micronaut.data.exceptions.DataAccessException;
+import io.micronaut.transaction.TransactionOperations;
+import jakarta.inject.Singleton;
+import net.einself.presswerk.order.application.Order;
+import net.einself.presswerk.order.application.OrderSort;
+import net.einself.presswerk.order.application.port.out.OrderStore;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.sqlite.SQLiteException;
+
+import java.sql.Connection;
+import java.time.Clock;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
+
+@SecondaryAdapter
+@Singleton
+class SqliteOrderStore implements OrderStore {
+    private final OrderRepository repository;
+    private final TransactionOperations<Connection> transactions;
+    private final Clock clock;
+
+    SqliteOrderStore(OrderRepository repository, TransactionOperations<Connection> transactions, Clock clock) {
+        this.repository = repository;
+        this.transactions = transactions;
+        this.clock = clock;
+    }
+
+    @Override
+    public <T> T inWriteTransaction(Supplier<T> operation) {
+        try {
+            return transactions.executeWrite(transaction -> operation.get());
+        } catch (DataAccessException e) {
+            if (e.getCause() instanceof SQLiteException sqlite && sqlite.getResultCode() == SQLITE_CONSTRAINT_UNIQUE) {
+                throw new Duplicate(e);
+            }
+            throw e;
+        }
+    }
+
+    @Override
+    public Optional<Order> findById(long id) {
+        return repository.findById(id).map(OrderRepository.Row::toOrder);
+    }
+
+    @Override
+    public List<Order> list(String search, Order.Status status, OrderSort sort) {
+        String pattern = search == null || search.isBlank() ? null
+                : "%" + search.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String stored = status == null ? null : storedStatus(status);
+        List<OrderRepository.Row> matches = sort == OrderSort.ARTIST
+                ? repository.listByArtist(pattern, stored)
+                : repository.listByReleaseDate(pattern, stored);
+        return matches.stream().map(OrderRepository.Row::toOrder).toList();
+    }
+
+    @Override
+    public boolean duplicate(Long id, String artist, String album) {
+        return repository.duplicate(id, artist, album);
+    }
+
+    @Override
+    public long insert(Details details) {
+        String timestamp = clock.instant().toString();
+        return repository.save(new OrderRepository.Row(null, details.artist(), details.album(), details.shop(),
+                Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
+                storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
+                details.notes(), timestamp, timestamp, details.price(), 1, details.preorder())).id();
+    }
+
+    @Override
+    public boolean updateDetails(long id, long expectedVersion, Details details) {
+        return repository.updateDetails(id, expectedVersion, details.artist(), details.album(), details.shop(),
+                Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
+                storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
+                details.notes(), details.price(), clock.instant().toString(), details.preorder()) != 0;
+    }
+
+    @Override
+    public boolean updateStatus(long id, Order.Status expected, Order.Status target) {
+        return repository.updateStatus(id, storedStatus(expected), storedStatus(target), clock.instant().toString()) != 0;
+    }
+
+    @Override
+    public void deleteById(long id) {
+        repository.deleteById(id);
+    }
+
+    private static String storedStatus(Order.Status status) {
+        return status.name().toLowerCase(Locale.ROOT);
+    }
+}

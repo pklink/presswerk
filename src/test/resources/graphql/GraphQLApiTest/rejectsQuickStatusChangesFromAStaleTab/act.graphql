@@ -1,10 +1,10 @@
 mutation QuickUpdateStatus($id: ID!, $expected: Status!, $target: Status!) {
   quickUpdateStatus(id: $id, expectedStatus: $expected, targetStatus: $target) {
-    preorder { status price quickTargets }
+    order { status price quickTargets }
     errors { field code }
   }
 }
 
-query PreorderStatus($id: ID!) {
-  preorder(id: $id) { status quickTargets }
+query OrderStatus($id: ID!) {
+  order(id: $id) { status quickTargets }
 }

@@ -1,17 +1,17 @@
-mutation CreatePreorder($input: PreorderInput!) {
-  createPreorder(input: $input) {
-    preorder { id }
+mutation CreateOrder($input: OrderInput!) {
+  createOrder(input: $input) {
+    order { id }
     errors { field code }
   }
 }
 
-query PreorderVersion($id: ID!) {
-  preorder(id: $id) { version }
+query OrderVersion($id: ID!) {
+  order(id: $id) { version }
 }
 
-mutation UpdatePreorder($id: ID!, $version: ID!, $input: PreorderInput!) {
-  updatePreorder(id: $id, expectedVersion: $version, input: $input) {
-    preorder { id version }
+mutation UpdateOrder($id: ID!, $version: ID!, $input: OrderInput!) {
+  updateOrder(id: $id, expectedVersion: $version, input: $input) {
+    order { id version }
     errors { field code }
   }
 }

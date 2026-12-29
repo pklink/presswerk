@@ -36,7 +36,7 @@ class GraphQLApiTest {
 
     @BeforeEach
     void start() {
-        context = ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("preorders.db").toString()));
+        context = ApplicationContext.run(Map.of("presswerk.database-path", temp.resolve("orders.db").toString()));
         graphQL = context.getBean(GraphQL.class);
     }
 
@@ -144,22 +144,23 @@ class GraphQLApiTest {
     }
 
     @Test
-    void listsAndGroupsPreordersLikePhoenix() {
+    void listsAndGroupsOrdersLikePhoenix() {
         // Arrange
-        String arrange = document("GraphQLApiTest/listsAndGroupsPreordersLikePhoenix/arrange");
+        String arrange = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/arrange");
         create(arrange, Map.of("artist", "Zebra", "album", "First", "releaseDate", "2025-01-03"));
-        create(arrange, Map.of("artist", "a Band", "album", "100%_ Hits", "releaseDate", "2025-01-02", "status", "shipped"));
+        create(arrange, Map.of("artist", "a Band", "album", "100%_ Hits", "releaseDate", "2025-01-02",
+                "status", "shipped", "preorder", true));
         create(arrange, Map.of("artist", "B Band", "album", "100xx Hits"));
         create(arrange, Map.of("artist", "C Band", "album", "Done", "releaseDate", "2025-02-01", "status", "received"));
         create(arrange, Map.of("artist", "D Band", "album", "Gone", "releaseDate", "2025-02-02", "status", "cancelled"));
         create(arrange, Map.of("artist", "E Band", "album", "Later", "releaseDate", "2025-03-01"));
 
         // Act
-        String act = document("GraphQLApiTest/listsAndGroupsPreordersLikePhoenix/act");
-        JsonNode result = execute(act, "PreordersAndDashboard", Map.of());
+        String act = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/act");
+        JsonNode result = execute(act, "OrdersAndDashboard", Map.of());
 
         // Assert
-        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsPreordersLikePhoenix/assert"));
+        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/assert"));
     }
 
     @Test
@@ -170,90 +171,90 @@ class GraphQLApiTest {
 
         // Act
         String act = document("GraphQLApiTest/validationAndWritesReportTheSameFieldErrors/act");
-        JsonNode invalidPreview = execute(act, "ValidatePreorder", Map.of("input", invalid)).path("validatePreorder");
-        JsonNode rejected = execute(act, "CreatePreorder", Map.of("input", invalid)).path("createPreorder");
-        JsonNode afterRejection = execute(act, "PreorderIds", Map.of()).path("preorders");
+        JsonNode invalidPreview = execute(act, "ValidateOrder", Map.of("input", invalid)).path("validateOrder");
+        JsonNode rejected = execute(act, "CreateOrder", Map.of("input", invalid)).path("createOrder");
+        JsonNode afterRejection = execute(act, "OrderIds", Map.of()).path("orders");
 
         // Assert
         String errors = response("GraphQLApiTest/validationAndWritesReportTheSameFieldErrors/assert");
         assertThatJson(invalidPreview).isEqualTo(errors);
         assertThatJson(rejected).node("errors").isEqualTo(errors);
-        assertThatJson(rejected).node("preorder").isNull();
+        assertThatJson(rejected).node("order").isNull();
         assertThatJson(afterRejection).isArray().isEmpty();
     }
 
     @Test
-    void validatesEditsWithoutChangingThePreorder() {
+    void validatesEditsWithoutChangingTheOrder() {
         // Arrange
-        String arrange = document("GraphQLApiTest/validatesEditsWithoutChangingThePreorder/arrange");
+        String arrange = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/arrange");
         String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.99")).asString();
 
         // Act
-        String act = document("GraphQLApiTest/validatesEditsWithoutChangingThePreorder/act");
-        JsonNode validation = execute(act, "ValidatePreorder",
+        String act = document("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/act");
+        JsonNode validation = execute(act, "ValidateOrder",
                 Map.of("id", id, "input", Map.of("album", "Preview", "price", "1000000000")));
-        JsonNode validPreview = execute(act, "ValidatePreorder",
-                Map.of("id", id, "input", Map.of("album", "Preview"))).path("validatePreorder");
-        JsonNode original = execute(act, "PreorderDetails", Map.of("id", id)).path("preorder");
+        JsonNode validPreview = execute(act, "ValidateOrder",
+                Map.of("id", id, "input", Map.of("album", "Preview"))).path("validateOrder");
+        JsonNode original = execute(act, "OrderDetails", Map.of("id", id)).path("order");
 
         // Assert
-        assertThatJson(validation).node("validatePreorder")
+        assertThatJson(validation).node("validateOrder")
                 .isEqualTo(List.of(Map.of("field", "price", "code", "OUT_OF_RANGE")));
         assertThatJson(validPreview).isArray().isEmpty();
-        assertThatJson(original).isEqualTo(response("GraphQLApiTest/validatesEditsWithoutChangingThePreorder/assert"));
+        assertThatJson(original).isEqualTo(response("GraphQLApiTest/validatesEditsWithoutChangingTheOrder/assert"));
     }
 
     @Test
-    void updatesPreorderAndClearsPrice() {
+    void updatesOrderAndClearsPrice() {
         // Arrange
-        String arrange = document("GraphQLApiTest/updatesPreorderAndClearsPrice/arrange");
+        String arrange = document("GraphQLApiTest/updatesOrderAndClearsPrice/arrange");
         String id = create(arrange, Map.of("album", "Original", "notes", "Kept", "price", "24.99")).asString();
         Map<String, Object> changes = new HashMap<>();
         changes.put("album", " Changed ");
         changes.put("price", null);
 
         // Act
-        String act = document("GraphQLApiTest/updatesPreorderAndClearsPrice/act");
-        JsonNode updated = execute(act, "UpdatePreorderDetails",
-                Map.of("id", id, "version", "1", "input", changes)).path("updatePreorder");
+        String act = document("GraphQLApiTest/updatesOrderAndClearsPrice/act");
+        JsonNode updated = execute(act, "UpdateOrderDetails",
+                Map.of("id", id, "version", "1", "input", changes)).path("updateOrder");
 
         // Assert
         assertThatJson(updated).node("errors").isArray().isEmpty();
-        assertThatJson(updated).node("preorder").isEqualTo(response("GraphQLApiTest/updatesPreorderAndClearsPrice/assert"));
+        assertThatJson(updated).node("order").isEqualTo(response("GraphQLApiTest/updatesOrderAndClearsPrice/assert"));
     }
 
     @Test
-    void acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion() {
+    void acceptsAnEmptyOrderUpdateWithoutIncrementingTheVersion() {
         // Arrange
-        String arrange = document("GraphQLApiTest/acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion/arrange");
+        String arrange = document("GraphQLApiTest/acceptsAnEmptyOrderUpdateWithoutIncrementingTheVersion/arrange");
         String id = create(arrange, Map.of("album", "Original")).asString();
 
         // Act
-        String act = document("GraphQLApiTest/acceptsAnEmptyPreorderUpdateWithoutIncrementingTheVersion/act");
-        JsonNode updated = execute(act, "UpdatePreorder",
-                Map.of("id", id, "version", "1")).path("updatePreorder");
+        String act = document("GraphQLApiTest/acceptsAnEmptyOrderUpdateWithoutIncrementingTheVersion/act");
+        JsonNode updated = execute(act, "UpdateOrder",
+                Map.of("id", id, "version", "1")).path("updateOrder");
 
         // Assert
         assertThatJson(updated).node("errors").isArray().isEmpty();
-        assertThatJson(updated).node("preorder.version").isStringEqualTo("1");
+        assertThatJson(updated).node("order.version").isStringEqualTo("1");
     }
 
     @Test
-    void deletesPreorderAndAlsoSucceedsOnRetry() {
+    void deletesOrderAndAlsoSucceedsOnRetry() {
         // Arrange
-        String arrange = document("GraphQLApiTest/deletesPreorderAndAlsoSucceedsOnRetry/arrange");
+        String arrange = document("GraphQLApiTest/deletesOrderAndAlsoSucceedsOnRetry/arrange");
         String id = create(arrange, Map.of("album", "To delete")).asString();
 
         // Act
-        String act = document("GraphQLApiTest/deletesPreorderAndAlsoSucceedsOnRetry/act");
-        JsonNode deleted = execute(act, "DeletePreorder", Map.of("id", id)).path("deletePreorder");
-        JsonNode afterDeletion = execute(act, "PreorderById", Map.of("id", id));
-        JsonNode repeatedDeletion = execute(act, "DeletePreorder", Map.of("id", id));
+        String act = document("GraphQLApiTest/deletesOrderAndAlsoSucceedsOnRetry/act");
+        JsonNode deleted = execute(act, "DeleteOrder", Map.of("id", id)).path("deleteOrder");
+        JsonNode afterDeletion = execute(act, "OrderById", Map.of("id", id));
+        JsonNode repeatedDeletion = execute(act, "DeleteOrder", Map.of("id", id));
 
         // Assert
         assertThatJson(deleted).isEqualTo(Map.of("deleted", true, "errors", List.of()));
-        assertThatJson(afterDeletion).node("preorder").isNull();
-        assertThatJson(repeatedDeletion).node("deletePreorder").isEqualTo(deleted);
+        assertThatJson(afterDeletion).node("order").isNull();
+        assertThatJson(repeatedDeletion).node("deleteOrder").isEqualTo(deleted);
     }
 
     @Test
@@ -267,20 +268,20 @@ class GraphQLApiTest {
 
         // Act
         String act = document("GraphQLApiTest/reportsDuplicatesInValidationAndWrites/act");
-        JsonNode sameRecord = execute(act, "ValidatePreorder",
-                Map.of("id", id, "input", Map.of("album", "Record"))).path("validatePreorder");
-        JsonNode validation = execute(act, "ValidatePreorder", input).path("validatePreorder");
-        JsonNode creation = execute(act, "CreatePreorder", input).at("/createPreorder/errors");
-        JsonNode update = execute(act, "UpdatePreorder",
-                Map.of("id", otherId, "version", "1", "input", Map.of("album", "Record"))).at("/updatePreorder/errors");
-        JsonNode persisted = execute(act, "PreorderAlbum", Map.of("id", otherId));
+        JsonNode sameRecord = execute(act, "ValidateOrder",
+                Map.of("id", id, "input", Map.of("album", "Record"))).path("validateOrder");
+        JsonNode validation = execute(act, "ValidateOrder", input).path("validateOrder");
+        JsonNode creation = execute(act, "CreateOrder", input).at("/createOrder/errors");
+        JsonNode update = execute(act, "UpdateOrder",
+                Map.of("id", otherId, "version", "1", "input", Map.of("album", "Record"))).at("/updateOrder/errors");
+        JsonNode persisted = execute(act, "OrderAlbum", Map.of("id", otherId));
 
         // Assert
         assertThatJson(sameRecord).isArray().isEmpty();
         assertThatJson(validation).isEqualTo(duplicate);
         assertThatJson(creation).isEqualTo(duplicate);
         assertThatJson(update).isEqualTo(duplicate);
-        assertThatJson(persisted).node("preorder.album").isStringEqualTo("record");
+        assertThatJson(persisted).node("order.album").isStringEqualTo("record");
     }
 
     @Test
@@ -288,21 +289,21 @@ class GraphQLApiTest {
         // Arrange
         String arrange = document("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/arrange");
         String id = create(arrange, Map.of("album", "Two-tab edit", "price", "24.99")).asString();
-        String version = execute(arrange, "PreorderVersion", Map.of("id", id)).at("/preorder/version").asString();
-        JsonNode saved = execute(arrange, "UpdatePreorder",
-                Map.of("id", id, "version", version, "input", Map.of("price", "29.99"))).path("updatePreorder");
+        String version = execute(arrange, "OrderVersion", Map.of("id", id)).at("/order/version").asString();
+        JsonNode saved = execute(arrange, "UpdateOrder",
+                Map.of("id", id, "version", version, "input", Map.of("price", "29.99"))).path("updateOrder");
 
         // Act
         String act = document("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/act");
-        JsonNode stale = execute(act, "UpdatePreorder",
+        JsonNode stale = execute(act, "UpdateOrder",
                 Map.of("id", id, "version", version, "input", Map.of("price", "24.99", "notes", "Draft")))
-                .path("updatePreorder");
-        JsonNode persisted = execute(act, "VersionedPreorderDetails", Map.of("id", id)).path("preorder");
+                .path("updateOrder");
+        JsonNode persisted = execute(act, "VersionedOrderDetails", Map.of("id", id)).path("order");
 
         // Assert
         assertEquals("1", version);
         assertThatJson(saved).node("errors").isArray().isEmpty();
-        assertThatJson(saved).node("preorder.version").isStringEqualTo("2");
+        assertThatJson(saved).node("order.version").isStringEqualTo("2");
         assertThatJson(stale)
                 .isEqualTo(response("GraphQLApiTest/rejectsAStaleEditWithoutSavingAnyOfItsFields/assert-rejected"));
         assertThatJson(persisted)
@@ -318,18 +319,18 @@ class GraphQLApiTest {
         // Act
         String act = document("GraphQLApiTest/competingEditsWithTheSameVersionCannotBothSave/act");
         CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input -> input.query(act)
-                .operationName("UpdatePreorder").variables(Map.of("id", id, "album", "First edit")));
+                .operationName("UpdateOrder").variables(Map.of("id", id, "album", "First edit")));
         CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input -> input.query(act)
-                .operationName("UpdatePreorder").variables(Map.of("id", id, "album", "Second edit")));
+                .operationName("UpdateOrder").variables(Map.of("id", id, "album", "Second edit")));
         List<ExecutionResult> completed = List.of(first.join(), second.join());
-        JsonNode persisted = execute(act, "PreorderById", Map.of("id", id)).path("preorder");
+        JsonNode persisted = execute(act, "OrderById", Map.of("id", id)).path("order");
 
         // Assert
         List<JsonNode> results = completed.stream().map(result -> {
             assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
-            return json.valueToTree(result.getData()).path("updatePreorder");
+            return json.valueToTree(result.getData()).path("updateOrder");
         }).toList();
-        assertEquals(1, results.stream().filter(result -> result.path("preorder").equals(persisted)).count());
+        assertEquals(1, results.stream().filter(result -> result.path("order").equals(persisted)).count());
         assertEquals(1, results.stream().filter(result -> "STALE_EDIT".equals(result.at("/errors/0/code").asString()))
                 .count());
         assertThatJson(persisted).node("version").isStringEqualTo("2");
@@ -343,16 +344,16 @@ class GraphQLApiTest {
         // Act
         String act = document("GraphQLApiTest/competingInsertsCannotBothSaveTheSameAlbumWithoutAnArtist/act");
         CompletableFuture<ExecutionResult> first = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreatePreorder").variables(variables));
+                input.query(act).operationName("CreateOrder").variables(variables));
         CompletableFuture<ExecutionResult> second = graphQL.executeAsync(input ->
-                input.query(act).operationName("CreatePreorder").variables(variables));
+                input.query(act).operationName("CreateOrder").variables(variables));
         List<ExecutionResult> completed = Stream.of(first.join(), second.join()).toList();
-        JsonNode persisted = execute(act, "PreorderIds", Map.of()).path("preorders");
+        JsonNode persisted = execute(act, "OrderIds", Map.of()).path("orders");
 
         // Assert
         List<JsonNode> results = completed.stream().map(result -> {
             assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
-            return json.valueToTree(result.getData()).path("createPreorder");
+            return json.valueToTree(result.getData()).path("createOrder");
         }).toList();
         assertEquals(1, results.stream().filter(result -> result.path("errors").isEmpty()).count());
         assertEquals(1, results.stream().filter(result -> "DUPLICATE".equals(result.at("/errors/0/code").asString()))
@@ -368,36 +369,36 @@ class GraphQLApiTest {
 
         // Act
         String act = document("GraphQLApiTest/advancesQuickStatusAndReportsTheAvailableActions/act");
-        JsonNode initial = execute(act, "PreorderStatus", Map.of("id", id)).path("preorder");
-        JsonNode shipped = quickUpdate(act, id, "PREORDERED", "SHIPPED");
+        JsonNode initial = execute(act, "OrderStatus", Map.of("id", id)).path("order");
+        JsonNode shipped = quickUpdate(act, id, "ORDERED", "SHIPPED");
         JsonNode received = quickUpdate(act, id, "SHIPPED", "RECEIVED");
 
         // Assert
-        assertThatJson(initial).node("status").isStringEqualTo("PREORDERED");
+        assertThatJson(initial).node("status").isStringEqualTo("ORDERED");
         assertThatJson(initial).node("quickTargets").isArray().containsExactly("SHIPPED", "RECEIVED");
 
         assertThatJson(shipped).node("errors").isArray().isEmpty();
-        assertThatJson(shipped).node("preorder.status").isStringEqualTo("SHIPPED");
-        assertThatJson(shipped).node("preorder.quickTargets").isArray().containsExactly("RECEIVED");
+        assertThatJson(shipped).node("order.status").isStringEqualTo("SHIPPED");
+        assertThatJson(shipped).node("order.quickTargets").isArray().containsExactly("RECEIVED");
 
         assertThatJson(received).node("errors").isArray().isEmpty();
-        assertThatJson(received).node("preorder.status").isStringEqualTo("RECEIVED");
-        assertThatJson(received).node("preorder.quickTargets").isArray().isEmpty();
-        assertThatJson(received).node("preorder.price").isStringEqualTo("15.99");
+        assertThatJson(received).node("order.status").isStringEqualTo("RECEIVED");
+        assertThatJson(received).node("order.quickTargets").isArray().isEmpty();
+        assertThatJson(received).node("order.price").isStringEqualTo("15.99");
     }
 
     @Test
-    void canMarkAPreorderAsReceivedDirectly() {
+    void canMarkAnOrderAsReceivedDirectly() {
         // Arrange
-        String arrange = document("GraphQLApiTest/canMarkAPreorderAsReceivedDirectly/arrange");
+        String arrange = document("GraphQLApiTest/canMarkAnOrderAsReceivedDirectly/arrange");
         String id = create(arrange, Map.of("album", "Arrived directly")).asString();
 
         // Act
-        String act = document("GraphQLApiTest/canMarkAPreorderAsReceivedDirectly/act");
-        JsonNode direct = quickUpdate(act, id, "PREORDERED", "RECEIVED");
+        String act = document("GraphQLApiTest/canMarkAnOrderAsReceivedDirectly/act");
+        JsonNode direct = quickUpdate(act, id, "ORDERED", "RECEIVED");
 
         // Assert
-        assertThatJson(direct).node("preorder.status").isStringEqualTo("RECEIVED");
+        assertThatJson(direct).node("order.status").isStringEqualTo("RECEIVED");
     }
 
     @Test
@@ -405,17 +406,17 @@ class GraphQLApiTest {
         // Arrange
         String arrange = document("GraphQLApiTest/rejectsQuickStatusChangesFromAStaleTab/arrange");
         String id = create(arrange, Map.of("album", "In transit")).asString();
-        quickUpdate(arrange, id, "PREORDERED", "SHIPPED");
+        quickUpdate(arrange, id, "ORDERED", "SHIPPED");
 
         // Act
         String act = document("GraphQLApiTest/rejectsQuickStatusChangesFromAStaleTab/act");
-        JsonNode stale = quickUpdate(act, id, "PREORDERED", "RECEIVED");
-        JsonNode persisted = execute(act, "PreorderStatus", Map.of("id", id));
+        JsonNode stale = quickUpdate(act, id, "ORDERED", "RECEIVED");
+        JsonNode persisted = execute(act, "OrderStatus", Map.of("id", id));
 
         // Assert
-        assertThatJson(stale).node("preorder").isNull();
+        assertThatJson(stale).node("order").isNull();
         assertThatJson(stale).node("errors").isEqualTo(List.of(Map.of("field", "status", "code", "CONFLICT")));
-        assertThatJson(persisted).node("preorder.status").isStringEqualTo("SHIPPED");
+        assertThatJson(persisted).node("order.status").isStringEqualTo("SHIPPED");
     }
 
     @ParameterizedTest
@@ -440,9 +441,9 @@ class GraphQLApiTest {
     }
 
     private JsonNode create(String operations, Map<String, Object> input) {
-        JsonNode result = execute(operations, "CreatePreorder", Map.of("input", input)).path("createPreorder");
+        JsonNode result = execute(operations, "CreateOrder", Map.of("input", input)).path("createOrder");
         assertThatJson(result).node("errors").isArray().isEmpty();
-        return result.at("/preorder/id");
+        return result.at("/order/id");
     }
 
     private JsonNode execute(String document, String operation, Map<String, Object> variables) {

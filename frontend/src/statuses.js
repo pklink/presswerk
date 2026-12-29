@@ -1,1 +1,1 @@
-export const statuses = ["PREORDERED", "SHIPPED", "RECEIVED", "CANCELLED"];
+export const statuses = ["ORDERED", "SHIPPED", "RECEIVED", "CANCELLED"];

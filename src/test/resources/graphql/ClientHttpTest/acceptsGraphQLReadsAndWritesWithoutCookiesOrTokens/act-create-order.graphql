@@ -1,0 +1,5 @@
+mutation CreateOrder($album: String!) {
+  createOrder(input: {album: $album}) {
+    order { album }
+  }
+}

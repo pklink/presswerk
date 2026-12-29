@@ -1,6 +1,6 @@
-mutation CreatePreorder($input: PreorderInput!) {
-  createPreorder(input: $input) {
-    preorder { id }
+mutation CreateOrder($input: OrderInput!) {
+  createOrder(input: $input) {
+    order { id }
     errors { field code }
   }
 }
