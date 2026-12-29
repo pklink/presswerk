@@ -137,6 +137,51 @@ test("restores list filters when navigating back from an order", async ({page}) 
     await expect(page.getByRole("link", {name: album})).toBeVisible();
 });
 
+test("keeps the order list filters when returning through the navigation", async ({page}) => {
+    // Arrange
+    const filtered = "/orders?q=Vinyl&status=ordered&status=received&kind=regular&sort=artist";
+    await page.goto(filtered);
+    const navigation = page.getByRole("navigation");
+
+    // Act
+    await navigation.getByRole("link", {name: "Dashboard", exact: true}).click();
+    await expect(page).toHaveURL("/");
+    await navigation.getByRole("link", {name: "Orders", exact: true}).click();
+
+    // Assert
+    await expect(page).toHaveURL(filtered);
+    await expect(page.getByRole("searchbox")).toHaveValue("Vinyl");
+});
+
+test("restores saved order list filters without the search on a fresh page", async ({page, context}) => {
+    // Arrange
+    const filters = "status=ordered&status=received&kind=regular&sort=artist";
+    await page.goto(`/orders?q=Vinyl&${filters}`);
+    await expect(page.getByRole("searchbox")).toHaveValue("Vinyl");
+    const reopened = await context.newPage();
+
+    // Act
+    await reopened.goto("/orders");
+
+    // Assert
+    await expect(reopened).toHaveURL(`/orders?${filters}`);
+    await expect(reopened.getByRole("searchbox")).toHaveValue("");
+});
+
+test("prefers order list filters from a link over saved filters", async ({page}) => {
+    // Arrange
+    await page.goto("/orders?q=Vinyl&status=ordered&sort=artist");
+    await expect(page.getByRole("searchbox")).toHaveValue("Vinyl");
+
+    // Act
+    await page.goto("/orders?q=Record");
+
+    // Assert
+    await expect(page).toHaveURL("/orders?q=Record");
+    await expect(page.getByRole("searchbox")).toHaveValue("Record");
+    await expect(page.locator("#spa-sort")).toHaveValue("release_date");
+});
+
 test("redirects legacy order pages and keeps the combined filters", async ({page}) => {
     // Arrange
     const album = "Legacy link smoke test album";

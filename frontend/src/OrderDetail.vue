@@ -2,6 +2,7 @@
 import {computed, inject} from "vue";
 import {useRoute} from "vue-router";
 import {formatDate, formatPrice, webUrl} from "./format.js";
+import {orderListLocation} from "./orderListLocation.js";
 import ReadState from "./ReadState.vue";
 import StatusBadge from "./StatusBadge.vue";
 import {useRead} from "./useRead.js";
@@ -51,7 +52,7 @@ async function updateStatus(targetStatus) {
 
 <template>
   <section id="spa-order-detail" class="grid gap-4">
-    <RouterLink :to="{name: 'orders'}" class="link link-hover inline-flex w-fit items-center gap-2 py-2 text-sm">
+    <RouterLink :to="orderListLocation" class="link link-hover inline-flex w-fit items-center gap-2 py-2 text-sm">
       <span class="hero-arrow-left-micro" aria-hidden="true"></span>
       {{ t("overview") }}
     </RouterLink>

@@ -4,6 +4,7 @@ import {selectTheme, theme, themes} from "./theme.js";
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
+import {orderListLocation} from "./orderListLocation.js";
 import logoForest from "./assets/presswerk/logos/logo-horizontal-forest.svg";
 import logoPaper from "./assets/presswerk/logos/logo-horizontal-paper.svg";
 import ReadState from "./ReadState.vue";
@@ -150,7 +151,7 @@ onMounted(load);
       </div>
     </footer>
     <nav id="spa-navigation" class="archive-nav" :aria-label="t('navigation')">
-      <RouterLink v-for="item in navigation" :key="item.name" :to="{name: item.name}" class="archive-nav-link"
+      <RouterLink v-for="item in navigation" :key="item.name" :to="item.name === 'orders' ? orderListLocation : {name: item.name}" class="archive-nav-link"
                   :class="{'archive-nav-desktop': item.name === 'settings', 'archive-nav-current': item.name === 'orders' && route.path.startsWith('/orders/')}">
         <span :class="item.icon" aria-hidden="true"></span>
         {{ t(item.name) }}

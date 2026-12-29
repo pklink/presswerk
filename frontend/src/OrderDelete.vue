@@ -1,6 +1,7 @@
 <script setup>
 import {inject} from "vue";
 import {useRouter} from "vue-router";
+import {orderListLocation} from "./orderListLocation.js";
 import ReadState from "./ReadState.vue";
 import {useRead} from "./useRead.js";
 import {useWrite} from "./useWrite.js";
@@ -21,7 +22,7 @@ async function remove() {
         }
     `, {id: props.id});
     if (deleted) {
-        await router.push({name: "orders"});
+        await router.push(orderListLocation.value);
         notice.value = "deleted";
     }
 }
