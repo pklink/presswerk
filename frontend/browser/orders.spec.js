@@ -16,11 +16,11 @@ async function createOrder(page, album, notes) {
     await page.goto("/orders/new");
     await expect(page.getByRole("heading", {name: "New order"})).toBeVisible();
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByLabel("Album").fill(album);
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
     await page.getByLabel("Shop").fill("Record shop");
     await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
     if (notes !== undefined) {
-        await page.getByLabel("Notes").fill(notes);
+        await page.getByRole("textbox", {name: "Notes", exact: true}).fill(notes);
     }
 
     // Act
@@ -139,7 +139,7 @@ test("updates preorder classification independently of status and release date",
     const preorder = "Classification smoke test preorder";
     await createOrder(page, regular);
     await page.goto("/orders/new");
-    await page.getByLabel("Album").fill(preorder);
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(preorder);
     const checkbox = page.getByRole("checkbox", {name: "Preorder", exact: true});
     await expect(checkbox).not.toBeChecked();
     await page.getByLabel("Release date").fill("2025-01-02");
@@ -178,7 +178,7 @@ test("updates preorder classification independently of status and release date",
     // Act
     await page.goto(`${detail}/edit`);
     await expect(checkbox).toBeChecked();
-    await page.getByLabel("Notes").fill("Keep the preorder classification");
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Keep the preorder classification");
     await page.getByRole("button", {name: "Save", exact: true}).click();
 
     // Assert
@@ -213,10 +213,10 @@ test("edits an order after opening and reloading its public edit URL", async ({p
     // Assert
     expect(edit.status()).toBe(200);
     expect(reloaded.status()).toBe(200);
-    await expect(page.getByLabel("Album")).toHaveValue(album);
+    await expect(page.getByRole("textbox", {name: "Album *", exact: true})).toHaveValue(album);
 
     // Arrange
-    await page.getByLabel("Album").fill("Edited smoke test album");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill("Edited smoke test album");
     await page.getByLabel("Shop").clear();
 
     // Act
@@ -731,8 +731,8 @@ test("rejects a duplicate order without losing the draft", async ({page}) => {
     await createOrder(page, album);
     await page.goto("/orders/new");
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByLabel("Album").fill(album);
-    await page.getByLabel("Notes").fill("Duplicate draft");
+    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Duplicate draft");
     await page.getByRole("checkbox", {name: "Preorder", exact: true}).check();
 
     // Act
@@ -740,7 +740,7 @@ test("rejects a duplicate order without losing the draft", async ({page}) => {
 
     // Assert
     await expect(page.locator("#spa-editor-artist-errors")).toHaveText("This record has already been added.");
-    await expect(page.getByLabel("Notes")).toHaveValue("Duplicate draft");
+    await expect(page.getByRole("textbox", {name: "Notes", exact: true})).toHaveValue("Duplicate draft");
     await expect(page.getByRole("checkbox", {name: "Preorder", exact: true})).toBeChecked();
 });
 
@@ -750,8 +750,8 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
     const other = await context.newPage();
     await other.goto(`${detail}/edit`);
     await page.goto(`${detail}/edit`);
-    await other.getByLabel("Notes").fill("Keep this draft");
-    await page.getByLabel("Notes").fill("Saved in the first tab");
+    await other.getByRole("textbox", {name: "Notes", exact: true}).fill("Keep this draft");
+    await page.getByRole("textbox", {name: "Notes", exact: true}).fill("Saved in the first tab");
 
     await page.locator("#spa-editor-form").getByRole("button", {name: "Save"}).click();
     await expect(page.getByText("Saved in the first tab")).toBeVisible();
@@ -761,7 +761,7 @@ test("rejects a stale edit without losing the draft", async ({page, context}) =>
 
     // Assert
     await expect(other.locator("#spa-edit-conflict")).toContainText("This edit is out of date.");
-    await expect(other.getByLabel("Notes")).toHaveValue("Keep this draft");
+    await expect(other.getByRole("textbox", {name: "Notes", exact: true})).toHaveValue("Keep this draft");
 });
 
 test("rejects a stale quick action and shows the latest status after refreshing", async ({page, context}) => {

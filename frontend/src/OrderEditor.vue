@@ -17,6 +17,11 @@ const fields = {
     price: "number", coverUrl: "url", articleUrl: "url", orderUrl: "url",
     status: "select", preorder: "checkbox", notes: "textarea"
 };
+const fieldGroups = {
+    album: ["artist", "album", "releaseDate", "coverUrl"],
+    orderData: ["shop", "orderedAt", "price", "status", "preorder"],
+    linksAndNotes: ["articleUrl", "orderUrl", "notes"]
+};
 const suggestions = "orders(sort: ARTIST) { artist shop }";
 const {data, loading, error, retry} = useRead(props.id ? `
     query EditOrder($id: ID!) {
@@ -146,35 +151,47 @@ async function save() {
 </script>
 
 <template>
-  <section id="spa-order-editor" class="max-w-2xl space-y-4">
+  <section id="spa-order-editor" class="grid max-w-3xl gap-5">
     <h1>{{ t(id ? "edit" : "newOrder") }}</h1>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="id && !data.order" id="spa-edit-not-found" role="status">{{ t("error.NOT_FOUND") }}</p>
       <form v-else-if="draft" id="spa-editor-form" ref="form" @submit.prevent="save">
         <fieldset :disabled="pending" class="space-y-4" @input="validate">
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div v-for="(type, field) in fields" :key="field" class="grid content-start gap-1"
-                 :class="{'sm:col-span-2': field === 'notes'}">
-              <label :for="`spa-editor-${field}`" class="text-sm font-medium">
-                {{ t(field) }}{{ field === "album" ? " *" : "" }}{{ field === "price" ? ` (${display.currency})` : "" }}
-              </label>
-              <select v-if="type === 'select'" v-bind="attributes(field)" v-model="draft[field]"
-                      class="select w-full" @input.stop @change="validate">
-                <option v-for="status in statuses" :key="status" :value="status">{{ t(`status.${status}`) }}</option>
-              </select>
-               <textarea v-else-if="type === 'textarea'" v-bind="attributes(field)" v-model="draft[field]"
-                         rows="3" class="textarea w-full"></textarea>
-               <input v-else-if="type === 'checkbox'" v-bind="attributes(field)" v-model="draft[field]"
-                      type="checkbox" class="checkbox" @input.stop @change="validate">
-              <input v-else v-bind="attributes(field)" :type="fieldType(field, type)" :value="draft[field]"
-                     :list="field === 'artist' || field === 'shop' ? `spa-${field}-suggestions` : undefined"
-                     :step="field === 'price' ? '0.01' : undefined" :required="field === 'album'"
-                     class="input w-full min-w-0" @input="draft[field] = $event.target.value">
-              <ul :id="`spa-editor-${field}-errors`" aria-live="polite" class="text-error text-sm">
-                <li v-for="(code, index) in fieldErrors[field]" :key="`${code}-${index}`">{{ t(`error.${code}`) }}</li>
-              </ul>
+          <section v-for="(groupFields, group) in fieldGroups" :key="group"
+                   :aria-labelledby="`spa-editor-group-${group}`"
+                   class="grid gap-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+            <h2 :id="`spa-editor-group-${group}`" class="text-xl">{{ t(group) }}</h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div v-for="field in groupFields" :key="field" class="min-w-0"
+                   :class="{
+                     'grid content-start gap-1': field !== 'preorder',
+                     'flex flex-wrap items-center gap-x-2 gap-y-1 sm:self-end': field === 'preorder',
+                     'sm:col-span-2': field === 'notes' || field === 'price'
+                   }">
+                <label :for="`spa-editor-${field}`" class="text-sm font-medium"
+                       :class="{'inline-flex min-h-11 cursor-pointer items-center': field === 'preorder'}">
+                  {{ t(field) }}{{ field === "album" ? " *" : "" }}{{ field === "price" ? ` (${display.currency})` : "" }}
+                </label>
+                <select v-if="fields[field] === 'select'" v-bind="attributes(field)" v-model="draft[field]"
+                        class="select w-full" @input.stop @change="validate">
+                  <option v-for="status in statuses" :key="status" :value="status">{{ t(`status.${status}`) }}</option>
+                </select>
+                <textarea v-else-if="fields[field] === 'textarea'" v-bind="attributes(field)" v-model="draft[field]"
+                          rows="3" class="textarea w-full"></textarea>
+                <input v-else-if="fields[field] === 'checkbox'" v-bind="attributes(field)" v-model="draft[field]"
+                       type="checkbox" class="checkbox -order-1" @input.stop @change="validate">
+                <input v-else v-bind="attributes(field)" :type="fieldType(field, fields[field])" :value="draft[field]"
+                       :list="field === 'artist' || field === 'shop' ? `spa-${field}-suggestions` : undefined"
+                       :step="field === 'price' ? '0.01' : undefined" :required="field === 'album'"
+                       class="input w-full min-w-0" :class="{'sm:w-[calc(50%-0.5rem)]': field === 'price'}"
+                       @input="draft[field] = $event.target.value">
+                <ul :id="`spa-editor-${field}-errors`" aria-live="polite" class="text-error text-sm"
+                    :class="{'basis-full empty:hidden': field === 'preorder'}">
+                  <li v-for="(code, index) in fieldErrors[field]" :key="`${code}-${index}`">{{ t(`error.${code}`) }}</li>
+                </ul>
+              </div>
             </div>
-          </div>
+          </section>
           <datalist id="spa-artist-suggestions">
             <option v-for="artist in artists" :key="artist" :value="artist"></option>
           </datalist>
