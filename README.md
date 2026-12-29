@@ -22,12 +22,6 @@ The UI supports English (default) and German. Change the language and display cu
 |:------------------|:-----------------|
 | <img src="docs/screenshots/orders.png" alt="Desktop order list with search, status and order type filters, and a Preorder badge beside the status" width="800"> | <img src="docs/screenshots/orders-mobile.png" alt="Mobile order list with stacked filters and Preorder badges on order cards" width="260"> |
 
-## Upgrading from preorders
-
-Back up your SQLite database before upgrading. At startup, Presswerk migrates existing entries to orders, keeps their IDs, and marks them all as preorders. The old `preordered` status becomes `ordered`; shipped, received, and cancelled are unchanged.
-
-Bookmarks under `/preorders` redirect to the corresponding `/orders` page, keeping the order ID and filters. Saved links using `status=preordered` use `status=ordered` instead.
-
 ## Local development
 
 Install [mise](https://mise.jdx.dev) and Git, then run from the project directory:
@@ -69,8 +63,6 @@ Open GraphiQL at <http://127.0.0.1:5173/graphiql> with both local development se
 or at <http://localhost:4000/graphiql> with the default Docker Compose configuration.
 If you use a different host or port, add `/graphiql` to the address you use for Presswerk.
 GraphiQL loads the running schema from the same-origin `/graphql` endpoint for documentation and autocomplete.
-
-Update custom clients to use `order` and `orders` queries, order mutations such as `createOrder`, and the `ORDERED` status. Read or set the boolean `preorder` field for classification.
 
 Send queries and mutations as `POST` requests to `/graphql` with `Content-Type: application/json`.
 Use a JSON body with `query` and optional `variables`. No session cookie or CSRF token is required.
