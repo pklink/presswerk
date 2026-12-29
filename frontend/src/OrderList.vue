@@ -32,14 +32,18 @@ const selectedStatuses = computed({
     get: () => filters.value.selection.length ? filters.value.selection : defaultStatuses,
     set: selection => applyFilters({selection})
 });
+const hasCustomStatuses = computed(() => {
+    const selection = selectedStatuses.value;
+    return selection.length !== defaultStatuses.length
+        || !defaultStatuses.every(status => selection.includes(status));
+});
+const activeFilterCount = computed(() =>
+    (hasCustomStatuses.value ? selectedStatuses.value.length : 0) + Number(!!filters.value.kind));
 const search = ref(filters.value.q);
 const filterMenu = ref(null);
 const canResetFilters = computed(() => {
-    const {q, kind, sort} = filters.value;
-    const selection = selectedStatuses.value;
-    return !!(q || search.value || kind) || sort !== "release_date"
-        || selection.length !== defaultStatuses.length
-        || !defaultStatuses.every(status => selection.includes(status));
+    const {q, sort} = filters.value;
+    return !!(q || search.value || activeFilterCount.value) || sort !== "release_date";
 });
 const failedCovers = ref(new Map());
 let timer;
@@ -97,18 +101,13 @@ watchPostEffect(() => {
     <form id="spa-filter-form"
           class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:gap-y-4"
           @submit.prevent="applyFilters()">
-      <h1 class="sr-only lg:not-sr-only">{{ t("orders") }}</h1>
-      <RouterLink :to="{name: 'order-new'}" class="btn btn-primary order-add col-start-2 row-start-1 justify-self-end"
-                  :aria-label="t('addOrder')">
-        <span class="hero-plus-micro" aria-hidden="true"></span>
-        <span class="hidden lg:inline">{{ t("addOrder") }}</span>
-      </RouterLink>
+      <h1 class="sr-only lg:not-sr-only lg:col-start-1 lg:row-start-1">{{ t("orders") }}</h1>
       <input id="spa-q" v-model="search" name="q" type="search"
-             class="input col-start-1 row-start-1 w-full min-w-0 lg:row-start-2"
+             class="input col-span-2 col-start-1 row-start-1 w-full min-w-0 lg:col-span-1 lg:row-start-2"
              :aria-label="t('search')" :placeholder="t('searchPlaceholder')" @input="liveSearch">
       <button type="button" popovertarget="spa-status-filter"
-              class="btn col-span-2 row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:justify-self-end">
-        {{ t("filters") }} ({{ selectedStatuses.length + Number(!!filters.kind) }})
+              class="btn col-start-1 row-start-2 justify-self-start lg:col-start-2 lg:justify-self-end">
+        {{ t("filters") }}{{ activeFilterCount ? ` (${activeFilterCount})` : "" }}
         <span class="hero-chevron-down-micro" aria-hidden="true"></span>
       </button>
       <fieldset id="spa-status-filter" ref="filterMenu" popover
@@ -137,6 +136,11 @@ watchPostEffect(() => {
           {{ t("resetFilters") }}
         </button>
       </fieldset>
+      <RouterLink :to="{name: 'order-new'}" class="btn btn-primary order-add col-start-2 row-start-2 justify-self-end lg:row-start-1"
+                  :aria-label="t('addOrder')">
+        <span class="hero-plus-micro" aria-hidden="true"></span>
+        <span class="hidden lg:inline">{{ t("addOrder") }}</span>
+      </RouterLink>
     </form>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="!matchingOrders.length" id="spa-orders-empty" role="status"

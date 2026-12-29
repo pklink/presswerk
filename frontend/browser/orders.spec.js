@@ -201,7 +201,7 @@ test("resets order list filters and clears the saved selection", async ({page}) 
     await expect(page).toHaveURL("/orders");
     await expect(page.getByRole("searchbox")).toHaveValue("");
     await expect(page.locator("#spa-sort")).toHaveValue("release_date");
-    await filters.click();
+    await page.getByRole("button", {name: "Filters & sorting", exact: true}).click();
     await expect(menu.getByRole("checkbox", {name: "Ordered", exact: true})).toBeChecked();
     await expect(menu.getByRole("checkbox", {name: "Shipped", exact: true})).toBeChecked();
     await expect(menu.getByRole("checkbox", {name: "Received", exact: true})).not.toBeChecked();
@@ -278,9 +278,9 @@ test("updates preorder classification independently of status and release date",
     await page.goto("/orders?q=Classification&kind=invalid");
     await expect(page.getByRole("link", {name: regular})).toBeVisible();
     await expect(page.getByRole("link", {name: preorder})).toBeVisible();
-    await page.getByRole("button", {name: "Filters & sorting (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters & sorting", exact: true}).click();
     await page.getByLabel("Order type").selectOption("preorder");
-    await expect(page.getByRole("button", {name: "Filters & sorting (3)", exact: true})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Filters & sorting (1)", exact: true})).toBeVisible();
     await page.reload();
 
     // Assert
@@ -473,7 +473,15 @@ test.describe("with a German browser locale", () => {
         const orders = navigation.getByRole("link", {name: "Bestellungen", exact: true});
         await orders.click();
         await expect(page.getByRole("heading", {name: "Bestellungen", exact: true})).toBeVisible();
-        await page.getByRole("button", {name: "Filter & Sortierung (2)", exact: true}).click();
+        const filterButton = page.getByRole("button", {name: "Filter & Sortierung", exact: true});
+        const searchBox = await page.getByRole("searchbox").boundingBox();
+        const filterBox = await filterButton.boundingBox();
+        const addBox = await page.locator("#spa-filter-form .order-add").boundingBox();
+        expect(searchBox.x).toBeCloseTo(filterBox.x);
+        expect(searchBox.x + searchBox.width).toBeCloseTo(addBox.x + addBox.width);
+        expect(searchBox.y + searchBox.height).toBeLessThan(filterBox.y);
+        expect(filterBox.y + filterBox.height / 2).toBeCloseTo(addBox.y + addBox.height / 2);
+        await filterButton.click();
         await expect(page.locator("#spa-status-filter")).toBeInViewport({ratio: 1});
         await expect(page.getByRole("combobox", {name: "Sortierung", exact: true})).toBeVisible();
         await page.keyboard.press("Escape");
@@ -667,7 +675,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
         }});
         expect(await response.json()).toEqual({data: {createOrder: {order: {album}, errors: []}}});
     }
-    const filter = page.getByRole("button", {name: /^Filters & sorting \(\d+\)$/});
+    const filter = page.getByRole("button", {name: /^Filters & sorting(?: \(\d+\))?$/});
     const menu = page.locator("#spa-status-filter");
     const ordered = menu.getByRole("checkbox", {name: "Ordered", exact: true});
     const shipped = menu.getByRole("checkbox", {name: "Shipped", exact: true});
@@ -680,7 +688,7 @@ test("filters by multiple statuses and keeps the selection on reload", async ({p
     await page.goto("/orders");
 
     // Assert
-    await expect(filter).toHaveText("Filters & sorting (2)");
+    await expect(filter).toHaveText("Filters & sorting");
     await expect(menu).toBeHidden();
 
     // Act
@@ -766,7 +774,7 @@ test("keeps live search out of the browser history", async ({page}) => {
     await expect(page).toHaveURL(searchUrl);
 
     // Act
-    await page.getByRole("button", {name: "Filters & sorting (2)", exact: true}).click();
+    await page.getByRole("button", {name: "Filters & sorting", exact: true}).click();
     await page.getByRole("checkbox", {name: "Shipped", exact: true}).uncheck();
 
     // Assert
