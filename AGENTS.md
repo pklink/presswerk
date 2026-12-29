@@ -11,7 +11,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 ## Backend
 
 - **Java:** Use explicit types instead of `var`.
-- **Database:** Add versioned Flyway SQL migrations in `src/main/resources/db/migration/postgresql`. Keep applied migrations unchanged. The one-time SQLite import task lives in `mise-tasks/db`.
+- **Database:** Add versioned Flyway SQL migrations in `src/main/resources/db/migration/postgresql`. Keep applied migrations unchanged.
 
 ## Hexagonal architecture
 
@@ -34,7 +34,7 @@ Personal web app for tracking vinyl orders (single user, no login). The Java bac
 ## Tests
 
 - **JUnit:** Use `// Arrange`, `// Act`, and `// Assert`. Test one scenario per method; parameterize input variants and keep dependent steps together. Use `@Tag("integration")` on integration test classes only.
-- **Test databases:** Run integration and browser tests against isolated PostgreSQL databases. SQLite fixtures are used only to test imports.
+- **Test databases:** Run integration and browser tests against isolated PostgreSQL databases.
 - **GraphQL fixtures:** Keep fixtures per test under `src/test/resources/graphql/<TestClass>/<testMethod>/`. Name them by phase (`arrange`, `act`, `assert`), with a suffix if needed (e.g. `act-create-order.graphql`). Do not share fixtures across tests.
 
 ## Workflow

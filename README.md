@@ -100,13 +100,18 @@ Download `docker-compose.yml` from the release you want to run. In the same dire
 PRESSWERK_VERSION=vX.Y.Z
 ```
 
-If you already run Presswerk with SQLite, follow the [SQLite to PostgreSQL migration guide](docs/migrate-to-postgresql.md) before upgrading.
-
 Run `docker compose pull` followed by `docker compose up -d --no-build`, then open <http://localhost:4000>. Only Caddy publishes a host port. PostgreSQL uses the `presswerk-postgres` volume, and Flyway initializes the schema at backend startup. Set `PRESSWERK_DB_PASSWORD` in `.env` before first startup to use your own database password. Changing it later does not change the password already stored in PostgreSQL.
 
 **Note:** Presswerk has no login. The default Docker configuration publishes port 4000, so do not expose an instance with personal data to the internet without access protection.
 
 Behind an HTTPS reverse proxy, add `PRESSWERK_PUBLIC_ORIGIN=https://presswerk.example.com` to `.env`. Include the port if it's non-default, and omit any path or trailing slash.
+
+### Upgrade an existing installation
+
+The upgrade path depends on which database you use.
+
+- **SQLite:** Upgrade to `v0.12.0` with the existing volume, then [import with `v0.13.0`](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md) before upgrading further.
+- **PostgreSQL:** Back up the database and upgrade directly to the target release using the steps above. Keep the same Compose project and database, then verify your orders and settings.
 
 ### Build from source
 
