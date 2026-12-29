@@ -74,9 +74,11 @@ function source(name, change = () => {}) {
     try {
         sqlite.exec(sqliteSchema);
         sqlite.exec(`
-            INSERT INTO orders (id, artist, album, price, version, preorder, inserted_at, updated_at)
-            VALUES (9007199254740993, 'Artist', 'Album', 999999999.99, 3, 1, '2026-10-02 13:14:15.123456789', '2026-10-03T13:14:15.012Z'),
-                   (9007199254740994, 'artist', 'Album', NULL, 1, 0, '2026-10-02T13:14:15Z', '2026-10-03 14:15:16');
+            INSERT INTO orders (id, artist, album, price, version, preorder, ordered_at, release_date, inserted_at, updated_at)
+            VALUES (9007199254740993, 'Artist', 'Album', 999999999.99, 3, 1, '2026-10-02', '2027-01-05',
+                    '2026-10-02 13:14:15.123456789', '2026-10-03T13:14:15.012Z'),
+                   (9007199254740994, 'artist', 'Album', NULL, 1, 0, NULL, '0000-02-29',
+                    '2026-10-02T13:14:15Z', '2026-10-03 14:15:16');
             UPDATE sqlite_sequence SET seq = 9007199254740999 WHERE name = 'orders';
             UPDATE client_config SET value = 'USD', version = 4 WHERE key = 'currency';
         `);
@@ -93,6 +95,7 @@ for (const [name, checksum] of Object.entries({release: 1690461753, alternate: -
         const original = readFileSync(file);
         const target = `import_${name}`;
         createTarget(target);
+        sql("postgres", `ALTER DATABASE ${target} SET timezone TO 'Pacific/Auckland'`);
 
         const result = importFile(file, target);
 
@@ -101,8 +104,11 @@ for (const [name, checksum] of Object.entries({release: 1690461753, alternate: -
         assert.deepEqual(readFileSync(file), original);
         assert.equal(sql(target, "SELECT id, artist, price, version, preorder FROM orders ORDER BY id"),
             "9007199254740993|Artist|999999999.99|3|t\n9007199254740994|artist||1|f");
-        assert.equal(sql(target, "SELECT inserted_at, updated_at FROM orders ORDER BY id"),
-            "2026-10-02T13:14:15.123456789Z|2026-10-03T13:14:15.012Z\n2026-10-02T13:14:15Z|2026-10-03T14:15:16Z");
+        assert.equal(sql(target, `
+            SELECT ordered_at, release_date, inserted_at AT TIME ZONE 'UTC', updated_at AT TIME ZONE 'UTC'
+            FROM orders ORDER BY id
+        `), "2026-10-02|2027-01-05|2026-10-02 13:14:15.123457|2026-10-03 13:14:15.012\n"
+            + "|0001-02-29 BC|2026-10-02 13:14:15|2026-10-03 14:15:16");
         assert.equal(sql(target, "SELECT value, version FROM client_config WHERE key = 'currency'"), "USD|4");
         assert.equal(sql(target, `
             INSERT INTO orders (album, inserted_at, updated_at) VALUES ('New order', '2026-10-02T13:14:15Z', '2026-10-02T13:14:15Z')

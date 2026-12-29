@@ -5,14 +5,16 @@ import io.micronaut.data.annotation.GeneratedValue;
 import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.MappedEntity;
 import io.micronaut.data.annotation.Query;
+import io.micronaut.data.annotation.TypeDef;
 import io.micronaut.data.jdbc.annotation.JdbcRepository;
+import io.micronaut.data.model.DataType;
 import io.micronaut.data.model.query.builder.sql.Dialect;
 import io.micronaut.data.repository.GenericRepository;
 import net.einself.presswerk.order.application.Order;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -21,18 +23,16 @@ import java.util.Optional;
 interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
     @MappedEntity("orders")
     record Row(@Id @GeneratedValue @Nullable Long id, @Nullable String artist, String album, @Nullable String shop,
-               @Nullable String orderedAt, @Nullable String releaseDate, String status,
+               @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate orderedAt,
+               @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate releaseDate,
+               String status,
                @Nullable String coverUrl, @Nullable String articleUrl, @Nullable String orderUrl,
-               @Nullable String notes, String insertedAt, String updatedAt, @Nullable BigDecimal price,
+               @Nullable String notes, OffsetDateTime insertedAt, OffsetDateTime updatedAt, @Nullable BigDecimal price,
                long version, boolean preorder) {
         Order toOrder() {
-            return new Order(id, artist, album, shop, date(orderedAt), date(releaseDate),
+            return new Order(id, artist, album, shop, orderedAt, releaseDate,
                     Order.Status.valueOf(status.toUpperCase(Locale.ROOT)), coverUrl, articleUrl, orderUrl,
-                    notes, Instant.parse(insertedAt), Instant.parse(updatedAt), price, version, preorder);
-        }
-
-        private static LocalDate date(String value) {
-            return value == null ? null : LocalDate.parse(value);
+                    notes, insertedAt.toInstant(), updatedAt.toInstant(), price, version, preorder);
         }
     }
 
@@ -57,15 +57,17 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, Long> {
             WHERE id = :id AND version = :expectedVersion
             """)
     int updateDetails(long id, long expectedVersion, @Nullable String artist, String album, @Nullable String shop,
-                      @Nullable String orderedAt, @Nullable String releaseDate, String status,
+                      @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate orderedAt,
+                      @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate releaseDate,
+                      String status,
                       @Nullable String coverUrl, @Nullable String articleUrl, @Nullable String orderUrl,
-                      @Nullable String notes, @Nullable BigDecimal price, String updatedAt, boolean preorder);
+                      @Nullable String notes, @Nullable BigDecimal price, OffsetDateTime updatedAt, boolean preorder);
 
     @Query("""
             UPDATE orders SET status = :target, updated_at = :updatedAt, version = version + 1
             WHERE id = :id AND status = :expected
             """)
-    int updateStatus(long id, String expected, String target, String updatedAt);
+    int updateStatus(long id, String expected, String target, OffsetDateTime updatedAt);
 
     @Query(FILTERED + "ORDER BY lower(artist) NULLS FIRST, lower(album), id")
     List<Row> listByArtist(@Nullable String pattern, @Nullable String status);

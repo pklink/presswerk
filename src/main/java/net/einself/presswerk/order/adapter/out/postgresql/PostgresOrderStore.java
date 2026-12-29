@@ -13,9 +13,10 @@ import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.Connection;
 import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -70,9 +71,9 @@ class PostgresOrderStore implements OrderStore {
 
     @Override
     public long insert(Details details) {
-        String timestamp = clock.instant().toString();
+        OffsetDateTime timestamp = now();
         return repository.save(new OrderRepository.Row(null, details.artist(), details.album(), details.shop(),
-                Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
+                details.orderedAt(), details.releaseDate(),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
                 details.notes(), timestamp, timestamp, details.price(), 1, details.preorder())).id();
     }
@@ -80,19 +81,23 @@ class PostgresOrderStore implements OrderStore {
     @Override
     public boolean updateDetails(long id, long expectedVersion, Details details) {
         return repository.updateDetails(id, expectedVersion, details.artist(), details.album(), details.shop(),
-                Objects.toString(details.orderedAt(), null), Objects.toString(details.releaseDate(), null),
+                details.orderedAt(), details.releaseDate(),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
-                details.notes(), details.price(), clock.instant().toString(), details.preorder()) != 0;
+                details.notes(), details.price(), now(), details.preorder()) != 0;
     }
 
     @Override
     public boolean updateStatus(long id, Order.Status expected, Order.Status target) {
-        return repository.updateStatus(id, storedStatus(expected), storedStatus(target), clock.instant().toString()) != 0;
+        return repository.updateStatus(id, storedStatus(expected), storedStatus(target), now()) != 0;
     }
 
     @Override
     public void deleteById(long id) {
         repository.deleteById(id);
+    }
+
+    private OffsetDateTime now() {
+        return clock.instant().atOffset(ZoneOffset.UTC);
     }
 
     private static String storedStatus(Order.Status status) {

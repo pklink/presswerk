@@ -170,6 +170,21 @@ class GraphQLApiTest {
     }
 
     @Test
+    void preservesIsoYearZeroInOrderDates() {
+        // Arrange
+        String act = document("GraphQLApiTest/preservesIsoYearZeroInOrderDates/act");
+        Map<String, Object> input = Map.of("album", "Calendar test", "orderedAt", "0000-02-29", "releaseDate", "0001-01-01");
+
+        // Act
+        JsonNode result = execute(act, "CreateOrder", Map.of("input", input)).path("createOrder");
+
+        // Assert
+        assertThatJson(result).node("errors").isArray().isEmpty();
+        assertThatJson(result).node("order.orderedAt").isStringEqualTo("0000-02-29");
+        assertThatJson(result).node("order.releaseDate").isStringEqualTo("0001-01-01");
+    }
+
+    @Test
     void validationAndWritesReportTheSameFieldErrors() {
         // Arrange
         Map<String, Object> invalid = Map.of(
