@@ -55,7 +55,7 @@ async function updateStatus(targetStatus) {
       <span class="hero-arrow-left-micro" aria-hidden="true"></span>{{ t("overview") }}
     </RouterLink>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
-      <h1 v-if="!record" id="spa-order-not-found" class="text-2xl font-bold">{{ t("error.NOT_FOUND") }}</h1>
+      <h1 v-if="!record" id="spa-order-not-found">{{ t("error.NOT_FOUND") }}</h1>
       <div v-else class="grid gap-6 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <div class="w-40 sm:w-full">
           <img v-if="cover" id="spa-order-cover" :src="cover" :alt="t('coverOf').replace('{0}', () => record.album)"
@@ -67,32 +67,32 @@ async function updateStatus(targetStatus) {
         </div>
         <div class="min-w-0 space-y-4">
           <div>
-            <p v-if="record.artist" class="wrap-anywhere text-base-content/70">{{ record.artist }}</p>
-            <h1 class="wrap-anywhere text-3xl font-bold">{{ record.album }}</h1>
+            <p v-if="record.artist" class="wrap-anywhere text-muted">{{ record.artist }}</p>
+            <h1 class="wrap-anywhere">{{ record.album }}</h1>
             <div id="spa-order-status" class="mt-2">
               <StatusBadge :status="record.status" :preorder="record.preorder" preorder-id="spa-order-preorder" />
             </div>
           </div>
           <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-            <dt class="text-base-content/70">{{ t("shop") }}</dt>
+            <dt class="text-muted">{{ t("shop") }}</dt>
             <dd class="wrap-anywhere">{{ record.shop ?? "–" }}</dd>
-            <dt class="text-base-content/70">{{ t("orderedAt") }}</dt>
+            <dt class="text-muted">{{ t("orderedAt") }}</dt>
             <dd>{{ formatDate(record.orderedAt, display.language) }}</dd>
-            <dt class="text-base-content/70">{{ t("release") }}</dt>
+            <dt class="text-muted">{{ t("release") }}</dt>
             <dd>{{ formatDate(record.releaseDate, display.language) }}</dd>
             <template v-for="link in links" :key="link.field">
-              <dt class="text-base-content/70">{{ t(link.field) }}</dt>
+              <dt class="text-muted">{{ t(link.field) }}</dt>
               <dd class="wrap-anywhere">
                 <a v-if="link.href" :href="link.href" class="link link-primary"
                    target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
                 <span v-else>{{ link.label ?? "–" }}</span>
               </dd>
             </template>
-            <dt class="text-base-content/70">{{ t("price") }}</dt>
+            <dt class="text-muted">{{ t("price") }}</dt>
             <dd id="spa-order-price">{{ formatPrice(record.price, display.language, display.currency) }}</dd>
           </dl>
           <div v-if="record.notes != null">
-            <h2 class="text-sm text-base-content/70">{{ t("notes") }}</h2>
+            <h2 class="font-sans text-sm text-muted">{{ t("notes") }}</h2>
             <p class="wrap-anywhere whitespace-pre-line">{{ record.notes }}</p>
           </div>
           <WriteErrors id="spa-status-errors" :errors="errors" />

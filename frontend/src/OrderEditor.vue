@@ -147,7 +147,7 @@ async function save() {
 
 <template>
   <section id="spa-order-editor" class="max-w-2xl space-y-4">
-    <h1 class="text-2xl font-bold">{{ t(id ? "edit" : "newOrder") }}</h1>
+    <h1>{{ t(id ? "edit" : "newOrder") }}</h1>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="id && !data.order" id="spa-edit-not-found" role="status">{{ t("error.NOT_FOUND") }}</p>
       <form v-else-if="draft" id="spa-editor-form" ref="form" @submit.prevent="save">

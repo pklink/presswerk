@@ -79,7 +79,7 @@ watchPostEffect(() => {
 <template>
   <section id="spa-order-list" class="space-y-4">
     <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold">{{ t("orders") }}</h1>
+      <h1>{{ t("orders") }}</h1>
       <RouterLink :to="{name: 'order-new'}" class="btn btn-primary btn-sm">
         <span class="hero-plus-micro" aria-hidden="true"></span>{{ t("new") }}
       </RouterLink>
@@ -114,12 +114,12 @@ watchPostEffect(() => {
     </form>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="!matchingOrders.length" id="spa-orders-empty" role="status"
-         class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70">
+         class="rounded-box border border-dashed border-base-300 p-8 text-center text-muted">
         {{ t("noOrders") }}
       </p>
-      <div v-else class="rounded-box border border-base-300">
-        <table id="spa-order-results" class="table block w-full sm:table">
-          <thead class="sr-only sm:not-sr-only">
+      <div v-else class="rounded-box border border-base-300 bg-base-100">
+        <table id="spa-order-results" class="table archive-order-table block w-full sm:table">
+          <thead class="sr-only sm:not-sr-only sm:bg-base-200 sm:text-muted">
             <tr>
               <th v-for="field in ['artist', 'album', 'shop', 'release', 'status']" :key="field" scope="col">
                 {{ t(field) }}
@@ -128,7 +128,7 @@ watchPostEffect(() => {
           </thead>
           <tbody class="block sm:table-row-group">
             <tr v-for="record in matchingOrders" :id="`spa-order-${record.id}`" :key="record.id"
-                class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-4 sm:table-row sm:p-0">
+                class="relative grid hover:bg-base-200 focus-within:bg-base-200 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-4 sm:table-row sm:p-0">
               <td class="order-1 min-w-0 wrap-anywhere p-0 sm:p-3"
                   :class="{'hidden sm:table-cell': !record.artist}">{{ record.artist }}</td>
               <td class="min-w-0 wrap-anywhere p-0 font-medium sm:p-3"

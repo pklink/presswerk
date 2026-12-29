@@ -29,7 +29,7 @@ async function remove() {
 
 <template>
   <section id="spa-delete-confirmation" class="max-w-2xl space-y-4">
-    <h1 class="text-2xl font-bold">{{ t("confirmDelete") }}</h1>
+    <h1>{{ t("confirmDelete") }}</h1>
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <p v-if="!data.order" id="spa-delete-not-found" role="status">{{ t("error.NOT_FOUND") }}</p>
       <template v-else>

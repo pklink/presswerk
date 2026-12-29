@@ -1,0 +1,131 @@
+/* Presswerk / Record Archive — v0.1.0; tokens only. */
+:root {
+  --pw-brand-forest: #254536;
+  --pw-brand-paper: #EDE8DC;
+  --pw-brand-brass: #C6A15B;
+  --pw-brand-ink: #252722;
+  --pw-brand-white: #FFFFFF;
+  --pw-font-heading: "Fraunces", Georgia, serif;
+  --pw-font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --pw-space-1: 4px;
+  --pw-space-2: 8px;
+  --pw-space-3: 12px;
+  --pw-space-4: 16px;
+  --pw-space-5: 20px;
+  --pw-space-6: 24px;
+  --pw-space-8: 32px;
+  --pw-space-12: 48px;
+  --pw-radius-sm: 4px;
+  --pw-radius-md: 8px;
+  --pw-radius-lg: 12px;
+  --pw-font-size-xs: 0.75rem;
+  --pw-font-size-sm: 0.875rem;
+  --pw-font-size-body: 1rem;
+  --pw-font-size-h3: 1.375rem;
+  --pw-font-size-h2: 1.75rem;
+  --pw-font-size-h1: 2.25rem;
+  --pw-line-height-body: 1.5;
+  --pw-line-height-heading: 1.15;
+  --pw-weight-regular: 400;
+  --pw-weight-bold: 700;
+  --pw-control-height: 40px;
+  --pw-touch-target: 44px;
+}
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --pw-color-background: #EDE8DC;
+  --pw-color-surface: #F9F6EE;
+  --pw-color-surface-raised: #FFFFFF;
+  --pw-color-surface-muted: #E5E0D4;
+  --pw-color-border: #C9C6BA;
+  --pw-color-border-strong: #827F74;
+  --pw-color-text: #252722;
+  --pw-color-text-muted: #575E53;
+  --pw-color-primary: #254536;
+  --pw-color-on-primary: #FFFFFF;
+  --pw-color-primary-hover: #1C382C;
+  --pw-color-accent: #C6A15B;
+  --pw-color-on-accent: #252722;
+  --pw-color-link: #254536;
+  --pw-color-focus: #254536;
+  --pw-color-danger: #863B34;
+  --pw-color-on-danger: #FFFFFF;
+  --pw-color-logo: #254536;
+  --pw-color-status-ordered-bg: #F1E1BD;
+  --pw-color-status-ordered-text: #5C3C0F;
+  --pw-color-status-shipped-bg: #DCE7F1;
+  --pw-color-status-shipped-text: #25445D;
+  --pw-color-status-received-bg: #DDE8D6;
+  --pw-color-status-received-text: #234B30;
+  --pw-color-status-cancelled-bg: #F4DCDC;
+  --pw-color-status-cancelled-text: #773535;
+  --pw-color-status-preorder-bg: #E8DEEE;
+  --pw-color-status-preorder-text: #553B65;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --pw-color-background: #101B16;
+  --pw-color-surface: #192A21;
+  --pw-color-surface-raised: #24372C;
+  --pw-color-surface-muted: #203027;
+  --pw-color-border: #455A4A;
+  --pw-color-border-strong: #829482;
+  --pw-color-text: #F4F0E7;
+  --pw-color-text-muted: #BFCABE;
+  --pw-color-primary: #C6A15B;
+  --pw-color-on-primary: #252722;
+  --pw-color-primary-hover: #DAB977;
+  --pw-color-accent: #C6A15B;
+  --pw-color-on-accent: #252722;
+  --pw-color-link: #E0BE77;
+  --pw-color-focus: #C6A15B;
+  --pw-color-danger: #F6B8B8;
+  --pw-color-on-danger: #482A2A;
+  --pw-color-logo: #EDE8DC;
+  --pw-color-status-ordered-bg: #45351D;
+  --pw-color-status-ordered-text: #F5DCA3;
+  --pw-color-status-shipped-bg: #203748;
+  --pw-color-status-shipped-text: #C3E2F8;
+  --pw-color-status-received-bg: #243F2C;
+  --pw-color-status-received-text: #BFE5C3;
+  --pw-color-status-cancelled-bg: #482A2A;
+  --pw-color-status-cancelled-text: #F6B8B8;
+  --pw-color-status-preorder-bg: #392D45;
+  --pw-color-status-preorder-text: #EACEF3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --pw-color-background: #101B16;
+    --pw-color-surface: #192A21;
+    --pw-color-surface-raised: #24372C;
+    --pw-color-surface-muted: #203027;
+    --pw-color-border: #455A4A;
+    --pw-color-border-strong: #829482;
+    --pw-color-text: #F4F0E7;
+    --pw-color-text-muted: #BFCABE;
+    --pw-color-primary: #C6A15B;
+    --pw-color-on-primary: #252722;
+    --pw-color-primary-hover: #DAB977;
+    --pw-color-accent: #C6A15B;
+    --pw-color-on-accent: #252722;
+    --pw-color-link: #E0BE77;
+    --pw-color-focus: #C6A15B;
+    --pw-color-danger: #F6B8B8;
+    --pw-color-on-danger: #482A2A;
+    --pw-color-logo: #EDE8DC;
+    --pw-color-status-ordered-bg: #45351D;
+    --pw-color-status-ordered-text: #F5DCA3;
+    --pw-color-status-shipped-bg: #203748;
+    --pw-color-status-shipped-text: #C3E2F8;
+    --pw-color-status-received-bg: #243F2C;
+    --pw-color-status-received-text: #BFE5C3;
+    --pw-color-status-cancelled-bg: #482A2A;
+    --pw-color-status-cancelled-text: #F6B8B8;
+    --pw-color-status-preorder-bg: #392D45;
+    --pw-color-status-preorder-text: #EACEF3;
+  }
+}

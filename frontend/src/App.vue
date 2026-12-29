@@ -3,10 +3,17 @@ import {computed, nextTick, onMounted, provide, ref, shallowRef, watch} from "vu
 import {useRoute} from "vue-router";
 import {loadClientConfig} from "./graphql.js";
 import {messages} from "./messages.js";
+import logoForest from "./assets/presswerk/logos/logo-horizontal-forest.svg";
+import logoPaper from "./assets/presswerk/logos/logo-horizontal-paper.svg";
 import ReadState from "./ReadState.vue";
 import {useWrite} from "./useWrite.js";
 
 const route = useRoute();
+const navigation = [
+    {name: "dashboard", icon: "hero-chart-bar-micro"},
+    {name: "orders", icon: "hero-musical-note-micro"},
+    {name: "settings", icon: "hero-cog-6-tooth-micro"}
+];
 const main = ref(null);
 const ready = ref(false);
 const display = shallowRef({language: "en", currency: ""});
@@ -84,30 +91,22 @@ onMounted(load);
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <header class="border-b border-base-300">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <RouterLink to="/" class="inline-flex items-center gap-2 text-xl font-bold">
-          <span class="vinyl size-7 rounded-full" aria-hidden="true"></span>
-          Presswerk
+    <header class="border-b border-base-300 bg-base-100">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <RouterLink :to="{name: 'dashboard'}" class="inline-flex items-center py-1">
+          <img :src="logoForest" alt="Presswerk" class="brand-logo-forest w-44">
+          <img :src="logoPaper" alt="Presswerk" class="brand-logo-paper w-44">
         </RouterLink>
-        <nav class="flex flex-wrap gap-2" :aria-label="t('navigation')">
-          <RouterLink to="/" class="btn btn-ghost btn-sm">
-            <span class="hero-chart-bar-micro" aria-hidden="true"></span>
-            {{ t("dashboard") }}
-          </RouterLink>
-          <RouterLink to="/orders" class="btn btn-ghost btn-sm"
-                      :class="{'btn-active': route.path.startsWith('/orders/')}">
-            <span class="hero-musical-note-micro" aria-hidden="true"></span>
-            {{ t("orders") }}
-          </RouterLink>
-          <RouterLink to="/settings" class="btn btn-ghost btn-sm">
-            <span class="hero-cog-6-tooth-micro" aria-hidden="true"></span>
-            {{ t("settings") }}
+        <nav class="archive-nav flex flex-wrap gap-1" :aria-label="t('navigation')">
+          <RouterLink v-for="item in navigation" :key="item.name" :to="{name: item.name}" class="btn btn-ghost px-2 sm:px-4"
+                      :class="{'btn-active': item.name === 'orders' && route.path.startsWith('/orders/')}">
+            <span :class="item.icon" aria-hidden="true"></span>
+            {{ t(item.name) }}
           </RouterLink>
         </nav>
       </div>
     </header>
-    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
+    <main id="spa-main" ref="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
       <ReadState :loading="loading && needsConfig" :failed="failed && needsConfig" @retry="load">
         <p v-if="notice" id="spa-page-notice" class="alert alert-success mb-4" role="status">{{ t(notice) }}</p>
         <RouterView v-slot="{Component}">
@@ -115,7 +114,7 @@ onMounted(load);
         </RouterView>
       </ReadState>
     </main>
-    <footer class="border-t border-base-300">
+    <footer class="border-t border-base-300 bg-base-100 text-muted">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <a href="https://github.com/pklink/presswerk" class="link">{{ t("github") }}</a>

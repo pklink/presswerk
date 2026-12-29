@@ -3,6 +3,7 @@ WORKDIR /workspace
 COPY frontend/package*.json frontend/
 RUN npm --prefix frontend ci --no-audit --no-fund
 COPY frontend/css frontend/css
+COPY frontend/public frontend/public
 COPY frontend/vendor frontend/vendor
 COPY frontend/index.html frontend/graphiql.html frontend/vite.config.js frontend/
 COPY frontend/src frontend/src
