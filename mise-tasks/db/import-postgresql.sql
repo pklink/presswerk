@@ -2,7 +2,7 @@ DO $$
 BEGIN
     IF to_regclass('public.orders') IS NULL OR to_regclass('public.client_config') IS NULL
         OR to_regclass('public.flyway_schema_history') IS NULL OR to_regclass('public.orders_id_seq') IS NULL THEN
-        RAISE EXCEPTION 'Start the Presswerk backend once to initialize the PostgreSQL target.';
+        RAISE EXCEPTION 'The PostgreSQL target must be initialized by Presswerk in the public schema.';
     END IF;
 END
 $$;
@@ -51,7 +51,7 @@ BEGIN
         OR (SELECT to_jsonb(s) - 'seqrelid' FROM pg_sequence s WHERE seqrelid = 'public.orders_id_seq'::regclass)
            IS DISTINCT FROM
            (SELECT to_jsonb(s) - 'seqrelid' FROM pg_sequence s WHERE seqrelid = 'pg_temp.orders_id_seq'::regclass) THEN
-        RAISE EXCEPTION 'The PostgreSQL target does not have the expected Presswerk schema.';
+        RAISE EXCEPTION 'The PostgreSQL target does not have the expected Presswerk schema in public.';
     END IF;
 
     IF EXISTS (SELECT 1 FROM public.orders)

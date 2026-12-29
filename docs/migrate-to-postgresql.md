@@ -1,6 +1,6 @@
 # Migrate from SQLite to PostgreSQL
 
-The import requires **Presswerk v0.12.0 (SQLite Flyway V7)** and an **unused PostgreSQL database initialized by Presswerk**. Upgrade older installations to `v0.12.0` first. The import leaves SQLite untouched.
+The import requires **Presswerk v0.12.0 (SQLite Flyway V7)** and an **unused PostgreSQL target initialized by Presswerk in the `public` schema**. Upgrade older installations to `v0.12.0` first. The import leaves SQLite untouched.
 
 ## 1. Back up SQLite
 

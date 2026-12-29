@@ -43,9 +43,11 @@ function importFile(file, database) {
     return command("node", ["mise-tasks/db/import", file, url(database), "presswerk"]);
 }
 
-function createTarget(database) {
+function createTarget(database, schema = "public") {
     sql("postgres", `CREATE DATABASE ${database}`);
-    sql(database, `${postgresSchema}
+    const setup = schema === "public" ? "" : `CREATE SCHEMA ${schema}; SET search_path TO ${schema};`;
+    sql(database, `${setup}
+        ${postgresSchema}
         CREATE TABLE flyway_schema_history (version text, type text, script text, checksum int, success boolean);
         INSERT INTO flyway_schema_history VALUES
             ('1', 'SQL', '${migrationName}', ${crc32(postgresSchema.replace(/[\r\n]/g, "")) | 0}, true);
@@ -136,6 +138,17 @@ test("rejects a PostgreSQL target with a different duplicate index", () => {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /does not have the expected Presswerk schema/);
     assert.equal(sql("import_wrong_index", "SELECT count(*) FROM orders"), "0");
+});
+
+test("reports that a target initialized only in another schema needs public", () => {
+    const file = source("custom-schema");
+    createTarget("import_custom_schema", "music");
+
+    const result = importFile(file, "import_custom_schema");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /must be initialized by Presswerk in the public schema/);
+    assert.equal(sql("import_custom_schema", "SELECT count(*) FROM music.orders"), "0");
 });
 
 test("refuses to merge with an existing PostgreSQL installation", () => {
