@@ -150,9 +150,9 @@ class GraphQLApiTest {
     }
 
     @Test
-    void listsAndGroupsOrdersLikePhoenix() {
+    void listsAndGroupsOrdersByReleaseMonth() {
         // Arrange
-        String arrange = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/arrange");
+        String arrange = document("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/arrange");
         create(arrange, Map.of("artist", "Zebra", "album", "First", "releaseDate", "2025-01-03"));
         create(arrange, Map.of("artist", "a Band", "album", "100%_ Hits", "releaseDate", "2025-01-02",
                 "status", "shipped", "preorder", true));
@@ -162,11 +162,11 @@ class GraphQLApiTest {
         create(arrange, Map.of("artist", "E Band", "album", "Later", "releaseDate", "2025-03-01"));
 
         // Act
-        String act = document("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/act");
+        String act = document("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/act");
         JsonNode result = execute(act, "OrdersAndDashboard", Map.of());
 
         // Assert
-        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsOrdersLikePhoenix/assert"));
+        assertThatJson(result).isEqualTo(response("GraphQLApiTest/listsAndGroupsOrdersByReleaseMonth/assert"));
     }
 
     @Test
