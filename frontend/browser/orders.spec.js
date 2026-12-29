@@ -61,6 +61,25 @@ test("loads the public dashboard and sends the proxy cookie with client config",
     await expect(page.locator("#spa-stat-open")).toBeVisible();
 });
 
+test("aligns dashboard counts when labels wrap on mobile", async ({page}) => {
+    // Arrange
+    await page.setViewportSize({width: 393, height: 852});
+
+    // Act
+    await page.goto("/");
+
+    // Assert
+    const counts = page.locator('#spa-dashboard [id^="spa-stat-"]');
+    await expect(counts).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready.then(() => null));
+    const labelHeights = await page.locator("#spa-dashboard dt").evaluateAll(labels =>
+        labels.map(label => label.getBoundingClientRect().height));
+    expect(Math.max(...labelHeights)).toBeGreaterThan(Math.min(...labelHeights));
+    const countTops = await counts.evaluateAll(elements =>
+        elements.map(element => element.getBoundingClientRect().top));
+    expect(new Set(countTops).size).toBe(1);
+});
+
 test("shows the cover placeholder when a list image fails to load", async ({page}) => {
     // Arrange
     const album = "Unavailable cover smoke test album";

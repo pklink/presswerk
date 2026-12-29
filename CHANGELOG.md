@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Align dashboard counts when labels wrap on narrow screens.
+
 ## [0.12.0](https://github.com/pklink/presswerk/releases/tag/v0.12.0) - 2026-12-29
 
 - Introduce the Record Archive design with a desktop sidebar, mobile bottom navigation, and Light, Dark, and System appearance modes saved per browser.

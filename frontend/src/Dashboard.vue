@@ -22,7 +22,7 @@ const {data, loading, error, retry} = useRead(`
     <ReadState :loading="loading" :failed="!!error" @retry="retry">
       <dl class="grid grid-cols-3 gap-2 sm:gap-4">
         <div v-for="stat in ['open', 'received', 'cancelled']" :key="stat"
-             class="flex flex-col-reverse rounded-box border bg-base-100 p-4"
+             class="flex flex-col-reverse justify-end rounded-box border bg-base-100 p-4"
              :class="stat === 'open' ? 'border-primary' : 'border-base-300'">
           <dt class="text-sm text-muted">{{ t(stat) }}</dt>
           <dd :id="`spa-stat-${stat}`" class="archive-metric" :class="{'text-primary': stat === 'open'}">
