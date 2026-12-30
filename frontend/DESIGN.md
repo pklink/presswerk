@@ -52,7 +52,7 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
   Keep errors and conflicts near the affected controls.
 - Use a 4 px spacing grid, 4–12 px corner radii, and restrained borders. Use
   a distinct surface behind tables, forms, and summary cards. Keep data and
-  actions readable on narrow screens and allow long record titles to wrap.
+  actions readable on narrow screens and allow long album titles to wrap.
 - Reuse daisyUI controls, with 40 px control height and 44 px on touch layouts
   where practical. Provide a visible keyboard focus outline and a clear active
   navigation state. Keep delete confirmation on its dedicated page.
@@ -63,7 +63,7 @@ See the [brand guide](../docs/design/styleguide.pdf) for visual rules and the
 
 App navigation uses named routes and a shared shell. Collection management can
 reuse the shell, typography, surfaces, and data layouts with its own routes and
-domain vocabulary. The visual system supports music media beyond vinyl.
+domain vocabulary. The visual system supports a range of physical music formats.
 
 A future account area can use the same shell and controls, with account data and
 preferences scoped to the signed-in user. The current appearance preference

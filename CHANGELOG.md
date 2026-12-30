@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Update the dashboard tagline and README to reflect support for multiple music formats.
+
 ## [0.14.0](https://github.com/pklink/presswerk/releases/tag/v0.14.0) - 2026-12-30
 
 - Track orders for vinyl, CD, SACD, cassette, and MiniDisc. Existing orders default to Vinyl, and you can change the format when editing an order.
