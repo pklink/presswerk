@@ -16,7 +16,7 @@ async function createOrder(page, album, notes) {
     await page.goto("/orders/new");
     await expect(page.getByRole("heading", {name: "New order"})).toBeVisible();
     await page.getByLabel("Artist", {exact: true}).fill("Smoke test artist");
-    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByRole("textbox", {name: "Title *", exact: true}).fill(album);
     await page.getByLabel("Shop").fill("Record shop");
     await page.getByLabel("Price (EUR)", {exact: true}).fill("24.99");
     if (notes !== undefined) {
@@ -87,7 +87,7 @@ test("shows the cover placeholder when a list image fails to load", async ({page
     const coverUrl = "https://example.test/unavailable-cover.jpg";
     await page.route(coverUrl, route => route.abort());
     await page.goto("/orders/new");
-    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+    await page.getByRole("textbox", {name: "Title *", exact: true}).fill(album);
     await page.getByLabel("Cover URL", {exact: true}).fill(coverUrl);
     await page.getByRole("button", {name: "Save", exact: true}).click();
     await expect(page.getByRole("heading", {name: album, exact: true})).toBeVisible();
@@ -251,7 +251,7 @@ test("updates preorder classification independently of status and release date",
     const preorder = "Classification smoke test preorder";
     await createOrder(page, regular);
     await page.goto("/orders/new");
-    await page.getByRole("textbox", {name: "Album *", exact: true}).fill(preorder);
+    await page.getByRole("textbox", {name: "Title *", exact: true}).fill(preorder);
     const checkbox = page.getByRole("checkbox", {name: "Preorder", exact: true});
     await expect(checkbox).not.toBeChecked();
     await page.getByLabel("Release date").fill("2025-01-02");
@@ -325,10 +325,10 @@ test("edits an order after opening and reloading its public edit URL", async ({p
     // Assert
     expect(edit.status()).toBe(200);
     expect(reloaded.status()).toBe(200);
-    await expect(page.getByRole("textbox", {name: "Album *", exact: true})).toHaveValue(album);
+    await expect(page.getByRole("textbox", {name: "Title *", exact: true})).toHaveValue(album);
 
     // Arrange
-    await page.getByRole("textbox", {name: "Album *", exact: true}).fill("Edited smoke test album");
+    await page.getByRole("textbox", {name: "Title *", exact: true}).fill("Edited smoke test album");
     await page.getByLabel("Shop").clear();
 
     // Act
@@ -469,7 +469,7 @@ test.describe("with a German browser locale", () => {
         const savedFormat = page.locator("#spa-order-format");
         const save = page.getByRole("button", {name: "Save", exact: true});
         await page.goto("/orders/new");
-        await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+        await page.getByRole("textbox", {name: "Title *", exact: true}).fill(album);
         await page.getByRole("checkbox", {name: "Preorder", exact: true}).check();
         await expect(format).toHaveValue("VINYL");
         await expect(format.locator("option")).toHaveText(["Vinyl", "CD", "SACD", "Cassette", "MiniDisc"]);

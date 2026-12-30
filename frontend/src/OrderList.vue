@@ -151,7 +151,7 @@ watchPostEffect(() => {
         <table id="spa-order-results" class="table archive-order-table block w-full sm:table">
           <thead class="sr-only sm:not-sr-only sm:text-muted">
             <tr>
-              <th v-for="field in ['album', 'shop', 'release', 'status']" :key="field" scope="col"
+              <th v-for="field in ['album', 'shop', 'releaseDate', 'status']" :key="field" scope="col"
                   class="first:pl-8 last:pr-8">
                 {{ t(field) }}
               </th>
