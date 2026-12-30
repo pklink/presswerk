@@ -1,6 +1,6 @@
 # Presswerk
 
-**Keep track of your vinyl orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login and stores your records in PostgreSQL.
+**Keep track of your music orders.** Presswerk (German for "pressing plant", pronounced /ˈpʁɛsˌvɛʁk/) is a small, self-hosted app for one person. It requires no login and stores your orders in PostgreSQL.
 
 <p>
   <img src="docs/screenshots/order-dashboard.png" alt="Desktop dashboard with order counts and open orders by release month" width="960">
@@ -9,7 +9,7 @@
 
 ## Features
 
-- Create, edit, and delete vinyl orders with artist, album, shop, order and release dates, price, links, and notes
+- Create, edit, and delete orders for vinyl, CD, SACD, cassette, and MiniDisc, with artist, album, shop, order and release dates, price, links, and notes
 - Track delivery as ordered, shipped, received, or cancelled. New entries default to regular orders; mark an order as a preorder independently of its status or release date
 - See order counts and all open orders (ordered or shipped) with a release date grouped by release month, including past releases
 - Search by artist or album, filter by status or order type (all orders, preorders only, or regular orders only), and sort by release date or artist

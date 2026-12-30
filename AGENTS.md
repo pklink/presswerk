@@ -1,6 +1,6 @@
 # Presswerk
 
-Personal web app for tracking vinyl orders (single user, no login). The Java backend uses Micronaut, GraphQL, and PostgreSQL. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
+Personal web app for tracking music orders (single user, no login). The Java backend uses Micronaut, GraphQL, and PostgreSQL. In Docker Compose, Caddy serves the Vue 3, Vite, and Vue Router SPA and forwards API requests to Micronaut. UI supports English (default) and German; everything written to files is English, except localizations.
 
 ## Product rules
 
