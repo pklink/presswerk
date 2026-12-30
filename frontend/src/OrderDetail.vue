@@ -103,7 +103,7 @@ async function updateStatus(targetStatus) {
               <dt class="text-muted">{{ t("orderedAt") }}</dt>
               <dd>{{ formatDate(record.orderedAt, display.language) }}</dd>
               <template v-if="record.releaseDate">
-                <dt class="text-muted">{{ t("release") }}</dt>
+                <dt class="text-muted">{{ t("releaseDate") }}</dt>
                 <dd>{{ formatDate(record.releaseDate, display.language) }}</dd>
               </template>
               <dt class="text-muted">{{ t("price") }}</dt>

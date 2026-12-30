@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Update the dashboard tagline and README to reflect support for multiple music formats.
+- Use **Title** for music orders and **Release date** for the date in lists and details.
 
 ## [0.14.0](https://github.com/pklink/presswerk/releases/tag/v0.14.0) - 2026-12-30
 
