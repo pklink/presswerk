@@ -57,7 +57,8 @@ class PostgresOrderStore implements OrderStore {
         return repository.save(new OrderRepository.Row(null, details.artist(), details.album(), details.shop(),
                 details.orderedAt(), details.releaseDate(),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
-                details.notes(), timestamp, timestamp, details.price(), 1, details.preorder())).id();
+                details.notes(), timestamp, timestamp, details.price(), 1, details.preorder(),
+                details.format().name())).id();
     }
 
     @Override
@@ -65,7 +66,7 @@ class PostgresOrderStore implements OrderStore {
         return repository.updateDetails(id, expectedVersion, details.artist(), details.album(), details.shop(),
                 details.orderedAt(), details.releaseDate(),
                 storedStatus(details.status()), details.coverUrl(), details.articleUrl(), details.orderUrl(),
-                details.notes(), details.price(), now(), details.preorder()) != 0;
+                details.notes(), details.price(), now(), details.preorder(), details.format().name()) != 0;
     }
 
     @Override

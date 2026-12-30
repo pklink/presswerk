@@ -13,13 +13,17 @@ const props = defineProps({id: String});
 const router = useRouter();
 const {display, notice, t} = inject("client");
 const {pending, errors, write} = useWrite();
+const selectOptions = {
+    format: ["VINYL", "CD", "SACD", "CASSETTE", "MINIDISC"],
+    status: statuses
+};
 const fields = {
-    artist: "text", album: "text", shop: "text", orderedAt: "date", releaseDate: "date",
+    artist: "text", album: "text", format: "select", shop: "text", orderedAt: "date", releaseDate: "date",
     price: "number", coverUrl: "url", articleUrl: "url", orderUrl: "url",
     status: "select", preorder: "checkbox", notes: "textarea"
 };
 const fieldGroups = {
-    album: ["artist", "album", "releaseDate", "coverUrl"],
+    album: ["artist", "album", "format", "releaseDate", "coverUrl"],
     orderData: ["shop", "orderedAt", "price", "status", "preorder"],
     linksAndNotes: ["articleUrl", "orderUrl", "notes"]
 };
@@ -61,7 +65,9 @@ watch(data, result => {
     if (props.id && !result.order) {
         return;
     }
-    const record = result.order ?? {orderedAt: new Date().toISOString().slice(0, 10), status: "ORDERED", preorder: false};
+    const record = result.order ?? {
+        orderedAt: new Date().toISOString().slice(0, 10), status: "ORDERED", preorder: false, format: "VINYL"
+    };
     initial.value = Object.fromEntries(Object.keys(fields).map(field => [field, record[field] ?? ""]));
     draft.value = {...initial.value};
 });
@@ -175,7 +181,9 @@ async function save() {
                 </label>
                 <select v-if="fields[field] === 'select'" v-bind="attributes(field)" v-model="draft[field]"
                         class="select w-full" @input.stop @change="validate">
-                  <option v-for="status in statuses" :key="status" :value="status">{{ t(`status.${status}`) }}</option>
+                   <option v-for="option in selectOptions[field]" :key="option" :value="option">
+                     {{ t(`${field}.${option}`) }}
+                   </option>
                 </select>
                 <textarea v-else-if="fields[field] === 'textarea'" v-bind="attributes(field)" v-model="draft[field]"
                           rows="3" class="textarea w-full"></textarea>

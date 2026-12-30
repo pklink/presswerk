@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Track orders for Vinyl, CD, SACD, Cassette, and MiniDisc. Existing orders are shown as Vinyl and can be edited.
 - Remove the SQLite import tooling. If you still use SQLite, upgrade in this order:
   1. Stop the old app and start `v0.12.0` with the [split Compose deployment](https://github.com/pklink/presswerk/blob/v0.12.0/docker-compose.yml). Keep the Compose project name so `backend` mounts the existing `presswerk-data` volume at `/data`. Phoenix installations can skip `v0.6.0`; remove the old `presswerk.json` mount and `PRESSWERK_CONFIG`. Set your language and currency in **Settings** instead of using the old configuration or overrides.
   2. Run the import from a `v0.13.0` checkout using the [v0.13.0 import instructions](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md). Verify your orders and settings in PostgreSQL. Replace numeric order bookmarks and stored IDs with the assigned UUIDv7 IDs.

@@ -12,7 +12,7 @@ import WriteErrors from "./WriteErrors.vue";
 const route = useRoute();
 const {display, notice, t} = inject("client");
 const {pending, errors, write} = useWrite();
-const detailFields = "id artist album status preorder quickTargets shop orderedAt releaseDate price coverUrl articleUrl orderUrl notes";
+const detailFields = "id artist album format status preorder quickTargets shop orderedAt releaseDate price coverUrl articleUrl orderUrl notes";
 const {data, loading, error, retry} = useRead(`
     query OrderDetail($id: ID!) { order(id: $id) { ${detailFields} } }
 `, () => ({id: route.params.id}));
@@ -96,6 +96,8 @@ async function updateStatus(targetStatus) {
           <section aria-labelledby="spa-order-data-title" class="grid max-w-xl gap-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
             <h2 id="spa-order-data-title" class="text-xl">{{ t("orderData") }}</h2>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+              <dt class="text-muted">{{ t("format") }}</dt>
+              <dd id="spa-order-format">{{ t(`format.${record.format}`) }}</dd>
               <dt class="text-muted">{{ t("shop") }}</dt>
               <dd class="wrap-anywhere">{{ record.shop ?? "–" }}</dd>
               <dt class="text-muted">{{ t("orderedAt") }}</dt>

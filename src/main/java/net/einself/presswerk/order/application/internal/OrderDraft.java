@@ -19,6 +19,7 @@ import static net.einself.presswerk.order.application.internal.OrderDraft.Field.
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.ARTICLE_URL;
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.ARTIST;
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.COVER_URL;
+import static net.einself.presswerk.order.application.internal.OrderDraft.Field.FORMAT;
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.NOTES;
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.ORDERED_AT;
 import static net.einself.presswerk.order.application.internal.OrderDraft.Field.ORDER_URL;
@@ -31,7 +32,8 @@ record OrderDraft(Details details, Set<OrderDraft.Field> suppliedFields, List<Fi
     enum Field {
         ARTIST("artist"), ALBUM("album"), SHOP("shop"), ORDERED_AT("orderedAt"),
         RELEASE_DATE("releaseDate"), STATUS("status"), COVER_URL("coverUrl"),
-        ARTICLE_URL("articleUrl"), ORDER_URL("orderUrl"), NOTES("notes"), PRICE("price"), PREORDER("preorder");
+        ARTICLE_URL("articleUrl"), ORDER_URL("orderUrl"), NOTES("notes"), PRICE("price"), PREORDER("preorder"),
+        FORMAT("format");
 
         final String key;
 
@@ -66,7 +68,8 @@ record OrderDraft(Details details, Set<OrderDraft.Field> suppliedFields, List<Fi
                 text(input, ORDER_URL, errors),
                 text(input, NOTES, errors),
                 price(input, errors),
-                preorder(input, errors));
+                preorder(input, errors),
+                format(input, errors));
         return new OrderDraft(details, Set.copyOf(suppliedFields), List.copyOf(errors));
     }
 
@@ -83,7 +86,20 @@ record OrderDraft(Details details, Set<OrderDraft.Field> suppliedFields, List<Fi
                 suppliedFields.contains(ORDER_URL) ? details.orderUrl() : existing.orderUrl(),
                 suppliedFields.contains(NOTES) ? details.notes() : existing.notes(),
                 suppliedFields.contains(PRICE) ? details.price() : existing.price(),
-                suppliedFields.contains(Field.PREORDER) ? details.preorder() : existing.preorder());
+                suppliedFields.contains(Field.PREORDER) ? details.preorder() : existing.preorder(),
+                suppliedFields.contains(FORMAT) ? details.format() : existing.format());
+    }
+
+    private static Order.Format format(Map<String, ?> input, List<FieldError> errors) {
+        if (!input.containsKey(FORMAT.key)) {
+            return Order.Format.VINYL;
+        }
+        Object value = input.get(FORMAT.key);
+        if (value instanceof Order.Format format) {
+            return format;
+        }
+        errors.add(new FieldError(FORMAT.key, value == null ? ErrorCode.REQUIRED : ErrorCode.INVALID));
+        return null;
     }
 
     private static boolean preorder(Map<String, ?> input, List<FieldError> errors) {

@@ -78,7 +78,7 @@ function resetFilters() {
 
 const {data, loading, error, retry} = useRead(`
     query OrderList($q: String, $sort: Sort) {
-        orders(q: $q, sort: $sort) { id artist album coverUrl shop releaseDate status preorder }
+        orders(q: $q, sort: $sort) { id artist album format coverUrl shop releaseDate status preorder }
     }
 `, () => ({
     q: filters.value.q,
@@ -171,7 +171,10 @@ watchPostEffect(() => {
                                 class="font-bold focus-visible:underline after:absolute after:inset-0">
                       <span class="relative z-10 hover:underline">{{ record.album }}</span>
                     </RouterLink>
-                    <p v-if="record.artist" class="text-sm text-muted">{{ record.artist }}</p>
+                     <p class="text-sm text-muted">
+                       <span v-if="record.artist">{{ record.artist }} · </span>
+                       {{ t(`format.${record.format}`) }}
+                     </p>
                     <p v-if="record.releaseDate" class="text-xs text-muted sm:hidden">
                       {{ formatDate(record.releaseDate, display.language) }}
                     </p>

@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public interface OrderStore {
     record Details(String artist, String album, String shop, LocalDate orderedAt, LocalDate releaseDate,
                    Order.Status status, String coverUrl, String articleUrl, String orderUrl, String notes,
-                   BigDecimal price, boolean preorder) {}
+                   BigDecimal price, boolean preorder, Order.Format format) {}
 
     // Keep the writes and reads of a single operation in the same transaction.
     <T> T inWriteTransaction(Supplier<T> operation);

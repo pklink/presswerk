@@ -462,6 +462,57 @@ test.describe("with a German browser locale", () => {
         expect(await response.json()).toEqual({data: {saveClientConfig: {errors: []}}});
     });
 
+    test("saves format changes and shows the localized format after reloading", async ({page}) => {
+        // Arrange
+        const album = "Music format smoke test album";
+        const format = page.getByRole("combobox", {name: "Format", exact: true});
+        const savedFormat = page.locator("#spa-order-format");
+        const save = page.getByRole("button", {name: "Save", exact: true});
+        await page.goto("/orders/new");
+        await page.getByRole("textbox", {name: "Album *", exact: true}).fill(album);
+        await page.getByRole("checkbox", {name: "Preorder", exact: true}).check();
+        await expect(format).toHaveValue("VINYL");
+        await expect(format.locator("option")).toHaveText(["Vinyl", "CD", "SACD", "Cassette", "MiniDisc"]);
+
+        // Act
+        await format.selectOption("SACD");
+        await save.click();
+
+        // Assert
+        await expect(savedFormat).toHaveText("SACD");
+        const detail = new URL(page.url()).pathname;
+
+        // Act
+        await page.getByRole("link", {name: "Edit", exact: true}).click();
+        await expect(format).toHaveValue("SACD");
+        await format.selectOption("CASSETTE");
+        await save.click();
+        await page.getByRole("button", {name: "Mark as shipped"}).click();
+
+        // Assert
+        await expect(page.locator("#spa-order-status")).toContainText("Shipped");
+        await expect(page.locator("#spa-order-preorder")).toHaveText("Preorder");
+        await expect(savedFormat).toHaveText("Cassette");
+        const list = `/orders?q=${encodeURIComponent(album)}&kind=preorder`;
+        const row = page.getByRole("row").filter({hasText: album});
+        await page.goto(list);
+        await expect(row).toContainText("Cassette");
+
+        // Act
+        await page.goto("/settings");
+        await page.locator("#spa-settings-language").selectOption("de");
+        await save.click();
+        await expect(page.locator("html")).toHaveAttribute("lang", "de");
+        await page.setViewportSize({width: 390, height: 844});
+        await page.goto(detail);
+        await page.reload();
+
+        // Assert
+        await expect(savedFormat).toHaveText("Kassette");
+        await page.goto(list);
+        await expect(row).toContainText("Kassette");
+    });
+
     test("keeps the German order page and navigation within a narrow viewport", async ({page}) => {
         // Arrange
         await page.setViewportSize({width: 375, height: 667});
@@ -805,7 +856,8 @@ test("restores the list scroll position after a failed load and retry", async ({
         album: `Record ${index + 1}`,
         shop: "Record shop",
         releaseDate: null,
-        status: "ORDERED"
+        status: "ORDERED",
+        format: "VINYL"
     }));
     orders.push({...orders[0], id, album});
 

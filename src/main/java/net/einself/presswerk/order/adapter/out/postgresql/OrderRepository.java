@@ -6,6 +6,7 @@ import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.MappedEntity;
 import io.micronaut.data.annotation.Query;
 import io.micronaut.data.annotation.TypeDef;
+import io.micronaut.data.annotation.sql.ColumnTransformer;
 import io.micronaut.data.jdbc.annotation.JdbcRepository;
 import io.micronaut.data.model.DataType;
 import io.micronaut.data.model.query.builder.sql.Dialect;
@@ -29,11 +30,12 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, UUID> {
                String status,
                @Nullable String coverUrl, @Nullable String articleUrl, @Nullable String orderUrl,
                @Nullable String notes, OffsetDateTime insertedAt, OffsetDateTime updatedAt, @Nullable BigDecimal price,
-               long version, boolean preorder) {
+                long version, boolean preorder, @ColumnTransformer(write = "CAST(? AS order_format)") String format) {
         Order toOrder() {
             return new Order(id, artist, album, shop, orderedAt, releaseDate,
                     Order.Status.valueOf(status.toUpperCase(Locale.ROOT)), coverUrl, articleUrl, orderUrl,
-                    notes, insertedAt.toInstant(), updatedAt.toInstant(), price, version, preorder);
+                     notes, insertedAt.toInstant(), updatedAt.toInstant(), price, version, preorder,
+                     Order.Format.valueOf(format));
         }
     }
 
@@ -54,7 +56,8 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, UUID> {
             SET artist = :artist, album = :album, shop = :shop, ordered_at = :orderedAt,
                 release_date = :releaseDate, status = :status, cover_url = :coverUrl,
                 article_url = :articleUrl, order_url = :orderUrl, notes = :notes, price = :price,
-                preorder = :preorder, updated_at = :updatedAt, version = version + 1
+                preorder = :preorder, format = CAST(:format AS order_format), updated_at = :updatedAt,
+                version = version + 1
             WHERE id = :id AND version = :expectedVersion
             """)
     int updateDetails(UUID id, long expectedVersion, @Nullable String artist, String album, @Nullable String shop,
@@ -62,7 +65,8 @@ interface OrderRepository extends GenericRepository<OrderRepository.Row, UUID> {
                       @TypeDef(type = DataType.OBJECT, converter = PostgresLocalDateConverter.class) @Nullable LocalDate releaseDate,
                       String status,
                       @Nullable String coverUrl, @Nullable String articleUrl, @Nullable String orderUrl,
-                      @Nullable String notes, @Nullable BigDecimal price, OffsetDateTime updatedAt, boolean preorder);
+                       @Nullable String notes, @Nullable BigDecimal price, OffsetDateTime updatedAt, boolean preorder,
+                       String format);
 
     @Query("""
             UPDATE orders SET status = :target, updated_at = :updatedAt, version = version + 1
