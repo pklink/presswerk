@@ -1,0 +1,3 @@
+CREATE TYPE order_format AS ENUM ('VINYL', 'CD', 'SACD', 'CASSETTE', 'MINIDISC');
+
+ALTER TABLE orders ADD COLUMN format order_format NOT NULL DEFAULT 'VINYL';

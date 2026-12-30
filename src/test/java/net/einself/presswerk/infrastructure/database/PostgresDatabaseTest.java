@@ -1,8 +1,11 @@
 package net.einself.presswerk.infrastructure.database;
 
 import io.micronaut.context.ApplicationContext;
+import net.einself.presswerk.order.application.Order;
 import net.einself.presswerk.order.application.OrderWriteResult;
 import net.einself.presswerk.order.application.port.in.CreateOrder;
+import net.einself.presswerk.order.application.port.in.GetOrder;
+import net.einself.presswerk.order.application.port.in.UpdateOrder;
 import net.einself.presswerk.settings.application.ClientConfig;
 import net.einself.presswerk.settings.application.port.in.GetClientConfig;
 import net.einself.presswerk.settings.application.port.in.SaveClientConfig;
@@ -16,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -31,6 +35,7 @@ class PostgresDatabaseTest {
 
             // Assert
             assertEquals(7, first.order().id().version());
+            assertEquals(Order.Format.VINYL, first.order().format());
         }
     }
 
@@ -55,15 +60,17 @@ class PostgresDatabaseTest {
                 String originalFields = orderFields(sql);
 
                 // Act
-                try (ApplicationContext context = ApplicationContext.run(properties)) {
-                    // Assert
-                    assertEquals(originalFields, orderFields(sql));
-                    try (ResultSet ids = sql.executeQuery("""
-                            SELECT count(DISTINCT id) FROM orders WHERE uuid_extract_version(id) = 7
-                            """)) {
-                        ids.next();
-                        assertEquals(2, ids.getInt(1));
-                    }
+                Flyway.configure().dataSource(database.url(), (String) properties.get("presswerk.database-user"),
+                                (String) properties.get("presswerk.database-password"))
+                        .locations("classpath:db/migration/postgresql").target("3").load().migrate();
+
+                // Assert
+                assertEquals(originalFields, orderFields(sql));
+                try (ResultSet ids = sql.executeQuery("""
+                        SELECT count(DISTINCT id) FROM orders WHERE uuid_extract_version(id) = 7
+                        """)) {
+                    ids.next();
+                    assertEquals(2, ids.getInt(1));
                 }
             }
         }
@@ -73,6 +80,41 @@ class PostgresDatabaseTest {
         try (ResultSet rows = sql.executeQuery("SELECT jsonb_agg(to_jsonb(o) - 'id' ORDER BY notes) FROM orders o")) {
             rows.next();
             return rows.getString(1);
+        }
+    }
+
+    @Test
+    void migratedOrdersAreVinylAndRemainEditable() throws Exception {
+        // Arrange
+        try (TestDatabase database = new TestDatabase()) {
+            Map<String, Object> properties = database.properties();
+            Flyway.configure().dataSource(database.url(), (String) properties.get("presswerk.database-user"),
+                            (String) properties.get("presswerk.database-password"))
+                    .locations("classpath:db/migration/postgresql").target("3").load().migrate();
+            UUID id = UUID.fromString("019b76d0-0000-7000-8000-000000000001");
+            try (Connection connection = database.connect();
+                 Statement sql = connection.createStatement()) {
+                sql.executeUpdate("""
+                        INSERT INTO orders (id, album, inserted_at, updated_at, version)
+                        VALUES ('019b76d0-0000-7000-8000-000000000001', 'Original album', now(), now(), 7)
+                        """);
+            }
+
+            try (ApplicationContext context = ApplicationContext.run(properties)) {
+                // Act
+                GetOrder getOrder = context.getBean(GetOrder.class);
+                Order migrated = getOrder.execute(id);
+                OrderWriteResult saved = context.getBean(UpdateOrder.class).execute(id,
+                        Long.toString(migrated.version()), Map.of("album", "Edited album"));
+                Order reloaded = getOrder.execute(id);
+
+                // Assert
+                assertEquals(Order.Format.VINYL, migrated.format());
+                assertEquals(7, migrated.version());
+                assertEquals(0, saved.errors().size());
+                assertEquals("Edited album", reloaded.album());
+                assertEquals(Order.Format.VINYL, reloaded.format());
+            }
         }
     }
 

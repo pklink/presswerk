@@ -9,7 +9,11 @@ import java.util.UUID;
 public record Order(UUID id, String artist, String album, String shop, LocalDate orderedAt,
                     LocalDate releaseDate, Status status, String coverUrl, String articleUrl,
                     String orderUrl, String notes, Instant insertedAt, Instant updatedAt,
-                    BigDecimal price, long version, boolean preorder) {
+                    BigDecimal price, long version, boolean preorder, Format format) {
+    public enum Format {
+        VINYL, CD, SACD, CASSETTE, MINIDISC
+    }
+
     public enum Status {
         ORDERED, SHIPPED, RECEIVED, CANCELLED;
 

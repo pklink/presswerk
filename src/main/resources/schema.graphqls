@@ -93,6 +93,14 @@ enum Status {
   CANCELLED
 }
 
+enum OrderFormat {
+  VINYL
+  CD
+  SACD
+  CASSETTE
+  MINIDISC
+}
+
 input OrderInput {
   artist: String
   album: String
@@ -108,6 +116,8 @@ input OrderInput {
   price: String
   """Omit when creating to use false. Explicit null is invalid."""
   preorder: Boolean
+  """Omit when creating to use VINYL. Explicit null is invalid."""
+  format: OrderFormat
 }
 
 type Order {
@@ -129,4 +139,5 @@ type Order {
   updatedAt: String!
   price: String
   preorder: Boolean!
+  format: OrderFormat!
 }

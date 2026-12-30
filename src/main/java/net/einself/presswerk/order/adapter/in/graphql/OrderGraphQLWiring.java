@@ -50,6 +50,7 @@ class OrderGraphQLWiring implements GraphQLFeature {
 
     private void registerEnums(RuntimeWiring.Builder wiring) {
         wiring.type("Status", type -> type.enumValues(new NaturalEnumValuesProvider<>(Order.Status.class)))
+                .type("OrderFormat", type -> type.enumValues(new NaturalEnumValuesProvider<>(Order.Format.class)))
                 .type("Sort", type -> type.enumValues(new NaturalEnumValuesProvider<>(OrderSort.class)));
     }
 
