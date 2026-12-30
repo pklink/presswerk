@@ -1,14 +1,11 @@
 # Changelog
 
-## Unreleased
+## [0.14.0](https://github.com/pklink/presswerk/releases/tag/v0.14.0) - 2026-12-30
 
-- Track orders for Vinyl, CD, SACD, Cassette, and MiniDisc. Existing orders are shown as Vinyl and can be edited.
-- Remove the SQLite import tooling. If you still use SQLite, upgrade in this order:
-  1. Stop the old app and start `v0.12.0` with the [split Compose deployment](https://github.com/pklink/presswerk/blob/v0.12.0/docker-compose.yml). Keep the Compose project name so `backend` mounts the existing `presswerk-data` volume at `/data`. Phoenix installations can skip `v0.6.0`; remove the old `presswerk.json` mount and `PRESSWERK_CONFIG`. Set your language and currency in **Settings** instead of using the old configuration or overrides.
-  2. Run the import from a `v0.13.0` checkout using the [v0.13.0 import instructions](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md). Verify your orders and settings in PostgreSQL. Replace numeric order bookmarks and stored IDs with the assigned UUIDv7 IDs.
-  3. Upgrade to the current release using the same PostgreSQL database. If you already use PostgreSQL, you can skip straight to this step.
-- Simplify order details: move the ID below the order data, place Edit and a menu for Delete by the title, and highlight the next status action.
-- Keep the order list search when returning within the app, restore filters and sorting when reopening the list, and manage or reset them from one menu. Give search the full width on mobile.
+- Track orders for vinyl, CD, SACD, cassette, and MiniDisc. Existing orders default to Vinyl, and you can change the format when editing an order.
+- Keep your search when returning to the Orders list within the app and restore filters and sorting when reopening it in the same browser. Manage or reset the view from **Filters & sorting**, and use the full-width search field on mobile.
+- Find **Edit** and the menu for **Delete** next to the order title, see the order ID below the order data, and spot the next status action more easily.
+- Retire SQLite import tooling. If you still use SQLite, start with the [v0.12.0 Compose deployment](https://github.com/pklink/presswerk/blob/v0.12.0/docker-compose.yml) and keep the same Compose project so the backend reuses the existing SQLite volume. Follow the [v0.13.0 migration guide](https://github.com/pklink/presswerk/blob/v0.13.0/docs/migrate-to-postgresql.md) to import and verify your data before upgrading to v0.14.0. Existing PostgreSQL installations can upgrade directly.
 
 ## [0.13.0](https://github.com/pklink/presswerk/releases/tag/v0.13.0) - 2026-12-29
 
